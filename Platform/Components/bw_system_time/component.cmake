@@ -1,0 +1,7 @@
+set(BW_SYSTEM_TIME_SOURCES
+    ${CMAKE_CURRENT_LIST_DIR}/src/system_time_service.c
+)
+
+set(BW_SYSTEM_TIME_INCLUDE_DIRS
+    ${CMAKE_CURRENT_LIST_DIR}/inc
+)

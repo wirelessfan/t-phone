@@ -1,0 +1,57 @@
+set(U560_USB_SOURCES
+    ${CMAKE_CURRENT_LIST_DIR}/src/usb_builtin_functions.c
+    ${CMAKE_CURRENT_LIST_DIR}/src/usb_function.c
+    ${CMAKE_CURRENT_LIST_DIR}/src/usb_composite.c
+    ${CMAKE_CURRENT_LIST_DIR}/src/usb_cdc_handle.c
+    ${CMAKE_CURRENT_LIST_DIR}/src/usb_ch9.c
+    ${CMAKE_CURRENT_LIST_DIR}/src/usb_ch9_desc.c
+    ${CMAKE_CURRENT_LIST_DIR}/src/u560_usb_trace_cli.c
+    ${CMAKE_CURRENT_LIST_DIR}/src/diag/u560_sdio_trace.c
+    ${CMAKE_CURRENT_LIST_DIR}/src/usb_trace_if.c
+    ${CMAKE_CURRENT_LIST_DIR}/src/diag/usb_diag_protocol.c
+    ${CMAKE_CURRENT_LIST_DIR}/src/diag/usb_diag.c
+    ${CMAKE_CURRENT_LIST_DIR}/src/diag/usb_diag_ring.c
+    ${CMAKE_CURRENT_LIST_DIR}/src/diag/usb_diag_test.c
+    ${CMAKE_CURRENT_LIST_DIR}/src/diag/ap_diag/pagebuf.c
+    ${CMAKE_CURRENT_LIST_DIR}/src/diag/ap_diag/pools.c
+    ${CMAKE_CURRENT_LIST_DIR}/src/diag/ap_diag/record.c
+    ${CMAKE_CURRENT_LIST_DIR}/src/diag/ap_diag/msg_ctrl.c
+    ${CMAKE_CURRENT_LIST_DIR}/src/diag/ap_diag/msg_wifi_sdio.c
+    ${CMAKE_CURRENT_LIST_DIR}/src/diag/ap_diag/msg_ps.c
+    ${CMAKE_CURRENT_LIST_DIR}/src/diag/ap_diag/msg_gnss.c
+    ${CMAKE_CURRENT_LIST_DIR}/src/diag/ap_diag/msg_log.c
+    ${CMAKE_CURRENT_LIST_DIR}/src/diag/ap_diag/log_src_filter.c
+    ${CMAKE_CURRENT_LIST_DIR}/src/diag/ap_diag/log_backend.c
+    ${CMAKE_CURRENT_LIST_DIR}/src/diag/ap_diag/scheduler.c
+    ${CMAKE_CURRENT_LIST_DIR}/src/rndis/usb_rndis_core.c
+    ${CMAKE_CURRENT_LIST_DIR}/src/rndis/usb_rndis_netif.c
+    ${CMAKE_CURRENT_LIST_DIR}/src/rndis/usb_rndis_tx_pipeline.c
+    ${CMAKE_CURRENT_LIST_DIR}/src/rndis/usb_rndis_tx_sg.c
+    ${CMAKE_CURRENT_LIST_DIR}/src/rndis/usb_rndis_dhcp_server.c
+    ${CMAKE_CURRENT_LIST_DIR}/src/ecm/usb_ecm_core.c
+)
+
+set(U560_USB_INCLUDE_DIRS
+    ${CMAKE_CURRENT_LIST_DIR}/inc
+    ${CMAKE_CURRENT_LIST_DIR}/inc/diag
+    ${CMAKE_CURRENT_LIST_DIR}/inc/rndis
+    ${CMAKE_CURRENT_LIST_DIR}/inc/ecm
+)
+
+set(U560_USB_DRIVER_SOURCES
+    ${REPO_ROOT}/Platform/Driver/Device/U560/usb/dw_usbd_core.c
+    ${REPO_ROOT}/Platform/Driver/Device/U560/usb/dw_usbd_hal.c
+    ${REPO_ROOT}/Platform/Driver/Device/U560/usb/wrapper/usb_wrapper.c
+    ${REPO_ROOT}/Platform/Driver/Device/U560/usb/usb_debug_inf.c
+    ${REPO_ROOT}/Platform/Driver/Device/U560/timer/src/dw_timer.c
+    ${REPO_ROOT}/Platform/Driver/Device/U560/pwr/src/dw_pwr.c
+)
+
+set(U560_USB_DRIVER_INCLUDE_DIRS
+    ${REPO_ROOT}/Platform/Driver/Device/U560
+    ${REPO_ROOT}/Platform/Driver/Device/U560/usb
+    ${REPO_ROOT}/Platform/Driver/Device/U560/usb/wrapper
+    ${REPO_ROOT}/Platform/Driver/Device/U560/inc
+    ${REPO_ROOT}/Platform/Driver/Device/U560/pwr/inc
+    ${REPO_ROOT}/Platform/Driver/Device/U560/timer/inc
+)

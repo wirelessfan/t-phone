@@ -1,0 +1,27 @@
+{
+  "files": [
+    "download_apusb.xml",
+    "agent.bin",
+    "boot.bin",
+    "cm3_code.bin",
+    "ps_image.bin",
+    "phy_image.bin",
+    "nv.nvb",
+    "nv_ota.nvb",
+    "ps_version.txt"
+  ],
+  "models": {
+    "t4modv2": {
+      "cp_bundle": "u560v2_t4modv2_ap_image.zip",
+      "baseline_sha256": "b178c264faaeff21cd4766429a5daa8dc334c950e16d44755bc9e520b559cfd9",
+      "sha256": "77d9f0a279eb894e3f073c5e78f82dd0dff6f787bcffe62482668ceb73deb70c",
+      "layout": "t4modv2-nor16-data-v1"
+    },
+    "t4modv4": {
+      "cp_bundle": "u560v2_t4modv4_ap_image.zip",
+      "baseline_sha256": "1e7f19e058107a30e279eae9ab0db8713e4e85c8320a9903a3453b5a8f6ad86a",
+      "sha256": "ce1134cdc00ddebc623db800971f3f7a95961764881032991854210c83d71aac",
+      "layout": "t4modv4-nor16-data-v1"
+    }
+  }
+}

@@ -1,0 +1,19 @@
+#ifndef U560_MOD_BOARD_CONFIG_H
+#define U560_MOD_BOARD_CONFIG_H
+
+#define T4MOD_PRODUCT_BOARD_NAME "evbv1p3"
+#define T4MOD_PRODUCT_BOARD_HAS_WIFI 0
+#define U560_BOARD_UART_BAUD 115200U
+
+#define U560_BOARD_USB_VID 0x36F2U
+#define U560_BOARD_USB_PID 0xF561U
+#define U560_BOARD_USB_VENDOR "BlueWave INC"
+#define U560_BOARD_USB_PRODUCT "U560 MOD"
+#define U560_BOARD_USB_SERIAL "U560EVB0001"
+
+/* Set these for the manufacturer's OTA service, or use the packet API. */
+#define U560_BOARD_OTA_SERVER ""
+#define U560_BOARD_OTA_API_KEY ""
+#define U560_BOARD_OTA_DEVICE_ID ""
+
+#endif

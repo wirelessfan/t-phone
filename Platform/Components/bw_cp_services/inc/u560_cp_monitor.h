@@ -1,0 +1,40 @@
+#ifndef U560_CP_MONITOR_H
+#define U560_CP_MONITOR_H
+
+#include <stdint.h>
+
+#ifdef __cplusplus
+extern "C" {
+#endif
+
+typedef struct
+{
+    uint32_t started;
+    uint32_t notify_count;
+    uint32_t wake_count;
+    uint32_t bytes_seen;
+    uint32_t frames_seen;
+    uint32_t assert_seen;
+    uint32_t phy_assert_seen;
+    uint32_t parse_resync;
+    uint32_t bad_csum;
+    uint32_t oversize;
+    uint32_t stream_overflow;
+    uint32_t last_type;
+    uint32_t last_flags;
+    uint32_t last_len;
+    uint32_t last_seq;
+    uint32_t last_rtc32k;
+    uint32_t last_reason;
+    uint32_t last_silent_reset;
+    char last_text_tail[41];
+} u560_cp_monitor_diag_t;
+
+int u560_cp_monitor_start(void);
+void u560_cp_monitor_get_diag(u560_cp_monitor_diag_t *diag);
+
+#ifdef __cplusplus
+}
+#endif
+
+#endif /* U560_CP_MONITOR_H */

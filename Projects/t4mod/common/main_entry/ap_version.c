@@ -1,0 +1,11 @@
+#include "ap_version.h"
+
+#include "ap_version_autogen.h"
+
+const char g_ap_version_banner[] =
+    "AP: version=" AP_VERSION " git=" AP_VERSION_GIT_VERSION " build=" AP_VERSION_BUILD_TIME;
+
+const char *ap_version_banner(void)
+{
+    return g_ap_version_banner;
+}
