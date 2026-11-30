@@ -20,16 +20,17 @@ set(CMAKE_FIND_ROOT_PATH_MODE_PACKAGE ONLY)
 set(CMAKE_TRY_COMPILE_TARGET_TYPE STATIC_LIBRARY)
 
 # 定义编译器参数；
-set(CFCOMMON "${MCPU_FLAGS} ${VFP_FLAGS} ${FLOAT_ABI} --specs=nano.specs --specs=nosys.specs -Wall -fmessage-length=0 -ffunction-sections -fdata-sections")
+separate_arguments(cpu_options NATIVE_COMMAND "${MCPU_FLAGS} ${VFP_FLAGS} ${FLOAT_ABI}")
+add_compile_options(${cpu_options})
+add_link_options(${cpu_options})
+set(CFCOMMON "--specs=nano.specs --specs=nosys.specs -Wall -fmessage-length=0 -ffunction-sections -fdata-sections")
 set(CFRELEASE "-O2")
 set(CFDEBUG "-O2 -g")
 
 # 定义调试模式编译参数；
 set(CMAKE_C_FLAGS_DEBUG "${CMAKE_C_FLAGS} ${CFDEBUG} ${CFCOMMON}")
 set(CMAKE_CXX_FLAGS_DEBUG "${CMAKE_CXX_FLAGS} ${CFDEBUG} ${CFCOMMON} -fno-exceptions")
-set(CMAKE_ASM_FLAGS_DEBUG "${COMMON_COMPILE_FLAGS} -x assembler-with-cpp")
 
 # 定义发行模式编译参数；
 set(CMAKE_C_FLAGS_RELEASE "${CMAKE_C_FLAGS} ${CFRELEASE} ${CFCOMMON}")
 set(CMAKE_CXX_FLAGS_RELEASE "${CMAKE_CXX_FLAGS} ${CFRELEASE} ${CFCOMMON} -fno-exceptions")
-set(CMAKE_ASM_FLAGS_RELEASE "${COMMON_COMPILE_FLAGS} -x assembler-with-cpp")

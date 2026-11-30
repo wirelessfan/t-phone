@@ -1035,15 +1035,12 @@ void u560_cplog_trace_relay_cache_assert_version(void)
     taskEXIT_CRITICAL();
 }
 
-/* Called once per observed descriptor, before any filesystem work/retries.
- * CP's descriptor has no wall-clock timestamp: do not label a later flash
- * write/replay time as the CP's original assertion time. */
 static void prvFormatAssertInfo(char *dst, size_t size, uint32_t seq)
 {
     u560_crash_info_t info;
 
-    u560_crash_info_capture_task(&info);
     taskENTER_CRITICAL();
+    u560_crash_info_capture(&info);
     if ((info.modem.cp_version[0] == '\0') && (info.modem.imsi[0] == '\0')) {
         info.modem = s_assert_modem;
     }

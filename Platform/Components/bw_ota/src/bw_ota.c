@@ -2,7 +2,6 @@
 #include "mod_updater_sha256.h"
 /* Shared OTA package, online upgrade and reboot implementation. */
 #include "bw_ota.h"
-#include "system_time_service.h"
 #include "ap_version.h"
 #include "ap_version_autogen.h"
 #include "nand_lfs_port.h"
@@ -82,7 +81,6 @@ static void reboot_task(void *arg)
     {
         io_printf("Factory reset: CP RWNV erase failed\r\n");
     }
-    (void)u560_system_time_flush_now();
     /* Give the HTTP response time to be sent back to the browser */
     vTaskDelay(pdMS_TO_TICKS(500));
     reset_mode_set(RESET_TO_NORMAL);

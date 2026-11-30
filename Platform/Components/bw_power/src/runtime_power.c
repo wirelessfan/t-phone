@@ -13,7 +13,6 @@
 #include "poweroff_charge_internal.h"
 #include "soc_reset.h"
 #include "sys_monitor.h"
-#include "system_time_service.h"
 
 /* In runtime mode a 2-second long-press threshold starts the shutdown
  * sequence.  Power-off charging mode keeps the driver default (1500 ms). */
@@ -762,7 +761,6 @@ static void runtime_power_execute_shutdown(pwr_common_state_t *state)
     }
 
 
-    (void)u560_system_time_flush_now();
     if (pwr_common_send_pwroff_reset(state, action) != 0)
     {
         vTaskDelay(pdMS_TO_TICKS(100U));

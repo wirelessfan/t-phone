@@ -36,8 +36,8 @@ CFLAGS := $(THUMB_FLAGS) --specs=nano.specs --specs=nosys.specs -std=gnu99 -O2 -
 	-DU560_UART_CLOCK_HZ_OVERRIDE=26000000u -DU560_IO_PRINTF_NO_RTOS_SYNC=1 \
 	-DMBEDTLS_CONFIG_FILE=\"mbedtls/recovery_config.h\" -DBZ_NO_STDIO
 
-# The reset vectors and FreeRTOS context switch run in ARM state.
-ASFLAGS := $(CPU_FLAGS) -marm -x assembler-with-cpp -fno-pie \
+# The reset vector table selects its required entry state in cstartup.s.
+ASFLAGS := $(THUMB_FLAGS) -x assembler-with-cpp -fno-pie \
 	-D__CORTEX_A=7 -D__CA_REV=0x0000 -D__FPU_PRESENT=1 -D__GIC_PRESENT=1 \
 	-DU560_AP_MEMORY_LAYOUT_HYPERRAM=1 -DU560_RECOVERY_FULL_HYPERRAM=1
 

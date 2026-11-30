@@ -85,7 +85,6 @@ set(LWIP_NETIF_SOURCES
 # lwIP application source files
 set(LWIP_APP_SOURCES
     ${LWIP_SRC_DIR}/apps/lwiperf/lwiperf.c
-    ${LWIP_SRC_DIR}/apps/sntp/sntp.c
 )
 
 # FreeRTOS port source files (to be implemented)
@@ -139,9 +138,6 @@ if(DEFINED PROJECT_ROOT_DIR)
     target_include_directories(lwip PUBLIC ${PROJECT_ROOT_DIR})
 endif()
 
-if(DEFINED LWIP_EXTRA_INCLUDE_DIRS)
-    target_include_directories(lwip PUBLIC ${LWIP_EXTRA_INCLUDE_DIRS})
-endif()
 
 # Add FreeRTOS port directory if provided (for portmacro.h)
 if(DEFINED FREERTOS_PORT_DIR)

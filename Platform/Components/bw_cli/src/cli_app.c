@@ -14,7 +14,6 @@
 #include "ap_version.h"
 #include "basic_io.h"
 #include "cli_app.h"
-#include "system_time_service.h"
 #include "sys_monitor.h"
 #include "soc_reset.h"
 #include "u560_aon_cu.h"
@@ -1641,7 +1640,6 @@ static BaseType_t prvRebootCommand(char *pcWriteBuffer, size_t xWriteBufferLen, 
     (void)pcCommandString;
 
     io_printf("board start reboot\r\n");
-    (void)u560_system_time_flush_now();
     sys_monitor_silent_reboot();
 
     (void)snprintf(pcWriteBuffer, xWriteBufferLen, "reboot returned unexpectedly\r\n");

@@ -18,7 +18,6 @@ include(${REPO_ROOT}/Platform/Components/bw_at_broker/component.cmake)
 include(${REPO_ROOT}/Platform/Components/bw_usb/component.cmake)
 include(${REPO_ROOT}/Platform/Components/bw_uni_netbuf/component.cmake)
 include(${REPO_ROOT}/Platform/ThirdParty/mbedtls/component.cmake)
-include(${REPO_ROOT}/Platform/Components/bw_system_time/component.cmake)
 include(${REPO_ROOT}/Platform/Components/bw_memory/component.cmake)
 include(${REPO_ROOT}/Platform/Components/bw_ota/component.cmake)
 include(${REPO_ROOT}/Platform/Components/bw_http/component.cmake)
@@ -35,7 +34,6 @@ set(FREERTOS_CONFIG_DIR
 )
 set(FREERTOS_PORT_DIR ${PORT_DIR})
 set(PROJECT_ROOT_DIR ${CMAKE_CURRENT_SOURCE_DIR})
-set(LWIP_EXTRA_INCLUDE_DIRS ${BW_SYSTEM_TIME_INCLUDE_DIRS})
 add_subdirectory(${U560_MBEDTLS_PORT_DIR} ${CMAKE_CURRENT_BINARY_DIR}/mbedtls-build)
 add_subdirectory(${REPO_ROOT}/Platform/Network/lwip ${CMAKE_CURRENT_BINARY_DIR}/lwip-build)
 
@@ -53,7 +51,6 @@ target_sources(${PROJECT_NAME}.elf PRIVATE
     ${BW_OTA_SOURCES}
     ${U560_NETIF_DIR}/net_config.c
     ${CMAKE_CURRENT_SOURCE_DIR}/common/main_entry/main.c
-    ${BW_SYSTEM_TIME_SOURCES}
     ${U560_NETIF_DIR}/u560_netif.c
     ${U560_COMMON_DIR}/common.c
     ${CMAKE_CURRENT_SOURCE_DIR}/common/main_entry/cstartup.s
@@ -149,7 +146,6 @@ target_include_directories(${PROJECT_NAME}.elf PRIVATE
     ${U560_IPC_INCLUDE_DIR}
     ${U560_AT_BROKER_INCLUDE_DIRS}
     ${UNI_NETBUF_INCLUDE_DIRS}
-    ${BW_SYSTEM_TIME_INCLUDE_DIRS}
     ${BW_MEMORY_INCLUDE_DIRS}
     ${BW_OTA_INCLUDE_DIRS}
     ${BW_HTTP_INCLUDE_DIRS}

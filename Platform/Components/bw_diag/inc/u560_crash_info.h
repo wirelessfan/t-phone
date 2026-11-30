@@ -14,10 +14,10 @@ typedef struct
 
 typedef struct
 {
-    uint64_t utc;
+    uint64_t reserved0; /* Preserve the retained AP record layout. */
     uint32_t tick;
     uint32_t tick_ms;
-    uint32_t time_source;
+    uint32_t reserved1;
     char ap_version[128];
     char rtos_version[16];
     char board[32];
@@ -28,9 +28,7 @@ typedef struct
 
 /* Call with task switching excluded. */
 void u560_crash_info_read_modem(u560_crash_modem_info_t *modem);
-/* Fatal capture reads only memory. The task variant also queries services. */
 void u560_crash_info_capture(u560_crash_info_t *info);
-void u560_crash_info_capture_task(u560_crash_info_t *info);
 int u560_crash_info_format(char *text, size_t size, const u560_crash_info_t *info,
                            const uint32_t *cp_sequence);
 

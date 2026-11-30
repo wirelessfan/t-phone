@@ -26,7 +26,8 @@
  */
 
 	.text
-	.arm
+	.syntax unified
+	.thumb
 
 	.set SYS_MODE,	0x1f
 	.set SVC_MODE,	0x13
@@ -73,7 +74,8 @@
 	CMP		R3, #0
 
 	/* Save the floating point context, if any. */
-	FMRXNE  R1,  FPSCR
+	itttt ne
+	VMRSNE  R1,  FPSCR
 	VPUSHNE {D0-D15}
 	VPUSHNE	{D16-D31}
 	PUSHNE	{R1}
@@ -105,6 +107,7 @@
 	CMP		R1, #0
 
 	/* Restore the floating point context, if any. */
+	itttt ne
 	POPNE 	{R0}
 	VPOPNE	{D16-D31}
 	VPOPNE	{D0-D15}
@@ -119,6 +122,7 @@
 	LDR		R2, ulICCPMRConst
 	LDR		R2, [R2]
 	CMP		R1, #0
+	itee eq
 	MOVEQ	R4, #255
 	LDRNE	R4, ulMaxAPIPriorityMaskConst
 	LDRNE	R4, [R4]
@@ -287,7 +291,7 @@ switch_before_exit:
 .type vApplicationIRQHandler, %function
 vApplicationIRQHandler:
 	PUSH	{LR}
-	FMRX	R1,  FPSCR
+	VMRS	R1,  FPSCR
 	VPUSH	{D0-D15}
 	VPUSH	{D16-D31}
 	PUSH	{R1}
@@ -303,6 +307,7 @@ vApplicationIRQHandler:
 	POP {PC}
 
 
+.align 2
 ulICCIARConst:	.word ulICCIAR
 ulICCEOIRConst:	.word ulICCEOIR
 ulICCPMRConst: .word ulICCPMR

@@ -12,6 +12,23 @@ from zipfile import ZipFile
 ROOT = Path(os.path.abspath(__file__)).parents[1]
 
 
+def check_thumb_image(readelf, elf):
+    symbols = subprocess.check_output([readelf, "-sW", elf], text=True)
+    vectors = re.search(r"^\s*\d+:\s+(\w+)\s+32 FUNC\s+GLOBAL\s+DEFAULT\s+(\d+) reset$", symbols, re.M)
+    if not vectors:
+        raise ValueError(f"{elf.name}: missing 32-byte reset vector table")
+    base = int(vectors[1], 16)
+    mappings = re.findall(r"^\s*\d+:\s+(\w+)\s+0 NOTYPE\s+LOCAL\s+DEFAULT\s+(\d+) \$([atd])(?:\.\S+)?$", symbols, re.M)
+    markers = {(section, int(addr, 16), kind) for addr, section, kind in mappings}
+    arm = {(section, addr) for section, addr, kind in markers if kind == "a"}
+    # The reserved vector is data; the literal pool ends the second ARM block.
+    if (arm != {(vectors[2], base), (vectors[2], base + 24)} or
+            (vectors[2], base + 20, "d") not in markers or
+            (vectors[2], base + 32, "d") not in markers or
+            not any(kind == "t" for _, _, kind in markers)):
+        raise ValueError(f"{elf.name}: unexpected instruction set layout; ARM blocks: {sorted(arm)}")
+
+
 def main():
     parser = argparse.ArgumentParser()
     parser.add_argument("-p", "--product", default="evbv1p3_mod")
@@ -63,6 +80,8 @@ def main():
                     *[f"-DU560_ENABLE_{key}={value}" for key, value in switches.items()]],
                    env=env, check=True)
     subprocess.run(["cmake", "--build", out / "application", "--parallel", "8"], env=env, check=True)
+    for elf in (out / "application/u560_p1.elf", out / "recovery/updater.elf"):
+        check_thumb_image(gcc / "arm-none-eabi-readelf.exe", elf)
     image = out / "image"
     image.mkdir(exist_ok=True)
     generated_files = {"ap_kernel.bin": out / "application/ap_kernel.bin",

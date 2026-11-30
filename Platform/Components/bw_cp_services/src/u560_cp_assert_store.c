@@ -108,8 +108,7 @@ static int migrate_records(void)
         uint32_t sequence, existing;
         char old_path[48], path[80];
         static const char legacy_info[] =
-            "AP_version=unknown (legacy capture)\nCP_version=unknown (legacy capture)\n"
-            "assert_time_utc=unknown (legacy capture)\n";
+            "AP_version=unknown (legacy capture)\nCP_version=unknown (legacy capture)\n";
         if (info.type != LFS_TYPE_DIR || !(sequence = record_id(info.name))) continue;
         snprintf(old_path, sizeof(old_path), STORE_DIR "/%.14s", info.name);
         slot_path(path, sizeof(path), sequence);

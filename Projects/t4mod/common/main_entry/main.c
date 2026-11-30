@@ -50,7 +50,6 @@
 #endif
 #include "nand_lfs_port.h"
 
-#include "system_time_service.h"
 #include "mem_share.h"
 #if defined(ENABLE_U560_USB) && (ENABLE_U560_USB == 1)
 #include "usb_cdc_handle.h"
@@ -272,8 +271,6 @@ static void prvBootContinueTask(void *pvParameters)
     if (!g_lfs_data_mounted) {
         u560_log_printf(U560_LOG_GLOBAL, U560_LOG_ERROR, "data mount failed");
     }
-    (void)u560_system_time_init();
-    (void)u560_system_time_start();
 
 #if defined(ENABLE_U560_CONTROL_PLANE) && (ENABLE_U560_CONTROL_PLANE == 1)
 #if defined(ENABLE_U560_USB) && (ENABLE_U560_USB == 1)

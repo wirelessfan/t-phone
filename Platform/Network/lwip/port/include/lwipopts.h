@@ -9,7 +9,6 @@
 #define LWIP_LWIPOPTS_H
 
 #include "FreeRTOS.h"
-#include "system_time_service.h"
 
 /* Operating system integration */
 #define NO_SYS                      0  /* Use operating system */
@@ -156,14 +155,5 @@
 #define HTTPD_FSDATA_FILE                   "fsdata.c"  /* Fallback static FS data */
 /* Extra PCBs for httpd connections (httpd uses MEMP_NUM_TCP_PCB) */
 #define MEMP_NUM_ALTCP_PCB                  (LWIP_HTTPD_MAX_CONNECTIONS + 2)
-
-/* ---- lwIP SNTP ---- */
-#define SNTP_SERVER_DNS                     1
-#define SNTP_MAX_SERVERS                    4
-#define SNTP_CHECK_RESPONSE                 1
-#define SNTP_STARTUP_DELAY                  0
-#define SNTP_UPDATE_DELAY                   3600000UL
-#define SNTP_SET_SYSTEM_TIME(sec)           u560_system_time_apply_sntp((sec))
-#define SNTP_GET_SYSTEM_TIME(sec, us)       u560_system_time_export_sntp(&(sec), &(us))
 
 #endif /* LWIP_LWIPOPTS_H */

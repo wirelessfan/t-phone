@@ -19,7 +19,6 @@
 #include "lwip/tcpip.h"
 
 #include "basic_io.h"
-#include "system_time_service.h"
 #include "u560_cpcomm.h"
 #include "u560_addr.h"
 #include "u560_lwip_init.h"
@@ -1160,13 +1159,11 @@ int u560_net_session_ready(const char *apn,
             }
             else if (u560_5gnet_apply_ipv4_config(&ipaddr4, &netmask4, &gateway4, "dial") != 0)
             {
-                u560_system_time_notify_network_ready(0);
                 io_printf("u560 5gnet: failed to apply IPv4 %s\r\n", ipv4);
             }
             else
             {
                 u560_5gnet_apply_wan_route_and_dns(&gateway4);
-                u560_system_time_notify_network_ready(1);
                 /* Apply UI-configured MTU to both WAN and LAN interfaces so
                  * the RA MTU option and lwIP path MTU match the user setting. */
                 {
@@ -1224,13 +1221,12 @@ int u560_net_session_ready(const char *apn,
     }
 
     /* IPv6-only: netif_set_default and network-ready notification were not
-     * triggered by the IPv4 path.  Set them now so routing and NTP work. */
+     * triggered by the IPv4 path.  Set them now for IPv6 routing. */
     if ((ipv4_ok == 0) && (ipv6_ok == 1))
     {
         LOCK_TCPIP_CORE();
         netif_set_default(&g_u560_5gnetif);
         UNLOCK_TCPIP_CORE();
-        u560_system_time_notify_network_ready(1);
         u560_5gnet_log_route_and_dns("wan route updated (ipv6-only)");
 
         /* Suppress the IPv4 default-gateway option in DHCP replies so that
@@ -1243,7 +1239,6 @@ int u560_net_session_ready(const char *apn,
 
     if ((ipv4_ok == 0) && (ipv6_ok == 0))
     {
-        u560_system_time_notify_network_ready(0);
         dhcp_server_set_wan_mode(DHCP_SERVER_WAN_NO_WAN);
         dhcp_server_forcerenew_all();
         return -2;
