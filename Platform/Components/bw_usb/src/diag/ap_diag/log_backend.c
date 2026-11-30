@@ -55,7 +55,7 @@ static uint32_t ap_diag_log_backend_usb_route_ready(void)
         return 0U;
     }
 
-    if (s_aplog_usb_drain_paused != 0U)
+    if ((s_aplog_usb_drain_paused != 0U) || (usb_diag_aplog_host_ready() == 0U))
     {
         return 0U;
     }
@@ -69,11 +69,6 @@ static uint32_t ap_diag_log_backend_usb_route_ready(void)
 }
 
 static uint32_t ap_diag_log_backend_usb_selected(void)
-{
-    return (s_aplog_usb_cmd_enabled != 0U) ? 1U : 0U;
-}
-
-static uint32_t ap_diag_log_backend_capture_selected(void)
 {
     return (s_aplog_usb_cmd_enabled != 0U) ? 1U : 0U;
 }
@@ -384,12 +379,7 @@ void ap_diag_log_backend_set_usb_enabled(uint32_t enabled)
     }
     else if (was_enabled == 0U)
     {
-        /*
-         * Start capturing immediately, but hold APLog page drain until the
-         * host has fenced a fresh AP DIAG session.  Without this gate the
-         * first boot pages can be sent while bwSerial is still opening and
-         * the host starts from seq=2/entry>N.
-         */
+        /* Wait for the host to open AP DIAG. */
         s_aplog_usb_drain_paused = 1U;
     }
     taskEXIT_CRITICAL();
@@ -433,29 +423,16 @@ uint32_t ap_diag_log_backend_fetch_active(void)
     return (s_aplog_fetch_active != 0U) ? 1U : 0U;
 }
 
-int io_printf_aplog_uart_fallback(void)
-{
-    /* Host attach and drain pauses must not change the physical route. */
-    return (u560_usb_transport_ready() == 0) ||
-           (UsbHandleInfo.xUsbInitState != USB_INIT_DONE);
-}
-
 int io_printf_aplog_enabled(void)
 {
-    if (ap_diag_log_backend_capture_selected() == 0U)
-    {
-        return 0;
-    }
-
-    ap_diag_log_backend_init();
-    return 1;
+    return (int)ap_diag_log_backend_usb_route_ready();
 }
 
 uint32_t ap_diag_log_backend_consumer_mask(void)
 {
     uint32_t mask = 0U;
 
-    if (ap_diag_log_backend_capture_selected() != 0U)
+    if (ap_diag_log_backend_usb_route_ready() != 0U)
     {
         mask |= AP_DIAG_LOG_CONSUMER_USB;
     }
@@ -595,7 +572,7 @@ int io_printf_aplog_mirror(const char *text, uint32_t len)
         return 0;
     }
 
-    if (ap_diag_log_backend_capture_selected() == 0U)
+    if (ap_diag_log_backend_usb_route_ready() == 0U)
     {
         return 0;
     }

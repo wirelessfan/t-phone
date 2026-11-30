@@ -65,6 +65,8 @@ int usb_diag_legacy_at_response_write(uint32_t token,
                                       size_t len);
 void usb_diag_legacy_at_response_complete(uint32_t token);
 void usb_diag_on_tx_done(uint32_t requested_bytes, uint32_t bytes_txed);
+void usb_diag_set_port_open(uint32_t open);
+void usb_diag_port_reset(int from_isr);
 void usb_diag_on_transport_down(void);
 void usb_diag_poll_service(void);
 void usb_diag_request_aplog_stats(void);

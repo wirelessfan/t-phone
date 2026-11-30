@@ -28,6 +28,7 @@ typedef struct
 typedef void (*bsp_uart_rx_notify_t)(void *arg);
 
 void bsp_uart_init(void);
+void bsp_uart_boot_puts(const char *text);
 void bsp_uart_putc(int c);
 void bsp_uart_write(const char *buf, int len);
 void bsp_uart_write_raw(const char *buf, int len);

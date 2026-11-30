@@ -5,6 +5,7 @@
 
 #include "armv7_system.h"
 #include "bsp_gic.h"
+#include "basic_io.h"
 #include "bsp_uart.h"
 #include "dw_clk.h"
 
@@ -244,10 +245,35 @@ void bsp_uart_init(void)
     s_uart_rx_irq_enabled = 0;
 }
 
+void bsp_uart_boot_puts(const char *text)
+{
+#if defined(U560_BOARD_BOOT_TRACE) && (U560_BOARD_BOOT_TRACE == 1)
+    io_printf("%s", text);
+#else
+    (void)text;
+#endif
+}
+
 void bsp_uart_putc(int c)
 {
-    /* The module UART is dedicated to host traffic. */
+#if !defined(U560_BOARD_UART3_LOG_ENABLE) || (U560_BOARD_UART3_LOG_ENABLE == 1)
+    uint32_t polls = 100000U;
+
+    if (s_uart_initialized == 0)
+    {
+        return;
+    }
+    while ((mmio_read(UART_BASE + UART_LSR_OFFSET) & UART_LSR_THRE) == 0U)
+    {
+        if (--polls == 0U)
+        {
+            return;
+        }
+    }
+    mmio_write(UART_BASE + UART_THR_DLL_OFFSET, (uint8_t)c);
+#else
     (void)c;
+#endif
 }
 
 static bsp_uart_write_mirror_t s_uart_write_mirror;

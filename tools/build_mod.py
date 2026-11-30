@@ -5,28 +5,56 @@ import os
 from pathlib import Path
 import json
 import re
+import struct
 import subprocess
+import sys
 import xml.etree.ElementTree as ET
 from zipfile import ZipFile
 
 ROOT = Path(os.path.abspath(__file__)).parents[1]
 
 
-def check_thumb_image(readelf, elf):
+def check_boot_image(readelf, elf, raw, image):
+    base = 0x51708000
     symbols = subprocess.check_output([readelf, "-sW", elf], text=True)
-    vectors = re.search(r"^\s*\d+:\s+(\w+)\s+32 FUNC\s+GLOBAL\s+DEFAULT\s+(\d+) reset$", symbols, re.M)
-    if not vectors:
-        raise ValueError(f"{elf.name}: missing 32-byte reset vector table")
-    base = int(vectors[1], 16)
-    mappings = re.findall(r"^\s*\d+:\s+(\w+)\s+0 NOTYPE\s+LOCAL\s+DEFAULT\s+(\d+) \$([atd])(?:\.\S+)?$", symbols, re.M)
-    markers = {(section, int(addr, 16), kind) for addr, section, kind in mappings}
-    arm = {(section, addr) for section, addr, kind in markers if kind == "a"}
-    # The reserved vector is data; the literal pool ends the second ARM block.
-    if (arm != {(vectors[2], base), (vectors[2], base + 24)} or
-            (vectors[2], base + 20, "d") not in markers or
-            (vectors[2], base + 32, "d") not in markers or
-            not any(kind == "t" for _, _, kind in markers)):
-        raise ValueError(f"{elf.name}: unexpected instruction set layout; ARM blocks: {sorted(arm)}")
+    entries = re.findall(r"^\s*\d+:\s+(\w+)\s+\d+\s+\w+\s+\w+\s+DEFAULT\s+\d+\s+(\S+)$",
+                         symbols, re.M)
+    addresses = {name: int(addr, 16) for addr, name in entries}
+    if (struct.unpack_from("<I", elf.read_bytes(), 24)[0] != base or
+            addresses["reset"] != base or addresses["_start"] != base + 32):
+        raise ValueError(f"{elf.name}: invalid CA7 reset entry")
+
+    data = image.read_bytes()
+    payload = raw.read_bytes()
+    size = (len(payload) + 15) & ~15
+    header = struct.pack("<8I", size, size ^ 0xffffffff, 0, 0, 0, 0, 0, 0)
+    if size < 32 or len(data) != 32 + size or data[:32] != header:
+        raise ValueError(f"{image.name}: invalid CM3 boot header")
+    if data[32:] != payload.ljust(size, b"\x00"):
+        raise ValueError(f"{image.name}: boot payload differs from {raw.name}")
+    handlers = ("_start", "Undefined_Handler", "SWI_Handler", "Prefetch_Handler",
+                "Abort_Handler", None, "IRQ_Handler", "FIQ_Handler")
+    for index, (word, handler) in enumerate(zip(struct.unpack_from("<8I", data, 32), handlers)):
+        if handler is None:
+            valid = word == 0
+        else:
+            offset = addresses[handler] - (base + 4 * index + 8)
+            valid = offset % 4 == 0 and word == (0xea000000 | ((offset // 4) & 0xffffff))
+        if not valid:
+            raise ValueError(f"{image.name}: invalid ARM vector {index} ({handler})")
+
+    # Only the baseline startup, FreeRTOS port and linker veneers may use ARM.
+    link_map = elf.with_suffix(".map").read_text(errors="replace")
+    ranges = []
+    for start, length in re.findall(
+            r"^\s*(?:\.\S+\s+)?(0x\w+)\s+(0x\w+)\s+"
+            r"(?:\S*[/\\](?:cstartup|portASM)(?:\.s)?\.(?:o|obj)|linker stubs)$", link_map, re.M):
+        ranges.append(range(int(start, 16), int(start, 16) + int(length, 16)))
+    for addr, name in entries:
+        if name.split(".")[0] == "$a" and not any(int(addr, 16) in region for region in ranges):
+            raise ValueError(f"{elf.name}: unexpected ARM code at {addr}")
+    if not all(addresses[name] & 1 for name in ("SystemInit", "main")):
+        raise ValueError(f"{elf.name}: expected Thumb C entry points")
 
 
 def main():
@@ -80,8 +108,11 @@ def main():
                     *[f"-DU560_ENABLE_{key}={value}" for key, value in switches.items()]],
                    env=env, check=True)
     subprocess.run(["cmake", "--build", out / "application", "--parallel", "8"], env=env, check=True)
-    for elf in (out / "application/u560_p1.elf", out / "recovery/updater.elf"):
-        check_thumb_image(gcc / "arm-none-eabi-readelf.exe", elf)
+    readelf = gcc / "arm-none-eabi-readelf.exe"
+    app = out / "application"
+    recovery = out / "recovery"
+    check_boot_image(readelf, app / "u560_p1.elf", app / "rtos.bin", app / "ap_kernel.bin")
+    check_boot_image(readelf, recovery / "updater.elf", recovery / "updater.bin", recovery / "updater_image.bin")
     image = out / "image"
     image.mkdir(exist_ok=True)
     generated_files = {"ap_kernel.bin": out / "application/ap_kernel.bin",
@@ -120,19 +151,40 @@ def main():
     print(f"Module image: {image}")
 
 
+def build_through_junction(link):
+    from concurrent.futures import ThreadPoolExecutor
+
+    # Show SDK-relative paths without changing the toolchain's paths or cache.
+    prefix = re.compile(re.escape(str(link).encode("ascii")).replace(rb"\\", rb"[\\/]") +
+                        rb"(?=[\\/]|$)", re.IGNORECASE)
+
+    def forward(source, destination):
+        for line in source:
+            destination.buffer.write(prefix.sub(b".", line))
+            destination.buffer.flush()
+
+    command = [sys.executable, "-u", link / "tools/build_mod.py", *sys.argv[1:]]
+    with subprocess.Popen(command, stdout=subprocess.PIPE, stderr=subprocess.PIPE) as process:
+        with ThreadPoolExecutor(max_workers=1) as pool:
+            errors = pool.submit(forward, process.stderr, sys.stderr)
+            forward(process.stdout, sys.stdout)
+            errors.result()
+        return process.wait()
+
+
 if __name__ == "__main__":
     if str(ROOT).isascii() and " " not in str(ROOT):
         main()
     else:
         # The bundled GNU Make and ARM GCC require an ASCII source path.
-        import sys
         import tempfile
         key = hashlib.sha256(os.fsencode(ROOT)).hexdigest()[:16]
         link = Path(tempfile.gettempdir()) / ("u560-mod-" + key)
         if not str(link).isascii() or " " in str(link):
             sys.exit("Set TEMP to a short ASCII directory for ARM GCC.")
         if not link.exists():
-            subprocess.run(["cmd", "/d", "/c", "mklink", "/J", str(link), str(ROOT)], check=True)
+            subprocess.run(["cmd", "/d", "/c", "mklink", "/J", str(link), str(ROOT)],
+                           stdout=subprocess.DEVNULL, check=True)
         if not link.samefile(ROOT):
             sys.exit("Temporary build junction points to another directory.")
-        sys.exit(subprocess.run([sys.executable, link / "tools/build_mod.py", *sys.argv[1:]]).returncode)
+        sys.exit(build_through_junction(link))

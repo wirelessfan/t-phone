@@ -5,6 +5,7 @@
 
 #include "bsp_gic.h"
 #include "bsp_uart.h"
+#include "board_config.h"
 #include "basic_io.h"
 #include "core_ca.h"
 #include "ap_version.h"
@@ -12,6 +13,7 @@
 #include "crash_diag.h"
 #include "ap_sleep_ctrl.h"
 #include "key.h"
+#include "soc_reset.h"
 #include "poweroff_charge.h"
 #include "poweroff_charge_internal.h"
 #include "runtime_power.h"
@@ -28,7 +30,6 @@
 #include "u560_addr.h"
 #include "lwip/stats.h"
 #if defined(ENABLE_U560_USB) && (ENABLE_U560_USB == 1)
-#include "ap_diag/log_backend.h"
 #include "usb_diag.h"
 #include "u560_task_profile_diag.h"
 #endif
@@ -116,6 +117,10 @@ static void prvWaitForPsFlashRelease(void)
     volatile chip_common_mem_share_ctl_t *chipMemShrCtrPtr = getChipCommonMemShrCtrl();
 
     if ((chipMemShrCtrPtr->magic_version & 0xFFFFFF00u) == 0x5A5B5C00u) {
+        if (chipMemShrCtrPtr->ps_startup_status < C_PS_STRUP_FLASH_USE_DONE)
+        {
+            bsp_uart_boot_puts("[boot] waiting for CP flash release\r\n");
+        }
         while (chipMemShrCtrPtr->ps_startup_status < C_PS_STRUP_FLASH_USE_DONE) {
             __asm volatile("" ::: "memory");
         }
@@ -142,9 +147,18 @@ static int prvShouldInitUsb(void)
             spin--;
         }
 
+#if defined(U560_BOARD_BOOT_TRACE) && (U560_BOARD_BOOT_TRACE == 1)
+        char state[96];
+        (void)snprintf(state, sizeof(state),
+                       "[boot] USB ps_status=%d ap_start=%d ap_useusb=%d\r\n",
+                       chipMemShrCtrPtr->ps_startup_status, chipMemShrCtrPtr->ap_start,
+                       chipMemShrCtrPtr->ap_useusb);
+        bsp_uart_boot_puts(state);
+#endif
         return chip_is_ap_usb_owner((const chip_common_mem_share_ctl_t *)chipMemShrCtrPtr);
     }
 
+    bsp_uart_boot_puts("[boot] invalid CP shared header\r\n");
     /* In AMP builds, if CP shared state is unavailable or still on the old
      * layout, default to CP-owning-USB and skip AP USB init unless the build
      * explicitly forces USB on. */
@@ -261,6 +275,29 @@ static void u560_start_cr8(int core)
 #endif
 
 
+#if defined(ENABLE_U560_CONTROL_PLANE) && (ENABLE_U560_CONTROL_PLANE == 1)
+static void prvPowerKeyNormalBoot(void *context)
+{
+    (void)context;
+
+    if (!ap2syscore_comm_is_ready() &&
+        ((u560_vserial_init_default() != 0) || (ap2syscore_comm_init() != 0)))
+    {
+        bsp_uart_boot_puts("[boot] CM3 unavailable, hold POWER to retry\r\n");
+        return;
+    }
+
+    if (reset_mode_request(RESET_TO_NORMAL) == 0)
+    {
+        key_deinit_all();
+    }
+    else
+    {
+        bsp_uart_boot_puts("[boot] reset request failed, hold POWER to retry\r\n");
+    }
+}
+#endif
+
 static void prvBootContinueTask(void *pvParameters)
 {
     (void)pvParameters;
@@ -376,6 +413,7 @@ int main(void)
     chipMemShrCtrPtr->phy_level_gate = CHIP_PHY_LOG_FILTER_DISABLE;
 
     bsp_uart_init();
+    bsp_uart_boot_puts("[boot] AP main\r\n");
     t4mod_product_board_init();
 
 #if defined(ENABLE_U560_USB) && (ENABLE_U560_USB == 1)
@@ -392,38 +430,32 @@ int main(void)
     io_printf("%s\r\n", ap_version_banner());
     bsp_gic_init();
 
-    if (key_init() != 0)
+    int key_status = key_init();
+    if (key_status != 0)
     {
         io_printf("u560 boot: key driver init failed\r\n");
     }
 
-#if defined(ENABLE_U560_CONTROL_PLANE) && (ENABLE_U560_CONTROL_PLANE == 1) && (ENABLE_U560_BATTERY_POWER == 1)
-    if (poweroff_charge_should_enter() != 0)
+#if defined(ENABLE_U560_CONTROL_PLANE) && (ENABLE_U560_CONTROL_PLANE == 1)
+    if (pwr_common_shared_memory_valid(chipMemShrCtrPtr) &&
+        (chipMemShrCtrPtr->poweron_type == PWR_CHARGER))
     {
-        io_printf("u560 boot: poweroff charge mode\r\n");
-        if (u560_vserial_init_default() != 0)
+        if ((key_status == 0) &&
+            (key_register_event_handler(KEY_ID_POWER, KEY_EVENT_LONG, prvPowerKeyNormalBoot, NULL) == 0))
         {
-            io_printf("u560 boot: poweroff charge vserial init failed, continue normal boot\r\n");
-        }
-        else if (ap2syscore_comm_init() != 0)
-        {
-            io_printf("u560 boot: poweroff charge SYS comm init failed, continue normal boot\r\n");
-        }
-        else if (poweroff_charge_start() != pdPASS)
-        {
-            io_printf("u560 boot: poweroff charge task start failed, continue normal boot\r\n");
+            bsp_uart_boot_puts("[boot] Power-off charge: hold POWER to restart in normal mode\r\n");
         }
         else
         {
-            u560_ap_vtickwatch_enable();
-            vTaskStartScheduler();
-            for (;;)
-            {
-            }
+            bsp_uart_boot_puts("[boot] Power-off charge: power key unavailable\r\n");
+        }
+        u560_ap_vtickwatch_enable();
+        vTaskStartScheduler();
+        for (;;)
+        {
         }
     }
 #endif
-
 
 #if defined(ENABLE_U560_CONTROL_PLANE) && (ENABLE_U560_CONTROL_PLANE == 1) && (ENABLE_U560_BATTERY_POWER == 1)
     if (lowbatt_boot_gate_should_block() != 0)
@@ -439,16 +471,15 @@ int main(void)
     prvPrintClockStatus("boot");
     io_printf("u560 boot: CLI command 'clk-diag' registered\r\n");
     prvWaitForPsFlashRelease();
-#if defined(ENABLE_U560_USB) && (ENABLE_U560_USB == 1)
-    ap_diag_log_backend_set_usb_enabled(0U);
-#endif
     /* Mount flash partitions before starting tasks. */
+    bsp_uart_boot_puts("[boot] mounting data\r\n");
     nand_lfs_mount();
     u560_ap_crash_store_pending();
 #if defined(ENABLE_U560_USB) && (ENABLE_U560_USB == 1)
+    bsp_uart_boot_puts("[boot] checking USB ownership\r\n");
     if (!prvShouldInitUsb())
     {
-        io_printf("u560 boot: skip usb init, cp owns usb by nv\r\n");
+        bsp_uart_boot_puts("[boot] USB skipped: AP ownership unavailable\r\n");
     }
     else
     {
@@ -457,13 +488,16 @@ int main(void)
 #else
         io_printf("u560 boot: usb init start\r\n");
 #endif
+        bsp_uart_boot_puts("[boot] starting USB\r\n");
         if (u560_usb_init() != 0)
         {
+            bsp_uart_boot_puts("[boot] USB init failed\r\n");
             io_printf("u560 boot: usb init failed\r\n");
         }
         else
         {
             s_usb_early_init_ok = 1U;
+            bsp_uart_boot_puts("[boot] USB initialized\r\n");
         }
     }
 #endif

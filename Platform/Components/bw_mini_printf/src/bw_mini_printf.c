@@ -268,7 +268,7 @@ int printf_impl(const char *fmt, va_list ap)
     return n;
 }
 
-int vprintf(const char *fmt, va_list ap)
+__attribute__((weak)) int rtos_vprintf(const char *fmt, va_list ap)
 {
     int n;
 
@@ -278,15 +278,18 @@ int vprintf(const char *fmt, va_list ap)
     return n;
 }
 
+int vprintf(const char *fmt, va_list ap)
+{
+    return rtos_vprintf(fmt, ap);
+}
+
 int printf(const char *fmt, ...)
 {
     va_list ap;
     int n;
 
-    rtos_printf_lock();
     va_start(ap, fmt);
-    n = printf_impl(fmt, ap);
+    n = rtos_vprintf(fmt, ap);
     va_end(ap);
-    rtos_printf_unlock();
     return n;
 }

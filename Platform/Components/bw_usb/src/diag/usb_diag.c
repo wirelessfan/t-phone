@@ -1157,12 +1157,18 @@ static void usb_diag_record_tx_complete(int32_t result)
     s_diag_tx_active_sequence = 0U;
 }
 
-void usb_diag_on_transport_down(void)
+void usb_diag_set_port_open(uint32_t open)
 {
-    /* A disconnected controller may not generate an IN-complete interrupt. */
-    usb_diag_record_tx_complete(-2);
-    s_diag_tx_busy = 0U;
-    s_diag_tx_result = -2;
+    if (open != 0U)
+    {
+        if (s_diag_aplog_attach_deadline_ms == 0U)
+        {
+            s_diag_aplog_host_ready = 1U;
+            ap_diag_log_backend_set_usb_drain_paused(0U);
+        }
+        return;
+    }
+
     if (ap_diag_log_backend_usb_cmd_enabled() != 0U)
     {
         ap_diag_log_backend_set_usb_drain_paused(1U);
@@ -1175,6 +1181,23 @@ void usb_diag_on_transport_down(void)
     s_diag_aplog_attach_deadline_ms = 0U;
     s_diag_aplog_attach_timed_out = 0U;
     s_diag_aplog_attach_legacy_deadline_ms = 0U;
+}
+
+void usb_diag_port_reset(int from_isr)
+{
+    (void)from_isr;
+    usb_diag_set_port_open(0U);
+    /* Stopped endpoints cannot complete an outstanding IN transfer. */
+    usb_diag_record_tx_complete(-2);
+    s_diag_tx_result = -2;
+    s_diag_tx_busy = 0U;
+    usb_diag_barrier();
+    usb_diag_wake_task();
+}
+
+void usb_diag_on_transport_down(void)
+{
+    usb_diag_port_reset(ulPortInterruptNesting != 0U);
     s_diag_aplog_fetch_request_pending = 0U;
     s_diag_aplog_fetch_request_id = 0U;
     ap_diag_scheduler_cancel_aplog_fetch();
@@ -3214,6 +3237,7 @@ void comDiagVcpInit(void)
         return;
     }
 
+    ap_diag_log_backend_set_usb_enabled(1U);
     s_diag_initialized = 1;
 }
 

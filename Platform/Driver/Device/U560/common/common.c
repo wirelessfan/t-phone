@@ -37,11 +37,6 @@ __attribute__((weak)) int io_printf_aplog_enabled(void)
     return 0;
 }
 
-__attribute__((weak)) int io_printf_aplog_uart_fallback(void)
-{
-    return 0;
-}
-
 static volatile uint32_t s_io_output_enabled = 1U;
 
 void io_output_set_enabled(uint32_t enabled)
@@ -92,7 +87,7 @@ static void u560_common_elapsed_time(uint32_t *sec, uint32_t *usec_part)
     static uint32_t s_boot_cntvct_hi;
     uint64_t now;
     uint32_t freq;
-    uint64_t elapsed_us;
+    uint64_t elapsed;
     now = u560_common_read_cntvct();
     if ((s_boot_cntvct_lo | s_boot_cntvct_hi) == 0u) {
         uint32_t lo = (uint32_t)now;
@@ -110,10 +105,10 @@ static void u560_common_elapsed_time(uint32_t *sec, uint32_t *usec_part)
     }
     {
         uint64_t boot = ((uint64_t)s_boot_cntvct_hi << 32) | (uint64_t)s_boot_cntvct_lo;
-        elapsed_us = ((now - boot) * 1000000u) / (uint64_t)freq;
+        elapsed = now >= boot ? now - boot : 0U;
     }
-    *sec = (uint32_t)(elapsed_us / 1000000u);
-    *usec_part = (uint32_t)(elapsed_us % 1000000u);
+    *sec = (uint32_t)(elapsed / freq);
+    *usec_part = (uint32_t)((elapsed % freq) * 1000000U / freq);
 }
 
 static int io_printf_uart_write(const char *fmt,
@@ -134,11 +129,10 @@ static int io_printf_uart_write(const char *fmt,
     return ret;
 }
 
-static int io_printf_aplog_write(const char *fmt,
+static void io_printf_aplog_write(const char *fmt,
                                  va_list args,
                                  uint32_t sec,
-                                 uint32_t usec_part,
-                                 int *body_len_out)
+                                 uint32_t usec_part)
 {
     va_list format_args;
     char buffer[384];
@@ -168,7 +162,7 @@ static int io_printf_aplog_write(const char *fmt,
     va_end(format_args);
     if (body_len < 0)
     {
-        return 0;
+        return;
     }
 
     total_len = prefix_len + body_len;
@@ -177,22 +171,13 @@ static int io_printf_aplog_write(const char *fmt,
         total_len = (int)(sizeof(buffer) - 1U);
     }
 
-    if ((total_len == 0) || (io_printf_aplog_mirror(buffer, (uint32_t)total_len) == 0))
-    {
-        return 0;
-    }
-
-    *body_len_out = body_len;
-    return 1;
+    (void)io_printf_aplog_mirror(buffer, (uint32_t)total_len);
 }
 
-int io_printf(const char *fmt, ...)
+int rtos_vprintf(const char *fmt, va_list args)
 {
     uint32_t sec;
     uint32_t usec_part;
-    va_list args;
-    int ret;
-
     if (io_output_enabled() == 0U)
     {
         return 0;
@@ -200,20 +185,20 @@ int io_printf(const char *fmt, ...)
 
     u560_common_elapsed_time(&sec, &usec_part);
 
-    va_start(args, fmt);
     if (io_printf_aplog_enabled() != 0)
     {
-        ret = 0;
-        (void)io_printf_aplog_write(fmt, args, sec, usec_part, &ret);
-        /* Keep capturing offline logs, but also output them through UART. */
-        if (io_printf_aplog_uart_fallback() == 0)
-        {
-            va_end(args);
-            return ret;
-        }
+        io_printf_aplog_write(fmt, args, sec, usec_part);
     }
+    return io_printf_uart_write(fmt, args, sec, usec_part);
+}
 
-    ret = io_printf_uart_write(fmt, args, sec, usec_part);
+int io_printf(const char *fmt, ...)
+{
+    va_list args;
+    int ret;
+
+    va_start(args, fmt);
+    ret = rtos_vprintf(fmt, args);
     va_end(args);
     return ret;
 }

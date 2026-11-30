@@ -6,6 +6,7 @@ int usb_serial_setup(struct Usb_DevData *, SetupPacket *);
 int usb_network_setup(struct Usb_DevData *, SetupPacket *);
 void usb_at_reset(int from_isr);
 int usb_at_configure(u8 value);
+int usb_diag_setup(struct Usb_DevData *, SetupPacket *);
 int usb_diag_configure(u8 value);
 int usb_trace_configure(u8 value);
 int usb_network_configure(u8 value);

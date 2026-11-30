@@ -5,7 +5,6 @@
  * - Initializes .data/.bss.
  */
 
-    .syntax unified
     .arm
     /* We execute a couple of VFP/NEON system instructions early. */
     .fpu neon
@@ -26,6 +25,16 @@
 #define ABT_MODE              0x17
 #define UND_MODE              0x1B
 #define SYS_MODE              0x1F
+
+#define I_Bit                0x80
+#define F_Bit                0x40
+
+#define IRQ_MODE_MASKED      0xD2
+#define SVC_MODE_MASKED      0xD3
+#define FIQ_MODE_MASKED      0xD1
+#define ABT_MODE_MASKED      0xD7
+#define UND_MODE_MASKED      0xDB
+#define SYS_MODE_MASKED      0xDF
 
 #define AP_RET_MAGIC         0x43574137
 #define AP_RET_VERSION       0x00060000
@@ -100,20 +109,15 @@
     .type reset, %function
 reset:
 _exception_vectors:
-    /* Boot firmware enters in ARM state. Vector loads interwork without clobbering registers. */
-    ldr pc, =_start
-    ldr pc, =Undefined_Handler
-    ldr pc, =FreeRTOS_SWI_Handler
-    ldr pc, =Prefetch_Handler
-    ldr pc, =Abort_Handler
+    b _start
+    b Undefined_Handler
+    b SWI_Handler
+    b Prefetch_Handler
+    b Abort_Handler
     .word 0
-    ldr pc, =FreeRTOS_IRQ_Handler
-    ldr pc, =FIQ_Handler
-    .size reset, .-reset
-    .ltorg
+    b IRQ_Handler
+    b FIQ_Handler
 
-    .thumb
-    .thumb_func
 _start:
     /* Mask interrupts while bringing up. */
     cpsid if
@@ -124,7 +128,6 @@ _start:
     bic r0, r0, #(0x1 << 2)     /* D-cache */
     bic r0, r0, #0x1            /* MMU */
     bic r0, r0, #(0x1 << 11)    /* Branch prediction */
-    bic r0, r0, #(1 << 30)      /* Exceptions enter the ARM vector table. */
     bic r0, r0, #(0x1 << 13)    /* High vectors */
     mcr p15, 0, r0, c1, c0, 0
     isb
@@ -222,7 +225,7 @@ _start:
 
     AP_WRITE_STAGE r1, r2, AP_STAGE_WARM_DETECTED
     AP_WRITE_STEPIND r1, r2, AP_STEPIND_ASM_WARM_DETECTED
-    cpsid if, #SVC_MODE
+    msr CPSR_c, #SVC_MODE_MASKED
     ldr sp, =AP_WAKE_STACK_TOP
     ldr r1, =AP_SLEEP_STATUS_PREPARED
     str r1, [r0, #AP_CTX_OFF_LAST_STATUS]
@@ -263,7 +266,7 @@ _start:
     b 3b
 
 4:
-    /* Clear the uncached log section when allocated. */
+    /* Zero dedicated RTT/SystemView uncached window. */
     ldr r2, =__rtt_uncached_start__
     ldr r3, =__rtt_uncached_end__
 5:
@@ -311,7 +314,6 @@ _start:
     /* For UNDEF, LR adjustment depends on the original ISA state (ARM vs Thumb). */
     .if \kind == 1
         tst r0, #0x20              /* SPSR.T */
-        ite ne
         subne r1, lr, #2           /* Thumb: LR = fault_pc + 2 */
         subeq r1, lr, #\pc_adjust  /* ARM:   LR = fault_pc + 4 */
         str r1, [sp, #U560_EXC_PC_OFFSET]
@@ -326,22 +328,18 @@ _start:
     b u560_exception_entry
     .endm
 
-    .thumb_func
 Undefined_Handler:
     save_exception_and_panic 1, 4
-    .thumb_func
 Prefetch_Handler:
     save_exception_and_panic 2, 4
-    .thumb_func
 Abort_Handler:
     save_exception_and_panic 3, 8
-    .thumb_func
 FIQ_Handler:
     save_exception_and_panic 4, 4
 
     /* r0 points into the exception stack. Only r0-r3 are scratch, because
      * they are shared even when the fault interrupted FIQ's r8-r14 bank.
-     * Keep the handler's instruction state and interrupt masks while reading the
+     * Keep the handler's ARM state and interrupt masks while reading the
      * original bank; never use or write the possibly damaged fault stack. */
     .type capture_fault_banked_regs, %function
 capture_fault_banked_regs:
@@ -349,14 +347,12 @@ capture_fault_banked_regs:
     ldr r1, [r0, #U560_EXC_SPSR_OFFSET]
     and r1, r1, #0x1f
     cmp r1, #USR_MODE
-    it eq
     moveq r1, #SYS_MODE          /* Same SP/LR bank, retain privilege. */
     and r3, r2, #0x1f
     cmp r1, r3
     beq 1f
     /* MON/HYP cannot be entered this way from a normal PL1 handler. */
     cmp r1, #0x16
-    it ne
     cmpne r1, #0x1a
     beq 2f
     bic r3, r2, #0x1f
@@ -461,9 +457,19 @@ __aeabi_assert:
     bl u560_aeabi_assert_impl
 #endif
 
+    .section .text.handler
+    .align 4
+SWI_Handler:
+    b FreeRTOS_SWI_Handler
+
+    .section .text.handler
+    .align 4
+IRQ_Handler:
+    b FreeRTOS_IRQ_Handler
+
     .section .text.wakeup, "ax"
     .align 4
-    .thumb
+    .arm
     .global ca7WakeupEntry
     .type ca7WakeupEntry, %function
 ca7WakeupEntry:
@@ -474,13 +480,13 @@ ca7WakeupEntry:
     AP_WRITE_STAGE r0, r1, AP_STAGE_WAKE_MODE_RESTORE
     ldr r5, [r4, #AP_CTX_OFF_SAVED_CPSR]
 
-    cpsid if, #IRQ_MODE
+    msr CPSR_c, #IRQ_MODE_MASKED
     ldr sp, [r4, #AP_CTX_OFF_SAVED_R13_IRQ]
     ldr lr, [r4, #AP_CTX_OFF_SAVED_R14_IRQ]
     ldr r0, [r4, #AP_CTX_OFF_SAVED_SPSR_IRQ]
     msr SPSR_cxsf, r0
 
-    cpsid if, #SVC_MODE
+    msr CPSR_c, #SVC_MODE_MASKED
     ldr sp, [r4, #AP_CTX_OFF_SAVED_R13_SVC]
     ldr lr, [r4, #AP_CTX_OFF_SAVED_R14_SVC]
     ldr r0, [r4, #AP_CTX_OFF_SAVED_SPSR_SVC]
@@ -503,7 +509,7 @@ ca7WakeupEntry:
 
     .section .text.sleep, "ax"
     .align 4
-    .thumb
+    .arm
     .global ap_deep_sleep
     .type ap_deep_sleep, %function
 ap_deep_sleep:
@@ -542,19 +548,19 @@ ap_deep_sleep:
      * untouched while CM3 takes over the warm-reboot path. */
     cpsid i
 
-    cpsid if, #IRQ_MODE
+    msr CPSR_c, #IRQ_MODE_MASKED
     str sp, [r4, #AP_CTX_OFF_SAVED_R13_IRQ]
     str lr, [r4, #AP_CTX_OFF_SAVED_R14_IRQ]
     mrs r0, SPSR
     str r0, [r4, #AP_CTX_OFF_SAVED_SPSR_IRQ]
 
-    cpsid if, #SVC_MODE
+    msr CPSR_c, #SVC_MODE_MASKED
     str sp, [r4, #AP_CTX_OFF_SAVED_R13_SVC]
     str lr, [r4, #AP_CTX_OFF_SAVED_R14_SVC]
     mrs r0, SPSR
     str r0, [r4, #AP_CTX_OFF_SAVED_SPSR_SVC]
 
-    cpsid if, #SVC_MODE
+    msr CPSR_c, #SVC_MODE_MASKED
     ldr r0, [r4, #AP_CTX_OFF_RESUME_COUNT]
     add r0, r0, #1
     str r0, [r4, #AP_CTX_OFF_RESUME_COUNT]
@@ -568,3 +574,12 @@ ap_deep_sleep:
     dsb sy
     wfi
     b 9b
+
+    /* Weak fallbacks; overridden by the FreeRTOS port if linked in. */
+    .weak FreeRTOS_SWI_Handler
+FreeRTOS_SWI_Handler:
+    b FreeRTOS_SWI_Handler
+
+    .weak FreeRTOS_IRQ_Handler
+FreeRTOS_IRQ_Handler:
+    b FreeRTOS_IRQ_Handler

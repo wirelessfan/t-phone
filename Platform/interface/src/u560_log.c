@@ -1,4 +1,5 @@
 #include "u560_mod.h"
+#include "basic_io.h"
 #include "FreeRTOS.h"
 #include "task.h"
 #include <stdarg.h>
@@ -74,6 +75,7 @@ void u560_log_printf(u560_log_group_t group, u560_log_level_t level,
         uxCount++;
     }
     taskEXIT_CRITICAL();
+    io_printf("%s%s", line, (size > 1U && line[size - 2U] == '\n') ? "" : "\r\n");
 }
 
 int u560_log_read(char *out, size_t capacity)

@@ -3,7 +3,14 @@
 
 #define T4MOD_PRODUCT_BOARD_NAME "evbv1p3"
 #define T4MOD_PRODUCT_BOARD_HAS_WIFI 0
-#define U560_BOARD_UART_BAUD 115200U
+#define U560_BOARD_UART_BAUD 2000000U
+#ifndef U560_BOARD_UART3_LOG_ENABLE
+#define U560_BOARD_UART3_LOG_ENABLE 1
+#endif
+#define U560_BOARD_BOOT_TRACE 1
+
+/* An empty APN requests the subscription default. */
+#define U560_BOARD_PDP_APN ""
 
 #define U560_BOARD_USB_VID 0x36F2U
 #define U560_BOARD_USB_PID 0xF561U

@@ -293,8 +293,6 @@ extern "C" {
 #define U560_GIC_CPU_OFFSET          (U560_GIC_CPU_BASE - U560_GIC_DIST_BASE)
 
 #define U560_UART_BASE               0x62007000u
-#define U560_UART_CLOCK_HZ           26000000u
-#define U560_UART_BAUDRATE           115200u
 
 /* ICC v2 interrupt lines at 0x6011C000. */
 #define U560_M3A7_GIC_ID             32u

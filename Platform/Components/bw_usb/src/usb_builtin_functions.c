@@ -3,6 +3,7 @@
 #include "usb_builtin_functions.h"
 #include "usb_cdc_handle.h"
 #include "usb_ch9.h"
+#include "usb_diag.h"
 #include "usb_rndis_core.h"
 
 int usb_serial_setup(struct Usb_DevData *dev, SetupPacket *s)
@@ -26,9 +27,25 @@ int usb_network_setup(struct Usb_DevData *dev, SetupPacket *s)
     }
     Ep0StallRestart(dev->PrivateData); return 1;
 }
+int usb_diag_setup(struct Usb_DevData *dev, SetupPacket *s)
+{
+    if ((s->bRequestType == 0x21U) &&
+        (s->bRequest == XUSB_CDC_REQ_SET_CARRIER) && (s->wLength == 0U))
+    {
+        usb_diag_set_port_open(s->wValue & 1U); /* CDC DTR */
+    }
+    return usb_serial_setup(dev, s);
+}
+
 int usb_diag_configure(u8 value)
 {
-    return value ? EpBufferRecv(UsbInstance.PrivateData,USB_VCP_DIAG_BULK_OUT_EP,ComDiagHandleInfo.rxData,512U) : 0;
+    if (value == 0U)
+    {
+        usb_diag_port_reset(1);
+        return 0;
+    }
+    return EpBufferRecv(UsbInstance.PrivateData, USB_VCP_DIAG_BULK_OUT_EP,
+                        ComDiagHandleInfo.rxData, 512U);
 }
 int usb_trace_configure(u8 value)
 {

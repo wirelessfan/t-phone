@@ -1,8 +1,186 @@
 #include "user_entry.h"
+#include "board_config.h"
 #include "u560_mod.h"
+
+#include <stdio.h>
+#include <string.h>
+
+#define PDP_CID         1
+#define AT_TIMEOUT_MS   3000U
+#define AT_REPLY_SIZE   512U
+#define SET_PDP         "AT+CGDCONT=1,\"IPV4V6\",\"" U560_BOARD_PDP_APN "\""
+#define ACTIVATE_PDP    "AT+CGDATA=\"PPP\",1"
+
+static int prvCommand( const char * command, uint32_t timeout, char * reply )
+{
+    if( u560_at_command( command, timeout, reply, AT_REPLY_SIZE ) != 0 )
+    {
+        reply[0] = '\0';
+        return 0;
+    }
+
+    size_t end = strlen( reply );
+    while( end > 0U && strchr( "\r\n \t", reply[ end - 1U ] ) != NULL )
+    {
+        reply[ --end ] = '\0';
+    }
+    const char * final = reply + end;
+    while( final > reply && final[ -1 ] != '\r' && final[ -1 ] != '\n' )
+    {
+        final--;
+    }
+    return strcmp( final, "OK" ) == 0 ||
+           ( strcmp( command, ACTIVATE_PDP ) == 0 &&
+             ( strcmp( final, "CONNECT" ) == 0 || strncmp( final, "CONNECT ", 8U ) == 0 ) );
+}
+
+static int prvRegistered( const char * command, const char * prefix, char * reply )
+{
+    int status;
+    if( !prvCommand( command, AT_TIMEOUT_MS, reply ) )
+    {
+        return 0;
+    }
+    const char * line = strstr( reply, prefix );
+    return line != NULL && sscanf( line + strlen( prefix ), " %*d , %d", &status ) == 1 &&
+           ( status == 1 || status == 5 );
+}
+
+static int prvApplyAddresses( char * reply, int allow_single )
+{
+    char * line = strstr( reply, "+CGPADDR:" );
+    int cid, offset = 0;
+    if( line == NULL || sscanf( line, "+CGPADDR: %d ,%n", &cid, &offset ) != 1 ||
+        cid != PDP_CID || offset == 0 )
+    {
+        return 0;
+    }
+    char * field = line + offset;
+    field[ strcspn( field, "\r\n" ) ] = '\0';
+    const char * ipv4 = "";
+    const char * ipv6 = "";
+    while( *field != '\0' )
+    {
+        char * next = strchr( field, ',' );
+        if( next != NULL )
+        {
+            *next++ = '\0';
+        }
+        field += strspn( field, " \t\"" );
+        field[ strcspn( field, " \t\"" ) ] = '\0';
+        size_t len = strlen( field );
+        if( len != strspn( field, "0.:" ) )
+        {
+            unsigned int dots = 0;
+            for( size_t i = 0; i < len; i++ )
+            {
+                dots += ( field[i] == '.' );
+            }
+            if( strchr( field, ':' ) != NULL || dots == 15U )
+            {
+                ipv6 = field;
+            }
+            else if( dots == 3U )
+            {
+                ipv4 = field;
+            }
+        }
+        if( next == NULL )
+        {
+            break;
+        }
+        field = next;
+    }
+    if( ( *ipv4 == '\0' && *ipv6 == '\0' ) ||
+        ( !allow_single && ( *ipv4 == '\0' || *ipv6 == '\0' ) ) )
+    {
+        return 0;
+    }
+
+    u560_net_session_t session;
+    if( u560_net_session_ready( U560_BOARD_PDP_APN, "IPV4V6", cid, ipv4, ipv6 ) != 0 ||
+        u560_net_get_session( &session ) != 0 || session.cid != cid ||
+        ( !allow_single && ( session.ipv4[0] == '\0' || session.ipv6[0] == '\0' ) ) )
+    {
+        return 0;
+    }
+    u560_log_printf( U560_LOG_MODEM, U560_LOG_INFO, "PDP %d ready: IPv4=%s IPv6=%s",
+                     cid, session.ipv4, session.ipv6 );
+    return 1;
+}
+
+static const char * prvConnect( void )
+{
+    char reply[ AT_REPLY_SIZE ];
+    unsigned int attempt;
+    for( attempt = 0; attempt < 10U; attempt++ )
+    {
+        if( prvCommand( "AT+CFUN=1", 10000U, reply ) )
+        {
+            break;
+        }
+        u560_task_sleep( 1000U );
+    }
+    if( attempt == 10U )
+    {
+        return "CFUN=1";
+    }
+
+    for( attempt = 0; attempt < 60U; attempt++ )
+    {
+        if( prvRegistered( "AT+CEREG?", "+CEREG:", reply ) ||
+            prvRegistered( "AT+C5GREG?", "+C5GREG:", reply ) )
+        {
+            break;
+        }
+        u560_task_sleep( 2000U );
+    }
+    if( attempt == 60U )
+    {
+        return "network registration";
+    }
+
+    /* An automatically attached context may reject redefinition while active. */
+    if( !prvCommand( SET_PDP, AT_TIMEOUT_MS, reply ) )
+    {
+        if( strstr( reply, "ERROR" ) == NULL ||
+            !prvCommand( "AT+CGACT=0,1", 20000U, reply ) ||
+            !prvCommand( SET_PDP, AT_TIMEOUT_MS, reply ) )
+        {
+            return "CGDCONT";
+        }
+    }
+    if( !prvCommand( ACTIVATE_PDP, 20000U, reply ) )
+    {
+        return "CGDATA";
+    }
+    for( attempt = 0; attempt < 20U; attempt++ )
+    {
+        if( prvCommand( "AT+CGPADDR=1", AT_TIMEOUT_MS, reply ) &&
+            prvApplyAddresses( reply, attempt >= 5U ) )
+        {
+            return NULL;
+        }
+        u560_task_sleep( 1000U );
+    }
+    return "PDP addresses";
+}
+
+static void prvDialTask( void * arg )
+{
+    ( void ) arg;
+    const char * failed = prvConnect();
+    if( failed != NULL )
+    {
+        u560_log_printf( U560_LOG_MODEM, U560_LOG_ERROR, "PDP setup failed at %s", failed );
+    }
+    u560_task_exit();
+}
 
 void t4mod_product_user_entry(void)
 {
-    u560_log_printf(U560_LOG_GLOBAL, U560_LOG_INFO, "Module ready");
-    /* Start vendor services here after platform initialization. */
+    if( u560_task_start( "pdp", prvDialTask, NULL, 4096U, 3U ) != 0 )
+    {
+        u560_log_printf( U560_LOG_MODEM, U560_LOG_ERROR, "Cannot start PDP setup task" );
+    }
 }

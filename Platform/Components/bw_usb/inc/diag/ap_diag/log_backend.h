@@ -81,8 +81,6 @@ int ap_diag_log_backend_get_drop_history_record(uint32_t recent_index,
 
 /* io_printf route query. Nonzero means APLog captures text. */
 int io_printf_aplog_enabled(void);
-/* Nonzero allows UART output while the USB transport is unavailable. */
-int io_printf_aplog_uart_fallback(void);
 
 #ifdef __cplusplus
 }

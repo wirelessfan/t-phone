@@ -1,5 +1,6 @@
 #include "usb_function.h"
 #include "usb_builtin_functions.h"
+#include "usb_diag.h"
 #include <string.h>
 
 #include "basic_state.h"
@@ -1245,7 +1246,7 @@ int usb_builtin_functions_register(void)
     }
     diag=(struct usb_function){.descriptor=(const u8 *)(u560_usb_net_is_ecm() ? &config3Ecm.vcp0 : &config3.vcp0),
         .descriptor_length=sizeof(USB_VCP_CONFIG_LIGHT),.interfaces=1,
-        .setup=usb_serial_setup,.configure=usb_diag_configure};
+        .setup=usb_diag_setup,.configure=usb_diag_configure,.reset=usb_diag_port_reset};
     at=(struct usb_function){.descriptor=(const u8 *)(u560_usb_net_is_ecm() ? &config3Ecm.vcp1 : &config3.vcp1),
         .descriptor_length=sizeof(USB_VCP_CONFIG_LIGHT),.interfaces=1,
         .setup=usb_serial_setup,.configure=usb_at_configure,.reset=usb_at_reset};
