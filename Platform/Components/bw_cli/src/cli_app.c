@@ -249,6 +249,14 @@ static const CLI_Command_Definition_t xSysMonitorCommand =
     -1
 };
 
+static const CLI_Command_Definition_t xVtickShowCommand =
+{
+    "vtickshow",
+    "vtickshow:\r\n Show PS, PHY and AP vTickWatch counters\r\n",
+    prvVtickShowCommand,
+    0
+};
+
 #if defined(ENABLE_U560_USB) && (ENABLE_U560_USB == 1)
 static const CLI_Command_Definition_t xUsbDiagCommand =
 {
@@ -264,14 +272,6 @@ static const CLI_Command_Definition_t xCplogModeCommand =
     "cplog-mode [status|simple|cplog]:\r\n Show or switch COM33 VCP mode\r\n",
     prvCplogModeCommand,
     -1
-};
-
-static const CLI_Command_Definition_t xVtickShowCommand =
-{
-    "vtickshow",
-    "vtickshow:\r\n Show PS, PHY and AP vTickWatch counters\r\n",
-    prvVtickShowCommand,
-    0
 };
 
 static const CLI_Command_Definition_t xCplogDumpCommand =

@@ -1,7 +1,6 @@
 #include "u560_cplog_trace_relay.h"
 
-#if defined(ENABLE_U560_USB) && (ENABLE_U560_USB == 1) && \
-    defined(ENABLE_U560_CONTROL_PLANE) && (ENABLE_U560_CONTROL_PLANE == 1)
+#if ENABLE_U560_CONTROL_PLANE
 
 #include <stdint.h>
 #include <stddef.h>
@@ -1552,7 +1551,7 @@ static void prvDumpTask(void *arg)
             continue;
         }
         /* Flash persistence never depends on a CP Log tool being open. */
-        if (woke == 0u || s_trace_relay.usb_enabled == 0u) {
+        if (!ENABLE_U560_USB || woke == 0u || s_trace_relay.usb_enabled == 0u) {
             s_trace_relay.dump_active = 0u;
             continue;
         }
@@ -1607,11 +1606,14 @@ int u560_cplog_trace_relay_init(void)
         return ret;
     }
 
-    ret = u560_cpcomm_register_handler(U560_CPLOG_TRACE_INT_MASK, prvTraceIrqHandler, NULL);
-    if (ret != 0)
+    if (ENABLE_U560_USB)
     {
-        io_printf("u560 cplog trace: irq hook failed (%d)\r\n", ret);
-        return ret;
+        ret = u560_cpcomm_register_handler(U560_CPLOG_TRACE_INT_MASK, prvTraceIrqHandler, NULL);
+        if (ret != 0)
+        {
+            io_printf("u560 cplog trace: irq hook failed (%d)\r\n", ret);
+            return ret;
+        }
     }
 
     ret = u560_cpcomm_register_handler(U560_CPASSERT_DUMP_INT_MASK, prvDumpIrqHandler, NULL);
@@ -1621,7 +1623,7 @@ int u560_cplog_trace_relay_init(void)
         return ret;
     }
 
-    if (xTaskCreate(prvTraceTask,
+    if (ENABLE_U560_USB && xTaskCreate(prvTraceTask,
                     "cp_log",
                     U560_CPLOG_TRACE_TASK_STACK,
                     NULL,
@@ -1645,7 +1647,7 @@ int u560_cplog_trace_relay_init(void)
 
     s_trace_relay.init_done = 1u;
     io_printf("u560 cplog trace: relay ready mask=0x%08lx dump=0x%08lx share=0x%08lx size=0x%08lx\r\n",
-              (unsigned long)U560_CPLOG_TRACE_INT_MASK,
+              ENABLE_U560_USB ? (unsigned long)U560_CPLOG_TRACE_INT_MASK : 0UL,
               (unsigned long)U560_CPASSERT_DUMP_INT_MASK,
               (unsigned long)U560_TRACE_SHARE_BASE,
               (unsigned long)U560_TRACE_SHARE_SIZE);

@@ -6,6 +6,7 @@
 #include <string.h>
 #include <strings.h>
 
+#if ENABLE_U560_CONTROL_PLANE && ENABLE_U560_NETWORK_5GNET
 #define PDP_CID         1
 #define AT_TIMEOUT_MS   3000U
 #define AT_REPLY_SIZE   512U
@@ -255,10 +256,14 @@ static void prvDialTask( void * arg )
     u560_task_exit();
 }
 
+#endif
+
 void t4mod_product_user_entry(void)
 {
+#if ENABLE_U560_CONTROL_PLANE && ENABLE_U560_NETWORK_5GNET
     if( u560_task_start( "pdp", prvDialTask, NULL, 4096U, 3U ) != 0 )
     {
         u560_log_printf( U560_LOG_MODEM, U560_LOG_ERROR, "Cannot start PDP setup task" );
     }
+#endif
 }

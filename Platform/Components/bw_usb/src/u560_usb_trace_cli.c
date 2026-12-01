@@ -1,6 +1,6 @@
 #include "u560_usb_trace_cli.h"
 
-#if defined(ENABLE_U560_USB) && (ENABLE_U560_USB == 1) && \
+#if ENABLE_U560_CLI && defined(ENABLE_U560_USB) && (ENABLE_U560_USB == 1) && \
     defined(ENABLE_U560_CONTROL_PLANE) && (ENABLE_U560_CONTROL_PLANE == 1)
 
 #include <ctype.h>

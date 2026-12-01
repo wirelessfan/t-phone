@@ -670,7 +670,7 @@ void u560_netmgr_register_cli(void)
 {
     static BaseType_t xRegistered = pdFALSE;
 
-    if (xRegistered != pdFALSE)
+    if (!ENABLE_U560_CLI || (xRegistered != pdFALSE))
     {
         return;
     }

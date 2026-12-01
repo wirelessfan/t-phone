@@ -14,10 +14,6 @@
 #define CONFIG_SDIO_TC_SEM_WAIT 1
 #endif
 
-#ifndef CONFIG_SDIO_IRQ_WAIT_PRIORITY_BOOST
-#define CONFIG_SDIO_IRQ_WAIT_PRIORITY_BOOST 1
-#endif
-
 #ifndef CONFIG_SDIO_IRQ_WAIT_TRACE
 #define CONFIG_SDIO_IRQ_WAIT_TRACE 1
 #endif
@@ -397,13 +393,6 @@ static uint32_t Sdio_Drv_WaitIrqEvent(SdioDrvIns *InstancePtr,
         uint16_t EventStatus;
         uint32_t Status = SDIO_FAILURE;
         SdioTransferIrqState *State = Sdio_Drv_IrqStateOf(InstancePtr);
-#if CONFIG_SDIO_IRQ_WAIT_PRIORITY_BOOST
-        /* Keep the highest priority available for system-critical tasks. */
-        const UBaseType_t BoostPriority = configMAX_PRIORITIES - 2U;
-        TaskStatus_t TaskStatus;
-        UBaseType_t BasePriority;
-        BaseType_t PriorityBoosted = pdFALSE;
-#endif
 
         if (State->active != InstancePtr) {
                 return SDIO_FAILURE;
@@ -416,22 +405,7 @@ static uint32_t Sdio_Drv_WaitIrqEvent(SdioDrvIns *InstancePtr,
         *Events = 0U;
         EventStatus = Sdio_Drv_GetIrqEvents(InstancePtr);
         if (EventStatus == 0U) {
-#if CONFIG_SDIO_IRQ_WAIT_PRIORITY_BOOST
-                /* Do not save a mutex-inherited current priority as the base. */
-                vTaskGetInfo(NULL, &TaskStatus, pdFALSE, eInvalid);
-                BasePriority = TaskStatus.uxBasePriority;
-                if ((TaskStatus.uxCurrentPriority == BasePriority) &&
-                    (BasePriority < BoostPriority)) {
-                        vTaskPrioritySet(NULL, BoostPriority);
-                        PriorityBoosted = pdTRUE;
-                }
-#endif
                 (void)xSemaphoreTake(State->semaphore, TimeoutTicks);
-#if CONFIG_SDIO_IRQ_WAIT_PRIORITY_BOOST
-                if (PriorityBoosted != pdFALSE) {
-                        vTaskPrioritySet(NULL, BasePriority);
-                }
-#endif
                 EventStatus = Sdio_Drv_GetIrqEvents(InstancePtr);
         }
 

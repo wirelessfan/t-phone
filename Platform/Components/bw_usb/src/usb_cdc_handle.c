@@ -260,11 +260,7 @@ int u560_usb_transport_ready(void)
     return 1;
 #endif
 
-#if defined(CONFIG_VIRTIO_ENABLE_AMP) && (CONFIG_VIRTIO_ENABLE_AMP != 0)
     return chip_is_ap_usb_owner(getChipCommonMemShrCtrl()) ? 1 : 0;
-#else
-    return 1;
-#endif
 }
 
 int u560_usb_init(void)

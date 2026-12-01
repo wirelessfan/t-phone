@@ -246,7 +246,9 @@ void vApplicationIdleHook(void)
     u560_cp_state_monitor_idle_hook();
 #endif
     u560_vsleep_profile_idle_tick();
+#if ENABLE_U560_SLEEP
     ap_sleep_idle_maintenance();
+#endif
 }
 
 void vApplicationMallocFailedHook(void)

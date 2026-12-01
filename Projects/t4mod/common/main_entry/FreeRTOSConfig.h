@@ -20,7 +20,7 @@
 #define configUSE_DAEMON_TASK_STARTUP_HOOK            0
 
 #define configUSE_PORT_OPTIMISED_TASK_SELECTION       1
-#define configUSE_TICKLESS_IDLE                       1
+#define configUSE_TICKLESS_IDLE                       ENABLE_U560_SLEEP
 #define configEXPECTED_IDLE_TIME_BEFORE_SLEEP         2
 #define configUSE_U560_IDLE_UNCACHED_STACK            1
 #define configU560_IDLE_TASK_STACK_DEPTH_WORDS        1024u

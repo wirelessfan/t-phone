@@ -125,6 +125,7 @@ void vClearTickInterrupt(void)
     __asm volatile("isb");
 }
 
+#if configUSE_TICKLESS_IDLE
 void vPortSuppressTicksAndSleep(TickType_t xExpectedIdleTime)
 {
     uint32_t ulMaxSuppressedTicks;
@@ -263,6 +264,8 @@ void vPortSuppressTicksAndSleep(TickType_t xExpectedIdleTime)
 
     prvCpuIrqEnable();
 }
+
+#endif
 
 void vApplicationIRQHandler(uint32_t ulICCIAR)
 {

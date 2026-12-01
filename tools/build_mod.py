@@ -68,17 +68,24 @@ def main():
     project = ROOT / "Projects/t4mod"
     if not (project / args.product / "product.cmake").is_file():
         parser.error("unknown module product")
+    # Use the AP project's public boolean options as the command-line allowlist.
+    supported = set(re.findall(r"^option\(([A-Z][A-Z0-9_]*)\s",
+                               (project / "CMakeLists.txt").read_text(encoding="utf-8"), re.M))
     switches = {}
     for flag in args.options:
-        match = re.fullmatch(r"U560_ENABLE_(SDIO|ETHERNET|LCD)=(ON|OFF)", flag.upper())
-        if not match:
-            parser.error("expected -DU560_ENABLE_{SDIO,ETHERNET,LCD}=ON or OFF")
+        match = re.fullmatch(r"([A-Z][A-Z0-9_]*)=(ON|OFF)", flag.upper())
+        if not match or match[1] not in supported:
+            parser.error("expected -D<option>=ON or OFF; options: " + ", ".join(sorted(supported)))
         switches[match[1]] = match[2]
     variant = args.product
     if args.model != "t4modv2":
         variant += "-" + args.model
     if switches:
-        variant += "-" + "-".join(k.lower() + v.lower() for k, v in sorted(switches.items()))
+        suffix = "-".join(re.sub(r"^U560_ENABLE_", "", k).lower() + v.lower()
+                          for k, v in sorted(switches.items()))
+        if len(suffix) > 32:
+            suffix = "cfg-" + hashlib.sha256(suffix.encode("ascii")).hexdigest()[:12]
+        variant += "-" + suffix
     out = ROOT / "build" / variant
     manifest = json.loads((project / args.product / "image.json").read_text())
     # Existing single-model product manifests describe t4modv2.
@@ -105,7 +112,7 @@ def main():
                     f"-DCMAKE_TOOLCHAIN_FILE={(ROOT / 'CMake/cortex_a7.cmake').as_posix()}",
                     "-UU560_*", "-UCONFIG_ETH_POLLING_EN",
                     f"-DPRODUCT={args.product}", f"-DT4MOD_MODEL={args.model}",
-                    *[f"-DU560_ENABLE_{key}={value}" for key, value in switches.items()]],
+                    *[f"-D{key}={value}" for key, value in switches.items()]],
                    env=env, check=True)
     subprocess.run(["cmake", "--build", out / "application", "--parallel", "8"], env=env, check=True)
     readelf = gcc / "arm-none-eabi-readelf.exe"

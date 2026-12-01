@@ -26,8 +26,7 @@
 #include "u560_crashdump.h"
 #include "u560_addr.h"
 
-#if defined(ENABLE_U560_AMP) && (ENABLE_U560_AMP == 1) && \
-    defined(ENABLE_U560_NETWORK_5GNET) && (ENABLE_U560_NETWORK_5GNET == 1)
+#if ENABLE_U560_AMP
 #define USB_DIAG_APDIAG_RELAY_ENABLED 1
 #include "u560_apdiag_bridge.h"
 #else
@@ -2068,14 +2067,16 @@ static void usb_diag_send_help(void)
         "  help                show this message\r\n"
         "  status              show usb/diag status\r\n"
         "  diag aplog ...      show AP log status and drops\r\n"
-        "  diag sdio_prof ...  start, stop, show, or export SDIO profile\r\n"
         "  diag logsrc status  show source log filters\r\n"
         "  diag cplog          show CP->AP USB relay status\r\n"
         "  diag hello-bin      send a binary diag v1 hello frame\r\n"
         "  diag crashdump      request a crash dump replay\r\n"
         "  diag crashstatus    show crash dump state\r\n"
+#if ENABLE_U560_CLI
+        "  diag sdio_prof ...  start, stop, show, or export SDIO profile\r\n"
         "  cli <cmd>           run a FreeRTOS CLI command over this channel\r\n"
         "  cli_useusb [0|1]    frame CLI/uart output into the PC cli window\r\n"
+#endif
         "  at <cmd>            send AT command to modem\r\n"
         "  AT+...              plain AT command is accepted too\r\n");
 }
@@ -2743,6 +2744,11 @@ static void usb_diag_process_frame(const usb_diag_v1_frame_header_t *header,
 
 static void usb_diag_run_raw_cli(const char *cmd)
 {
+    if (!ENABLE_U560_CLI)
+    {
+        usb_diag_send_text("error: CLI disabled\r\n");
+        return;
+    }
     if (usb_diag_in_poll_mode() != 0)
     {
         usb_diag_send_text("error: cli unavailable during fatal polling; use UART mini_dump\r\n");
@@ -2802,6 +2808,15 @@ static void usb_diag_process_line(const char *line)
         return;
     }
 
+#if !ENABLE_U560_CLI
+    if (usb_diag_starts_with_ci(cmd, "cli_useusb") || usb_diag_streq_ci(cmd, "cli") ||
+        usb_diag_starts_with_ci(cmd, "cli "))
+    {
+        usb_diag_send_text("error: CLI disabled\r\n");
+        usb_diag_send_prompt();
+        return;
+    }
+#else
     if (usb_diag_starts_with_ci(cmd, "cli_useusb"))
     {
         const char *arg = usb_diag_skip_ws(cmd + 10U);
@@ -2900,6 +2915,8 @@ static void usb_diag_process_line(const char *line)
         }
         return;
     }
+
+#endif
 
     if (usb_diag_starts_with_ci(cmd, "diag "))
     {
@@ -3240,7 +3257,10 @@ void comDiagVcpInit(void)
     s_diag_rx_overflow_dropped = 0U;
     s_diag_push_dropped = 0U;
     s_diag_rx_notice_pending = 0U;
-    bsp_uart_write_mirror_set(usb_diag_cli_mirror_uart_write);
+    if (ENABLE_U560_CLI)
+    {
+        bsp_uart_write_mirror_set(usb_diag_cli_mirror_uart_write);
+    }
     ap_diag_scheduler_init();
     usb_diag_test_init();
 

@@ -35,19 +35,19 @@
 #include "ap_diag/log_backend.h"
 #include "u560_task_profile_diag.h"
 #endif
-#if defined(ENABLE_U560_CONTROL_PLANE) && (ENABLE_U560_CONTROL_PLANE == 1)
 #include "ap2syscore_comm.h"
 #include "u560_vserial.h"
+#if ENABLE_U560_CONTROL_PLANE
 #include "u560_cp_monitor.h"
 #if defined(ENABLE_U560_CP_STATE_MONITOR) && (ENABLE_U560_CP_STATE_MONITOR == 1)
 #include "u560_cp_state_monitor.h"
 #endif
-#if defined(ENABLE_U560_USB) && (ENABLE_U560_USB == 1)
 #include "u560_cplog_trace_relay.h"
 #endif
-#endif
-#if defined(ENABLE_U560_NETWORK_5GNET) && (ENABLE_U560_NETWORK_5GNET == 1)
+#if ENABLE_U560_NETWORK_5GNET
 #include "u560_5gnet.h"
+#endif
+#if ENABLE_U560_AMP
 #include "u560_apdiag_bridge.h"
 #include "virtio_amp_ctrl.h"
 #endif
@@ -113,9 +113,9 @@ static const uint8_t s_eth_mac[6] = { 0x02u, 0x00u, 0xBBu, 0x00u, 0x00u, 0x02u }
 static volatile uint32_t s_usb_early_init_ok;
 #endif
 
+/* Both module boards share flash with the CP, even without cellular networking. */
 static void prvWaitForPsFlashRelease(void)
 {
-#if defined(CONFIG_VIRTIO_ENABLE_AMP) && (CONFIG_VIRTIO_ENABLE_AMP != 0)
     volatile chip_common_mem_share_ctl_t *chipMemShrCtrPtr = getChipCommonMemShrCtrl();
 
     if ((chipMemShrCtrPtr->magic_version & 0xFFFFFF00u) == 0x5A5B5C00u) {
@@ -127,16 +127,15 @@ static void prvWaitForPsFlashRelease(void)
             __asm volatile("" ::: "memory");
         }
     }
-#endif
 }
 
+#if ENABLE_U560_USB
 static int prvShouldInitUsb(void)
 {
 #if defined(U560_USB_FORCE_INIT_IGNORE_AP_USEUSB) && (U560_USB_FORCE_INIT_IGNORE_AP_USEUSB == 1)
     return 1;
 #endif
 
-#if defined(CONFIG_VIRTIO_ENABLE_AMP) && (CONFIG_VIRTIO_ENABLE_AMP != 0)
     volatile chip_common_mem_share_ctl_t *chipMemShrCtrPtr = getChipCommonMemShrCtrl();
     uint32_t spin = 10000000u;
 
@@ -161,22 +160,17 @@ static int prvShouldInitUsb(void)
     }
 
     bsp_uart_boot_puts("[boot] invalid CP shared header\r\n");
-    /* In AMP builds, if CP shared state is unavailable or still on the old
-     * layout, default to CP-owning-USB and skip AP USB init unless the build
-     * explicitly forces USB on. */
+    /* Leave USB with the CP until its ownership record is valid. */
     return 0;
+}
 #endif
 
-    /* Preserve the legacy AP-only behavior when there is no CP ownership model. */
-    return 1;
-}
 int prvIsFactoryMode(void)
 {
 #if defined(U560_USB_FORCE_INIT_IGNORE_AP_USEUSB) && (U560_USB_FORCE_INIT_IGNORE_AP_USEUSB == 1)
     return 0;
 #endif
 
-#if defined(CONFIG_VIRTIO_ENABLE_AMP) && (CONFIG_VIRTIO_ENABLE_AMP != 0)
     volatile chip_common_mem_share_ctl_t *chipMemShrCtrPtr = getChipCommonMemShrCtrl();
 
     if ((chipMemShrCtrPtr != NULL) &&
@@ -188,8 +182,6 @@ int prvIsFactoryMode(void)
     }
 
     return 0;
-#endif
-    return 0;
 }
 
 int prvSetFactoryMode(int mode)
@@ -199,7 +191,6 @@ int prvSetFactoryMode(int mode)
     return -1;
 #endif
 
-#if defined(CONFIG_VIRTIO_ENABLE_AMP) && (CONFIG_VIRTIO_ENABLE_AMP != 0)
     volatile chip_common_mem_share_ctl_t *chipMemShrCtrPtr = getChipCommonMemShrCtrl();
 
     if ((chipMemShrCtrPtr == NULL) ||
@@ -210,14 +201,10 @@ int prvSetFactoryMode(int mode)
 
     chipMemShrCtrPtr->ucFtmode = (uint8_t)(mode != 0 ? 1 : 0);
     return 0;
-#endif
-    (void)mode;
-    return -1;
 }
 
 static void prvMarkApStarted(void)
 {
-#if defined(CONFIG_VIRTIO_ENABLE_AMP) && (CONFIG_VIRTIO_ENABLE_AMP != 0)
     volatile chip_common_mem_share_ctl_t *chipMemShrCtrPtr = getChipCommonMemShrCtrl();
 
     /* CM3 gates SYS vserial polling on ap_start, so assert the AP-online
@@ -227,7 +214,6 @@ static void prvMarkApStarted(void)
     {
         chipMemShrCtrPtr->ap_start = 1;
     }
-#endif
 }
 
 static void prvPrintClockStatus(const char *phase)
@@ -260,7 +246,6 @@ static void prvPrintClockStatus(const char *phase)
 }
 
 
-#if defined(CONFIG_VIRTIO_ENABLE_AMP) && (CONFIG_VIRTIO_ENABLE_AMP != 0)
 #define U560_NIC_USER_REG   0x6011C228u
 static void u560_start_cr8(int core)
 {
@@ -274,10 +259,8 @@ static void u560_start_cr8(int core)
     *nic_user |= ((core == 0) ? 0x00000100u : 0x00000200u);
     __asm volatile("dmb sy" ::: "memory");
 }
-#endif
 
 
-#if defined(ENABLE_U560_CONTROL_PLANE) && (ENABLE_U560_CONTROL_PLANE == 1)
 static void prvPowerKeyNormalBoot(void *context)
 {
     (void)context;
@@ -298,13 +281,10 @@ static void prvPowerKeyNormalBoot(void *context)
         bsp_uart_boot_puts("[boot] reset request failed, hold POWER to retry\r\n");
     }
 }
-#endif
 
 static void prvBootContinueTask(void *pvParameters)
 {
     (void)pvParameters;
-
-
 
     (void)u560_log_restore();
     if (!g_lfs_data_mounted) {
@@ -312,21 +292,22 @@ static void prvBootContinueTask(void *pvParameters)
     }
 
 #if defined(ENABLE_U560_CONTROL_PLANE) && (ENABLE_U560_CONTROL_PLANE == 1)
-#if defined(ENABLE_U560_USB) && (ENABLE_U560_USB == 1)
     /* Start the local dump worker before the CP monitor can request recovery. */
     if (u560_cplog_trace_relay_init() != 0)
     {
         u560_log_printf(U560_LOG_MODEM, U560_LOG_ERROR, "CP crash store init failed");
     }
 #endif
+#if ENABLE_U560_CONTROL_PLANE || ENABLE_U560_SLEEP
     if (u560_vserial_init_default() != 0)
     {
         io_printf("u560 boot: vserial init failed\r\n");
     }
-    else if (ap_sleep_init() != 0)
+    else if ((ENABLE_U560_SLEEP ? ap_sleep_init() : ap2syscore_comm_init()) != 0)
     {
         io_printf("u560 boot: SYS comm init failed\r\n");
     }
+#if ENABLE_U560_CONTROL_PLANE
     else
     {
 #if defined(ENABLE_U560_CP_STATE_MONITOR) && (ENABLE_U560_CP_STATE_MONITOR == 1)
@@ -352,11 +333,8 @@ static void prvBootContinueTask(void *pvParameters)
     }
 #endif
 
-#if defined(ENABLE_U560_CONTROL_PLANE) && (ENABLE_U560_CONTROL_PLANE == 1)
     u560_at_broker_init();
 #endif
-
-
 #endif
     u560_netif_init();
     u560_netif_start();
@@ -378,7 +356,7 @@ static void prvBootContinueTask(void *pvParameters)
     {
         io_printf("u560 boot: amp_ctrl init failed\r\n");
     }
-    else if (u560_apdiag_bridge_init() != 0)
+    else if (ENABLE_U560_USB && u560_apdiag_bridge_init() != 0)
     {
         io_printf("u560 boot: apdiag bridge init failed\r\n");
     }
@@ -444,7 +422,6 @@ int main(void)
         io_printf("u560 boot: key driver init failed\r\n");
     }
 
-#if defined(ENABLE_U560_CONTROL_PLANE) && (ENABLE_U560_CONTROL_PLANE == 1)
     if (pwr_common_shared_memory_valid(chipMemShrCtrPtr) &&
         (chipMemShrCtrPtr->poweron_type == PWR_CHARGER))
     {
@@ -463,7 +440,6 @@ int main(void)
         {
         }
     }
-#endif
 
 #if defined(ENABLE_U560_CONTROL_PLANE) && (ENABLE_U560_CONTROL_PLANE == 1) && (ENABLE_U560_BATTERY_POWER == 1)
     if (lowbatt_boot_gate_should_block() != 0)
@@ -472,12 +448,12 @@ int main(void)
     }
 #endif
 
-#if defined(CONFIG_VIRTIO_ENABLE_AMP) && (CONFIG_VIRTIO_ENABLE_AMP != 0)
     u560_start_cr8(0);
     u560_start_cr8(1);
-#endif
     prvPrintClockStatus("boot");
+#if ENABLE_U560_CLI
     cli_app_start();
+#endif
     prvWaitForPsFlashRelease();
     /* Mount flash partitions before starting tasks. */
     bsp_uart_boot_puts("[boot] mounting data\r\n");

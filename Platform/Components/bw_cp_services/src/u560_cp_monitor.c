@@ -10,9 +10,7 @@
 #include "basic_io.h"
 #include "sys_monitor.h"
 #include "u560_vserial.h"
-#if defined(ENABLE_U560_USB) && (ENABLE_U560_USB == 1)
 #include "u560_cplog_trace_relay.h"
-#endif
 
 #define U560_CP_MONITOR_TASK_STACK   3072U
 #define U560_CP_MONITOR_TASK_PRIO    7U
@@ -144,15 +142,12 @@ static void prvRecordAssertPayload(uint8_t type, uint16_t flags, uint16_t len, u
               (unsigned long)s_cp_monitor_last_silent_reset,
               s_cp_monitor_last_text_tail);
 
-#if defined(ENABLE_U560_USB) && (ENABLE_U560_USB == 1)
     u560_cplog_trace_relay_cache_assert_version();
-#endif
 
     if (sys_monitor_modem_crash_recovery_enabled() != 0)
     {
         int ret;
 
-#if defined(ENABLE_U560_USB) && (ENABLE_U560_USB == 1)
         while (u560_cplog_trace_relay_wait_assert_saved(3000u) != 0)
         {
             /* Reboot would destroy the only retained capture. Keep the
@@ -161,7 +156,6 @@ static void prvRecordAssertPayload(uint8_t type, uint16_t flags, uint16_t len, u
             if (sys_monitor_modem_crash_recovery_enabled() == 0) return;
             vTaskDelay(pdMS_TO_TICKS(1000u));
         }
-#endif
         io_printf("u560 cpmon: modem crash recovery -> system reboot\r\n");
         ret = sys_monitor_silent_reboot();
         if (ret != 0)
