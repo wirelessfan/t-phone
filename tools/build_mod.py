@@ -5,6 +5,7 @@ import os
 from pathlib import Path
 import json
 import re
+import shutil
 import struct
 import subprocess
 import sys
@@ -57,12 +58,44 @@ def check_boot_image(readelf, elf, raw, image):
         raise ValueError(f"{elf.name}: expected Thumb C entry points")
 
 
+def clean_build(product=None, model=None, variant=None):
+    build = ROOT.resolve() / "build"
+    if build.resolve() != build:
+        raise ValueError(f"Refusing to clean a redirected build directory: {build}")
+    if not build.exists():
+        return
+    if product is None:
+        targets = [build]
+    elif variant is not None:
+        targets = [build / variant] if (build / variant).is_dir() else []
+    else:
+        targets = []
+        for entry in build.iterdir():
+            name, _, suffix = entry.name.partition("-")
+            entry_model = "t4modv4" if suffix.partition("-")[0] == "t4modv4" else "t4modv2"
+            if name == product and entry_model == model and entry.is_dir():
+                targets.append(entry)
+    for path in targets:
+        if path.resolve() != path or (path != build and path.parent != build):
+            raise ValueError(f"Refusing to clean outside the selected build path: {path}")
+        shutil.rmtree(path)
+        print(f"Cleaned: {path}")
+
+
 def main():
     parser = argparse.ArgumentParser()
-    parser.add_argument("-p", "--product", default="evbv1p3_mod")
-    parser.add_argument("-m", "--model", type=str.lower, choices=("t4modv2", "t4modv4"), default="t4modv2")
+    parser.add_argument("action", nargs="?", type=str.lower, choices=("clean",))
+    parser.add_argument("-p", "--product")
+    parser.add_argument("-m", "--model", type=str.lower, choices=("t4modv2", "t4modv4"))
     parser.add_argument("-D", dest="options", action="append", default=[])
     args = parser.parse_args()
+    if args.action == "clean" and args.product is None and args.model is None and not args.options:
+        clean_build()
+        return
+    if args.product is None:
+        args.product = "evbv1p3_mod"
+    if args.model is None:
+        args.model = "t4modv2"
     if not re.fullmatch(r"[A-Za-z0-9_]+", args.product):
         parser.error("invalid product name")
     project = ROOT / "Projects/t4mod"
@@ -86,6 +119,11 @@ def main():
         if len(suffix) > 32:
             suffix = "cfg-" + hashlib.sha256(suffix.encode("ascii")).hexdigest()[:12]
         variant += "-" + suffix
+    if args.action == "clean":
+        clean_build(args.product, args.model, variant if switches else None)
+        return
+    if not str(ROOT).isascii() or " " in str(ROOT):
+        sys.exit(build_through_junction())
     out = ROOT / "build" / variant
     manifest = json.loads((project / args.product / "image.json").read_text())
     # Existing single-model product manifests describe t4modv2.
@@ -158,8 +196,20 @@ def main():
     print(f"Module image: {image}")
 
 
-def build_through_junction(link):
+def build_through_junction():
+    import tempfile
     from concurrent.futures import ThreadPoolExecutor
+
+    # The bundled GNU Make and ARM GCC require an ASCII source path.
+    key = hashlib.sha256(os.fsencode(ROOT)).hexdigest()[:16]
+    link = Path(tempfile.gettempdir()) / ("u560-mod-" + key)
+    if not str(link).isascii() or " " in str(link):
+        sys.exit("Set TEMP to a short ASCII directory for ARM GCC.")
+    if not link.exists():
+        subprocess.run(["cmd", "/d", "/c", "mklink", "/J", str(link), str(ROOT)],
+                       stdout=subprocess.DEVNULL, check=True)
+    if not link.samefile(ROOT):
+        sys.exit("Temporary build junction points to another directory.")
 
     # Show SDK-relative paths without changing the toolchain's paths or cache.
     prefix = re.compile(re.escape(str(link).encode("ascii")).replace(rb"\\", rb"[\\/]") +
@@ -180,18 +230,4 @@ def build_through_junction(link):
 
 
 if __name__ == "__main__":
-    if str(ROOT).isascii() and " " not in str(ROOT):
-        main()
-    else:
-        # The bundled GNU Make and ARM GCC require an ASCII source path.
-        import tempfile
-        key = hashlib.sha256(os.fsencode(ROOT)).hexdigest()[:16]
-        link = Path(tempfile.gettempdir()) / ("u560-mod-" + key)
-        if not str(link).isascii() or " " in str(link):
-            sys.exit("Set TEMP to a short ASCII directory for ARM GCC.")
-        if not link.exists():
-            subprocess.run(["cmd", "/d", "/c", "mklink", "/J", str(link), str(ROOT)],
-                           stdout=subprocess.DEVNULL, check=True)
-        if not link.samefile(ROOT):
-            sys.exit("Temporary build junction points to another directory.")
-        sys.exit(build_through_junction(link))
+    main()
