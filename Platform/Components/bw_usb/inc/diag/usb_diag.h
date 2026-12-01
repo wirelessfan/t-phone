@@ -73,6 +73,7 @@ void usb_diag_request_aplog_stats(void);
 void usb_diag_get_tx_stats(usb_diag_tx_stats_t *stats);
 void usb_diag_get_aplog_attach_stats(usb_diag_aplog_attach_stats_t *stats);
 uint32_t usb_diag_aplog_host_ready(void);
+uint32_t usb_diag_aplog_host_attached(void);
 /* Task-context query: a live APLog attach on a configured USB link. */
 uint32_t usb_diag_aplog_attach_pending(void);
 uint32_t usb_diag_tx_history_count(void);

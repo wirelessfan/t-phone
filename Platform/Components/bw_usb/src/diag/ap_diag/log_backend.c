@@ -12,6 +12,12 @@
 #include "usb_diag_protocol.h"
 
 static volatile uint32_t s_aplog_initialized;
+/* Written by main before the GIC and scheduler are started. */
+static uint8_t s_boot_log[1024];
+static size_t s_boot_used;
+static uint32_t s_boot_dropped_entries;
+static uint32_t s_boot_dropped_bytes;
+static uint32_t s_boot_capture;
 static volatile uint32_t s_aplog_append_busy;
 /* USB backend enable state for draining APLog pages. */
 static volatile uint32_t s_aplog_usb_cmd_enabled;
@@ -360,6 +366,11 @@ void ap_diag_log_backend_init(void)
     s_aplog_initialized = 1U;
 }
 
+void ap_diag_log_backend_start_boot_capture(void)
+{
+    s_boot_capture = 1U;
+}
+
 void ap_diag_log_backend_set_usb_enabled(uint32_t enabled)
 {
     uint32_t usb_enabled = (enabled != 0U) ? 1U : 0U;
@@ -381,6 +392,27 @@ void ap_diag_log_backend_set_usb_enabled(uint32_t enabled)
     {
         /* Wait for the host to open AP DIAG. */
         s_aplog_usb_drain_paused = 1U;
+    }
+    if (s_boot_capture != 0U)
+    {
+        size_t offset = 0U;
+        s_boot_capture = 0U;
+        while ((usb_enabled != 0U) && (offset < s_boot_used))
+        {
+            uint16_t len;
+            memcpy(&len, s_boot_log + offset, sizeof(len));
+            offset += sizeof(len);
+            (void)io_printf_aplog_mirror((const char *)s_boot_log + offset, len);
+            offset += len;
+        }
+        s_aplog_entry_total += s_boot_dropped_entries;
+        s_aplog_drop_entries += s_boot_dropped_entries;
+        s_aplog_enqueue_failures += s_boot_dropped_entries;
+        s_aplog_usb_text_total += s_boot_dropped_bytes;
+        s_aplog_drop_text_total += s_boot_dropped_bytes;
+        s_boot_used = 0U;
+        s_boot_dropped_entries = 0U;
+        s_boot_dropped_bytes = 0U;
     }
     taskEXIT_CRITICAL();
 
@@ -425,19 +457,13 @@ uint32_t ap_diag_log_backend_fetch_active(void)
 
 int io_printf_aplog_enabled(void)
 {
-    return (int)ap_diag_log_backend_usb_route_ready();
+    /* Capture now; only the USB sender needs an open host session. */
+    return (s_boot_capture != 0U) || (ap_diag_log_backend_usb_selected() != 0U);
 }
 
 uint32_t ap_diag_log_backend_consumer_mask(void)
 {
-    uint32_t mask = 0U;
-
-    if (ap_diag_log_backend_usb_route_ready() != 0U)
-    {
-        mask |= AP_DIAG_LOG_CONSUMER_USB;
-    }
-
-    return mask;
+    return ap_diag_log_backend_usb_selected() ? AP_DIAG_LOG_CONSUMER_USB : 0U;
 }
 
 void ap_diag_log_backend_drop_usb_consumer(void)
@@ -572,7 +598,24 @@ int io_printf_aplog_mirror(const char *text, uint32_t len)
         return 0;
     }
 
-    if (ap_diag_log_backend_usb_route_ready() == 0U)
+    if (s_boot_capture != 0U)
+    {
+        uint16_t size = (uint16_t)len;
+        size_t available = sizeof(s_boot_log) - s_boot_used;
+        if ((s_boot_dropped_entries != 0U) || (available < sizeof(size)) ||
+            (len > available - sizeof(size)))
+        {
+            s_boot_dropped_entries++;
+            s_boot_dropped_bytes += len;
+            return 0;
+        }
+        memcpy(s_boot_log + s_boot_used, &size, sizeof(size));
+        memcpy(s_boot_log + s_boot_used + sizeof(size), text, len);
+        s_boot_used += sizeof(size) + len;
+        return 1;
+    }
+
+    if (ap_diag_log_backend_usb_selected() == 0U)
     {
         return 0;
     }

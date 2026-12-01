@@ -4,6 +4,7 @@
 
 #include <stdio.h>
 #include <string.h>
+#include <strings.h>
 
 #define PDP_CID         1
 #define AT_TIMEOUT_MS   3000U
@@ -32,6 +33,71 @@ static int prvCommand( const char * command, uint32_t timeout, char * reply )
     return strcmp( final, "OK" ) == 0 ||
            ( strcmp( command, ACTIVATE_PDP ) == 0 &&
              ( strcmp( final, "CONNECT" ) == 0 || strncmp( final, "CONNECT ", 8U ) == 0 ) );
+}
+
+static const char * prvSimValue( char * reply )
+{
+    char * value = strstr( reply, "+CME ERROR:" );
+    if( value == NULL )
+    {
+        value = strstr( reply, "+CPIN:" );
+    }
+    if( value == NULL )
+    {
+        return "";
+    }
+    value = strchr( value, ':' ) + 1;
+    value += strspn( value, " \t" );
+    size_t len = strcspn( value, "\r\n" );
+    while( len > 0U && ( value[len - 1U] == ' ' || value[len - 1U] == '\t' ) )
+    {
+        len--;
+    }
+    value[len] = '\0';
+    return value;
+}
+
+static const char * prvSimBlocker( const char * value )
+{
+    if( strcmp( value, "10" ) == 0 || strcasecmp( value, "SIM not inserted" ) == 0 ||
+        strcasecmp( value, "not inserted" ) == 0 )
+    {
+        return "SIM not inserted";
+    }
+    if( strcmp( value, "11" ) == 0 || strcasecmp( value, "SIM PIN" ) == 0 ||
+        strcasecmp( value, "SIM PIN required" ) == 0 )
+    {
+        return "SIM PIN required";
+    }
+    if( strcmp( value, "12" ) == 0 || strcasecmp( value, "SIM PUK" ) == 0 ||
+        strcasecmp( value, "SIM PUK required" ) == 0 )
+    {
+        return "SIM PUK required";
+    }
+    return NULL;
+}
+
+static const char * prvWaitForSim( char * reply )
+{
+    for( unsigned int attempt = 0; attempt < 10U; attempt++ )
+    {
+        if( attempt != 0U )
+        {
+            u560_task_sleep( 1000U );
+        }
+        int ok = prvCommand( "AT+CPIN?", AT_TIMEOUT_MS, reply );
+        const char * value = prvSimValue( reply );
+        if( ok && strcasecmp( value, "READY" ) == 0 )
+        {
+            return NULL;
+        }
+        const char * reason = prvSimBlocker( value );
+        if( reason != NULL )
+        {
+            return reason;
+        }
+    }
+    return "SIM readiness timeout";
 }
 
 static int prvRegistered( const char * command, const char * prefix, char * reply )
@@ -113,17 +179,29 @@ static const char * prvConnect( void )
 {
     char reply[ AT_REPLY_SIZE ];
     unsigned int attempt;
+    ( void ) prvCommand( "AT+CMEE=2", AT_TIMEOUT_MS, reply );
     for( attempt = 0; attempt < 10U; attempt++ )
     {
         if( prvCommand( "AT+CFUN=1", 10000U, reply ) )
         {
             break;
         }
+        const char * reason = prvSimBlocker( prvSimValue( reply ) );
+        if( reason != NULL )
+        {
+            return reason;
+        }
         u560_task_sleep( 1000U );
     }
     if( attempt == 10U )
     {
         return "CFUN=1";
+    }
+
+    const char * sim_issue = prvWaitForSim( reply );
+    if( sim_issue != NULL )
+    {
+        return sim_issue;
     }
 
     for( attempt = 0; attempt < 60U; attempt++ )
@@ -172,7 +250,7 @@ static void prvDialTask( void * arg )
     const char * failed = prvConnect();
     if( failed != NULL )
     {
-        u560_log_printf( U560_LOG_MODEM, U560_LOG_ERROR, "PDP setup failed at %s", failed );
+        u560_log_printf( U560_LOG_MODEM, U560_LOG_ERROR, "PDP setup stopped: %s", failed );
     }
     u560_task_exit();
 }

@@ -144,7 +144,8 @@ static volatile uint32_t s_diag_aplog_attach_ack_pending;
 static volatile uint32_t s_diag_aplog_attach_nonce;
 static volatile uint32_t s_diag_aplog_attach_session;
 static volatile uint32_t s_diag_aplog_attach_prepared;
-static volatile uint32_t s_diag_aplog_host_ready;
+enum { APLOG_HOST_CLOSED, APLOG_HOST_DTR, APLOG_HOST_ATTACHED };
+static volatile uint32_t s_diag_aplog_host_state;
 static volatile uint32_t s_diag_aplog_attach_prepare_ms;
 static volatile uint32_t s_diag_aplog_attach_deadline_ms;
 static volatile uint32_t s_diag_aplog_attach_timed_out;
@@ -1161,10 +1162,12 @@ void usb_diag_set_port_open(uint32_t open)
 {
     if (open != 0U)
     {
-        if (s_diag_aplog_attach_deadline_ms == 0U)
+        if ((s_diag_aplog_attach_deadline_ms == 0U) &&
+            (s_diag_aplog_host_state == APLOG_HOST_CLOSED))
         {
-            s_diag_aplog_host_ready = 1U;
+            s_diag_aplog_host_state = APLOG_HOST_DTR;
             ap_diag_log_backend_set_usb_drain_paused(0U);
+            usb_diag_kick();
         }
         return;
     }
@@ -1175,7 +1178,7 @@ void usb_diag_set_port_open(uint32_t open)
     }
     s_diag_aplog_attach_ack_pending = 0U;
     s_diag_aplog_attach_prepared = 0U;
-    s_diag_aplog_host_ready = 0U;
+    s_diag_aplog_host_state = APLOG_HOST_CLOSED;
     s_diag_aplog_attach_prepare_ms = 0U;
     s_diag_aplog_attach_session = 0U;
     s_diag_aplog_attach_deadline_ms = 0U;
@@ -1330,7 +1333,7 @@ void usb_diag_get_aplog_attach_stats(usb_diag_aplog_attach_stats_t *stats)
     stats->nonce = s_diag_aplog_attach_nonce;
     stats->session = s_diag_aplog_attach_session;
     stats->prepared = s_diag_aplog_attach_prepared;
-    stats->host_ready = s_diag_aplog_host_ready;
+    stats->host_ready = usb_diag_aplog_host_ready();
     stats->deadline_ms = s_diag_aplog_attach_deadline_ms;
     stats->timed_out = s_diag_aplog_attach_timed_out;
     stats->timeout_count = s_diag_aplog_attach_timeout_count;
@@ -1343,7 +1346,12 @@ void usb_diag_get_aplog_attach_stats(usb_diag_aplog_attach_stats_t *stats)
 
 uint32_t usb_diag_aplog_host_ready(void)
 {
-    return s_diag_aplog_host_ready;
+    return s_diag_aplog_host_state != APLOG_HOST_CLOSED;
+}
+
+uint32_t usb_diag_aplog_host_attached(void)
+{
+    return s_diag_aplog_host_state == APLOG_HOST_ATTACHED;
 }
 
 uint32_t usb_diag_aplog_attach_pending(void)
@@ -1355,7 +1363,7 @@ uint32_t usb_diag_aplog_attach_pending(void)
      * from USB RX, while protocol timeout cleanup runs in the diag task. */
     taskENTER_CRITICAL();
     pending = (usb_diag_transport_configured() != 0) &&
-        (s_diag_aplog_host_ready == 0U) &&
+        (s_diag_aplog_host_state == APLOG_HOST_CLOSED) &&
         (s_diag_aplog_attach_timed_out == 0U) &&
         (s_diag_aplog_attach_deadline_ms != 0U) &&
         (usb_diag_ms_reached(usb_diag_now_ms(), s_diag_aplog_attach_deadline_ms) == 0);
@@ -2411,7 +2419,7 @@ static int usb_diag_handle_aplog_attach_cmd(const uint8_t *payload,
         /* Treat every PREPARE as a live retry, including the same nonce. */
         s_diag_aplog_attach_deadline_ms = deadline_ms;
         s_diag_aplog_attach_timed_out = 0U;
-        s_diag_aplog_host_ready = 0U;
+        s_diag_aplog_host_state = APLOG_HOST_CLOSED;
         s_diag_aplog_attach_prepare_ms = now_ms;
         s_diag_aplog_attach_legacy_deadline_ms = 0U;
 
@@ -2429,7 +2437,7 @@ static int usb_diag_handle_aplog_attach_cmd(const uint8_t *payload,
             (s_diag_aplog_attach_nonce == cmd.nonce))
         {
             ap_diag_log_backend_set_usb_drain_paused(0U);
-            s_diag_aplog_host_ready = 1U;
+            s_diag_aplog_host_state = APLOG_HOST_ATTACHED;
             s_diag_aplog_attach_timed_out = 0U;
             s_diag_aplog_attach_legacy_deadline_ms = 0U;
             usb_diag_kick();
@@ -2443,7 +2451,7 @@ static int usb_diag_handle_aplog_attach_cmd(const uint8_t *payload,
         }
 
         ap_diag_log_backend_set_usb_drain_paused(0U);
-        s_diag_aplog_host_ready = 1U;
+        s_diag_aplog_host_state = APLOG_HOST_ATTACHED;
         s_diag_aplog_attach_ack_pending = 0U;
         s_diag_aplog_attach_prepared = 0U;
         s_diag_aplog_attach_session = 0U;
@@ -2733,6 +2741,16 @@ static void usb_diag_process_frame(const usb_diag_v1_frame_header_t *header,
     s_diag_nack_pending = 1U;
 }
 
+static void usb_diag_run_raw_cli(const char *cmd)
+{
+    if (usb_diag_in_poll_mode() != 0)
+    {
+        usb_diag_send_text("error: cli unavailable during fatal polling; use UART mini_dump\r\n");
+        return;
+    }
+    cli_app_process_line(usb_diag_cli_write, NULL, cmd);
+}
+
 static void usb_diag_process_line(const char *line)
 {
     const char *cmd;
@@ -2779,7 +2797,7 @@ static void usb_diag_process_line(const char *line)
 
     if (usb_diag_streq_ci(cmd, "reboot"))
     {
-        cli_app_process_line(usb_diag_cli_write, NULL, cmd);
+        usb_diag_run_raw_cli(cmd);
         usb_diag_send_prompt();
         return;
     }
@@ -2949,7 +2967,7 @@ static void usb_diag_process_line(const char *line)
                  usb_diag_streq_ci(cmd, "sdio_prof show") ||
                  usb_diag_streq_ci(cmd, "sdio_prof export"))
         {
-            cli_app_process_line(usb_diag_cli_write, NULL, cmd);
+            usb_diag_run_raw_cli(cmd);
         }
         else
         {
@@ -3180,7 +3198,7 @@ void comDiagVcpInit(void)
     s_diag_aplog_attach_nonce = 0U;
     s_diag_aplog_attach_session = 0U;
     s_diag_aplog_attach_prepared = 0U;
-    s_diag_aplog_host_ready = 0U;
+    s_diag_aplog_host_state = APLOG_HOST_CLOSED;
     s_diag_aplog_attach_prepare_ms = 0U;
     s_diag_aplog_attach_deadline_ms = 0U;
     s_diag_aplog_attach_timed_out = 0U;
@@ -3237,7 +3255,6 @@ void comDiagVcpInit(void)
         return;
     }
 
-    ap_diag_log_backend_set_usb_enabled(1U);
     s_diag_initialized = 1;
 }
 

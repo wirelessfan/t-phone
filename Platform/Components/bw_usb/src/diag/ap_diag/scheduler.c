@@ -246,6 +246,8 @@ static int ap_diag_scheduler_service_aplog(void)
     const uint8_t *payload;
     uint32_t payload_len;
     uint32_t sent_end;
+    uint32_t attached;
+    uint32_t page_seq;
     uint32_t ready_pages;
     int rc;
 
@@ -255,18 +257,21 @@ static int ap_diag_scheduler_service_aplog(void)
         return 0;
     }
 
+    taskENTER_CRITICAL();
     if (ap_diag_log_backend_usb_runtime_enabled() == 0U)
     {
+        taskEXIT_CRITICAL();
         return 0;
     }
 
-    taskENTER_CRITICAL();
+    attached = usb_diag_aplog_host_attached();
     ready_pages = ap_diag_pagebuf_ready_count(pagebuf);
-    rc = ap_diag_pagebuf_peek_unsent(pagebuf,
+    rc = ap_diag_pagebuf_peek_unsent(pagebuf, attached,
                                      &view,
                                      &payload,
                                      &payload_len,
                                      &sent_end);
+    page_seq = (view != NULL) ? view->seq : 0U;
     taskEXIT_CRITICAL();
     ap_diag_log_backend_note_ready_pages(ready_pages);
 
@@ -289,7 +294,7 @@ static int ap_diag_scheduler_service_aplog(void)
                                                          : USB_DIAG_V1_PAGE_HEADER_LEN));
 
     taskENTER_CRITICAL();
-    (void)ap_diag_pagebuf_mark_sent(pagebuf, view->seq, sent_end);
+    (void)ap_diag_pagebuf_mark_sent(pagebuf, attached, page_seq, sent_end);
     taskEXIT_CRITICAL();
     return 1;
 }
@@ -425,7 +430,7 @@ int ap_diag_scheduler_has_pending(void)
     taskENTER_CRITICAL();
     if ((ap_diag_log_backend_usb_runtime_enabled() != 0U) &&
         (log_pagebuf != NULL) &&
-        (ap_diag_pagebuf_has_unsent(log_pagebuf) != 0U))
+        (ap_diag_pagebuf_has_unsent(log_pagebuf, usb_diag_aplog_host_attached()) != 0U))
     {
         pending = 1;
     }

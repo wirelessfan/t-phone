@@ -59,6 +59,7 @@ typedef struct
 } ap_diag_log_backend_stats_t;
 
 void ap_diag_log_backend_init(void);
+void ap_diag_log_backend_start_boot_capture(void);
 void ap_diag_log_backend_set_usb_enabled(uint32_t enabled);
 uint32_t ap_diag_log_backend_usb_cmd_enabled(void);
 uint32_t ap_diag_log_backend_usb_runtime_enabled(void);
@@ -81,6 +82,7 @@ int ap_diag_log_backend_get_drop_history_record(uint32_t recent_index,
 
 /* io_printf route query. Nonzero means APLog captures text. */
 int io_printf_aplog_enabled(void);
+int io_printf_aplog_mirror(const char *text, uint32_t len);
 
 #ifdef __cplusplus
 }

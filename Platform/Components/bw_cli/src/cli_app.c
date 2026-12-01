@@ -13,10 +13,10 @@
 #include "FreeRTOS_CLI.h"
 #include "ap_version.h"
 #include "basic_io.h"
+#include "board_config.h"
 #include "cli_app.h"
 #include "sys_monitor.h"
 #include "soc_reset.h"
-#include "u560_aon_cu.h"
 #include "mem_share.h"
 
 #include "bsp_uart.h"
@@ -417,10 +417,13 @@ void cli_app_process_line(cli_app_write_fn_t write_fn, void *ctx, const char *li
         return;
     }
 
-    if (s_cli_lock != NULL)
+    if (s_cli_lock == NULL)
     {
-        (void)xSemaphoreTake(s_cli_lock, portMAX_DELAY);
+        static const char unavailable[] = "CLI unavailable\r\n";
+        write_fn(ctx, unavailable, sizeof(unavailable) - 1U);
+        return;
     }
+    (void)xSemaphoreTake(s_cli_lock, portMAX_DELAY);
 
     s_cli_command_write = write_fn;
     s_cli_command_ctx = ctx;
@@ -442,10 +445,7 @@ void cli_app_process_line(cli_app_write_fn_t write_fn, void *ctx, const char *li
     s_cli_command_write = NULL;
     s_cli_command_ctx = NULL;
 
-    if (s_cli_lock != NULL)
-    {
-        (void)xSemaphoreGive(s_cli_lock);
-    }
+    (void)xSemaphoreGive(s_cli_lock);
 }
 
 static BaseType_t prvTaskStatsCommand(char *pcWriteBuffer, size_t xWriteBufferLen, const char *pcCommandString)
@@ -1855,6 +1855,7 @@ static void prvCliTask(void *pvParameters)
     char ch;
     char input[CLI_INPUT_MAX_LEN];
     size_t input_len = 0u;
+    char previous = '\0';
 
     (void)pvParameters;
     s_cli_task_handle = xTaskGetCurrentTaskHandle();
@@ -1876,6 +1877,12 @@ static void prvCliTask(void *pvParameters)
             continue;
         }
 
+        if ((ch == '\n') && (previous == '\r'))
+        {
+            previous = '\n';
+            continue;
+        }
+        previous = ch;
         if ((ch == '\r') || (ch == '\n'))
         {
             prvCliWriteString("\r\n");
@@ -1914,9 +1921,15 @@ static void prvCliTask(void *pvParameters)
 
 void cli_app_start(void)
 {
+    if (s_cli_lock != NULL)
+    {
+        return;
+    }
+    s_cli_lock = xSemaphoreCreateMutex();
     if (s_cli_lock == NULL)
     {
-        s_cli_lock = xSemaphoreCreateMutex();
+        io_printf("u560 boot: CLI mutex allocation failed\r\n");
+        return;
     }
 
     (void)FreeRTOS_CLIRegisterCommand(&xTaskStatsCommand);
@@ -1942,8 +1955,13 @@ void cli_app_start(void)
 #endif
 #endif
     (void)FreeRTOS_CLIRegisterCommand(&xPanicTestCommand);
+    u560_netmgr_register_cli();
 #if defined(ENABLE_U560_CONTROL_PLANE) && (ENABLE_U560_CONTROL_PLANE == 1) && defined(ENABLE_U560_SLEEP) && (ENABLE_U560_SLEEP == 1)
     ap_sleep_cli_register();
 #endif
-    (void)xTaskCreate(prvCliTask, "cli", CLI_TASK_STACK_DEPTH, NULL, CLI_TASK_PRIORITY, NULL);
+    if ((U560_BOARD_UART3_LOG_ENABLE != 0) &&
+        (xTaskCreate(prvCliTask, "cli", CLI_TASK_STACK_DEPTH, NULL, CLI_TASK_PRIORITY, NULL) != pdPASS))
+    {
+        io_printf("u560 boot: UART3 CLI task creation failed\r\n");
+    }
 }

@@ -119,6 +119,7 @@ static void ap_diag_pagebuf_reset_slot(ap_diag_page_slot_t *slot)
     slot->state = AP_DIAG_PAGE_STATE_FREE;
     slot->used_len = 0U;
     slot->sent_len = 0U;
+    slot->attached_sent_len = 0U;
     slot->reserved_len = 0U;
     slot->consumer_mask = 0U;
     slot->consumed_mask = 0U;
@@ -327,6 +328,7 @@ static int ap_diag_pagebuf_open_new_fill_page(ap_diag_pagebuf_t *pagebuf, const 
     slot->view.reserved = 0U;
     slot->used_len = 0U;
     slot->sent_len = 0U;
+    slot->attached_sent_len = 0U;
     slot->reserved_len = 0U;
     slot->consumer_mask = pagebuf->consumer_mask;
     slot->consumed_mask = 0U;
@@ -727,7 +729,13 @@ int ap_diag_pagebuf_peek_ready_after_seq(const ap_diag_pagebuf_t *pagebuf,
     return 0;
 }
 
+static uint32_t ap_diag_page_sent_len(const ap_diag_page_slot_t *slot, uint32_t attached)
+{
+    return attached ? slot->attached_sent_len : slot->sent_len;
+}
+
 int ap_diag_pagebuf_peek_unsent(const ap_diag_pagebuf_t *pagebuf,
+                                uint32_t attached,
                                 const ap_diag_page_view_t **view,
                                 const uint8_t **payload,
                                 uint32_t *payload_len,
@@ -754,7 +762,7 @@ int ap_diag_pagebuf_peek_unsent(const ap_diag_pagebuf_t *pagebuf,
 
         if (((slot->state != AP_DIAG_PAGE_STATE_FILLING) &&
              (slot->state != AP_DIAG_PAGE_STATE_SEALED)) ||
-            (slot->used_len <= slot->sent_len))
+            (slot->used_len <= ap_diag_page_sent_len(slot, attached)))
         {
             continue;
         }
@@ -767,15 +775,17 @@ int ap_diag_pagebuf_peek_unsent(const ap_diag_pagebuf_t *pagebuf,
 
     if (best_slot != NULL)
     {
+        uint32_t start = ap_diag_page_sent_len(best_slot, attached);
         *view = &best_slot->view;
-        *payload = ap_diag_pagebuf_page_payload(pagebuf, best_index) + best_slot->sent_len;
-        *payload_len = best_slot->used_len - best_slot->sent_len;
+        *payload = ap_diag_pagebuf_page_payload(pagebuf, best_index) + start;
+        *payload_len = best_slot->used_len - start;
         *sent_end = best_slot->used_len;
     }
     return 0;
 }
 
 int ap_diag_pagebuf_mark_sent(ap_diag_pagebuf_t *pagebuf,
+                              uint32_t attached,
                               uint32_t page_seq,
                               uint32_t sent_end)
 {
@@ -796,12 +806,19 @@ int ap_diag_pagebuf_mark_sent(ap_diag_pagebuf_t *pagebuf,
         {
             continue;
         }
-        if ((sent_end < slot->sent_len) || (sent_end > slot->used_len))
+        if ((sent_end < ap_diag_page_sent_len(slot, attached)) || (sent_end > slot->used_len))
         {
             return -2;
         }
 
-        slot->sent_len = sent_end;
+        if (attached)
+        {
+            slot->attached_sent_len = sent_end;
+        }
+        if (sent_end > slot->sent_len)
+        {
+            slot->sent_len = sent_end;
+        }
         if ((slot->state == AP_DIAG_PAGE_STATE_SEALED) &&
             (slot->sent_len == slot->used_len))
         {
@@ -813,7 +830,7 @@ int ap_diag_pagebuf_mark_sent(ap_diag_pagebuf_t *pagebuf,
     return -3;
 }
 
-uint32_t ap_diag_pagebuf_has_unsent(const ap_diag_pagebuf_t *pagebuf)
+uint32_t ap_diag_pagebuf_has_unsent(const ap_diag_pagebuf_t *pagebuf, uint32_t attached)
 {
     uint32_t index;
 
@@ -828,7 +845,7 @@ uint32_t ap_diag_pagebuf_has_unsent(const ap_diag_pagebuf_t *pagebuf)
 
         if (((slot->state == AP_DIAG_PAGE_STATE_FILLING) ||
              (slot->state == AP_DIAG_PAGE_STATE_SEALED)) &&
-            (slot->used_len > slot->sent_len))
+            (slot->used_len > ap_diag_page_sent_len(slot, attached)))
         {
             return 1U;
         }

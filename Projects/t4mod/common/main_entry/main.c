@@ -7,6 +7,7 @@
 #include "bsp_uart.h"
 #include "board_config.h"
 #include "basic_io.h"
+#include "cli_app.h"
 #include "core_ca.h"
 #include "ap_version.h"
 #include "ap_crash_store.h"
@@ -31,6 +32,7 @@
 #include "lwip/stats.h"
 #if defined(ENABLE_U560_USB) && (ENABLE_U560_USB == 1)
 #include "usb_diag.h"
+#include "ap_diag/log_backend.h"
 #include "u560_task_profile_diag.h"
 #endif
 #if defined(ENABLE_U560_CONTROL_PLANE) && (ENABLE_U560_CONTROL_PLANE == 1)
@@ -413,6 +415,9 @@ int main(void)
     chipMemShrCtrPtr->phy_level_gate = CHIP_PHY_LOG_FILTER_DISABLE;
 
     bsp_uart_init();
+#if defined(ENABLE_U560_USB) && (ENABLE_U560_USB == 1)
+    ap_diag_log_backend_start_boot_capture();
+#endif
     bsp_uart_boot_puts("[boot] AP main\r\n");
     t4mod_product_board_init();
 
@@ -429,6 +434,9 @@ int main(void)
     io_printf("u560_p1_ca7_demo: start\r\n");
     io_printf("%s\r\n", ap_version_banner());
     bsp_gic_init();
+#if defined(ENABLE_U560_USB) && (ENABLE_U560_USB == 1)
+    ap_diag_log_backend_set_usb_enabled(1U);
+#endif
 
     int key_status = key_init();
     if (key_status != 0)
@@ -469,7 +477,7 @@ int main(void)
     u560_start_cr8(1);
 #endif
     prvPrintClockStatus("boot");
-    io_printf("u560 boot: CLI command 'clk-diag' registered\r\n");
+    cli_app_start();
     prvWaitForPsFlashRelease();
     /* Mount flash partitions before starting tasks. */
     bsp_uart_boot_puts("[boot] mounting data\r\n");

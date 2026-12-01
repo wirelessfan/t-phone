@@ -76,8 +76,9 @@ typedef struct
     ap_diag_page_view_t view;
     ap_diag_page_state_t state;
     uint32_t used_len;
-    /* Bytes already delivered by the sole realtime transport consumer. */
+    /* A transient DTR open may drain bytes before the tool starts reading. */
     uint32_t sent_len;
+    uint32_t attached_sent_len;
     uint32_t reserved_len;
     uint32_t consumer_mask;
     uint32_t consumed_mask;
@@ -160,14 +161,16 @@ int ap_diag_pagebuf_peek_ready_after_seq(const ap_diag_pagebuf_t *pagebuf,
                                          uint32_t *payload_len);
 /* Returns the oldest unsent range, including the current filling page. */
 int ap_diag_pagebuf_peek_unsent(const ap_diag_pagebuf_t *pagebuf,
+                                uint32_t attached,
                                 const ap_diag_page_view_t **view,
                                 const uint8_t **payload,
                                 uint32_t *payload_len,
                                 uint32_t *sent_end);
 int ap_diag_pagebuf_mark_sent(ap_diag_pagebuf_t *pagebuf,
+                              uint32_t attached,
                               uint32_t page_seq,
                               uint32_t sent_end);
-uint32_t ap_diag_pagebuf_has_unsent(const ap_diag_pagebuf_t *pagebuf);
+uint32_t ap_diag_pagebuf_has_unsent(const ap_diag_pagebuf_t *pagebuf, uint32_t attached);
 void ap_diag_pagebuf_consume_for(ap_diag_pagebuf_t *pagebuf, uint32_t consumer_mask);
 
 uint32_t ap_diag_pagebuf_ready_count(const ap_diag_pagebuf_t *pagebuf);

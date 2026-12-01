@@ -19,7 +19,14 @@ __attribute__((weak)) void rtos_printf_unlock(void) {}
 
 static int out_ch(int ch)
 {
+    static int previous;
+
+    if ((ch == '\n') && (previous != '\r'))
+    {
+        rtos_putchar('\r');
+    }
     rtos_putchar(ch);
+    previous = ch;
     return 1;
 }
 
