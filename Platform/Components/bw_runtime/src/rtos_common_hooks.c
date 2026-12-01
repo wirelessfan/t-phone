@@ -7,6 +7,7 @@
 #include "semphr.h"
 #include "task.h"
 
+#include "bsp_gic.h"
 #include "bsp_uart.h"
 #include "mem_share.h"
 #include "u560_addr.h"
@@ -29,7 +30,6 @@ typedef struct
 
 static SemaphoreHandle_t s_print_lock;
 static u560_idle_hook_slot_t s_idle_hooks[U560_IDLE_HOOK_MAX_CALLBACKS];
-static uint32_t s_malloc_fail_count;
 static StackType_t s_idle_task_stack[configU560_IDLE_TASK_STACK_DEPTH_WORDS]
     __attribute__((aligned(64), section(".dma_uncached")));
 extern volatile uint32_t ulPortInterruptNesting;
@@ -251,28 +251,6 @@ void vApplicationIdleHook(void)
 #endif
 }
 
-void vApplicationMallocFailedHook(void)
-{
-    char msg[128];
-    uint32_t fail_count;
-
-    taskENTER_CRITICAL();
-    fail_count = ++s_malloc_fail_count;
-    taskEXIT_CRITICAL();
-
-    /* Keep the allocation path non-blocking and avoid flooding the UART. */
-    if ((fail_count & (fail_count - 1u)) == 0u)
-    {
-        (void)snprintf(msg,
-                       sizeof(msg),
-                       "rtos: malloc failed count=%lu free_heap=%lu min_ever=%lu, request dropped\r\n",
-                       (unsigned long)fail_count,
-                       (unsigned long)xPortGetFreeHeapSize(),
-                       (unsigned long)xPortGetMinimumEverFreeHeapSize());
-        bsp_uart_write_raw(msg, (int)strlen(msg));
-    }
-}
-
 void vApplicationStackOverflowHook(TaskHandle_t xTask, char *pcTaskName)
 {
     (void)xTask;
@@ -288,4 +266,30 @@ void vApplicationStackOverflowHook(TaskHandle_t xTask, char *pcTaskName)
 StackType_t *vApplicationGetIdleStask(void)
 {
     return s_idle_task_stack;
+}
+
+void vApplicationIRQHandler(uint32_t ulICCIAR)
+{
+    uint32_t ulIntID = ulICCIAR & 0x3FFu;
+    bsp_isr_t pxISR;
+
+    if (ulIntID == 1023u)
+    {
+        return;
+    }
+
+    __asm volatile("cpsie i" : : : "memory");
+
+    pxISR = bsp_gic_get_handler(ulIntID);
+    if (pxISR != (bsp_isr_t)0)
+    {
+        pxISR();
+    }
+
+}
+
+/* The always-on RTC includes time spent in tickless sleep. */
+uint32_t u560_runtime_counter_get32(void)
+{
+    return *(volatile const uint32_t *)(uintptr_t)U560_AON_RTC_CUR_CNT_ADDR;
 }

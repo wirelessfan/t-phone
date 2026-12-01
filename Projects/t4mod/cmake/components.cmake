@@ -5,7 +5,6 @@ set(U560_COMMON_DIR ${REPO_ROOT}/Platform/Driver/Device/U560/common)
 set(U560_GPIO_DIR ${REPO_ROOT}/Platform/Driver/Device/U560/gpio)
 set(U560_IPC_DIR ${REPO_ROOT}/Platform/Driver/Device/U560/ipc)
 set(U560_IPC_INCLUDE_DIR ${U560_IPC_DIR}/inc)
-set(U560_SYS_MONITOR_DIR ${REPO_ROOT}/Platform/Driver/Device/U560/sys_monitor)
 set(VIRTIO_DRIVER_DIR ${REPO_ROOT}/Platform/Driver/virtio)
 set(U560_NETIF_DIR ${REPO_ROOT}/Platform/Network/netif)
 set(FREERTOS_PLUS_CLI_DIR ${REPO_ROOT}/Platform/Os/FreeRTOS-Plus/Source/FreeRTOS-Plus-CLI)
@@ -16,13 +15,13 @@ set(U560_PWR_DIR ${REPO_ROOT}/Platform/Driver/Device/U560/pwr)
 set(U560_RTC_DIR ${REPO_ROOT}/Platform/Driver/Device/U560/rtc)
 include(${REPO_ROOT}/Platform/Components/bw_at_broker/component.cmake)
 include(${REPO_ROOT}/Platform/Components/bw_usb/component.cmake)
-include(${REPO_ROOT}/Platform/Components/bw_uni_netbuf/component.cmake)
 include(${REPO_ROOT}/Platform/ThirdParty/mbedtls/component.cmake)
 include(${REPO_ROOT}/Platform/Components/bw_memory/component.cmake)
 include(${REPO_ROOT}/Platform/Components/bw_ota/component.cmake)
 include(${REPO_ROOT}/Platform/Components/bw_http/component.cmake)
 include(${REPO_ROOT}/Platform/Components/bw_network_services/component.cmake)
 include(${REPO_ROOT}/Platform/Components/bw_runtime/component.cmake)
+include(${REPO_ROOT}/Platform/Components/bw_sys_monitor/component.cmake)
 include(${REPO_ROOT}/Platform/Components/bw_diag/component.cmake)
 include(${REPO_ROOT}/Platform/Components/bw_cli/component.cmake)
 include(${REPO_ROOT}/Platform/Components/bw_cp_services/component.cmake)
@@ -47,7 +46,7 @@ target_sources(${PROJECT_NAME}.elf PRIVATE
     ${FREERTOS_PLUS_CLI_DIR}/FreeRTOS_CLI.c
     ${BW_CLI_SOURCES}
     ${CMAKE_CURRENT_SOURCE_DIR}/common/main_entry/ap_version.c
-    ${U560_SYS_MONITOR_DIR}/sys_monitor.c
+    ${BW_SYS_MONITOR_SOURCES}
     ${BW_OTA_SOURCES}
     ${U560_NETIF_DIR}/net_config.c
     ${CMAKE_CURRENT_SOURCE_DIR}/common/main_entry/main.c
@@ -76,7 +75,6 @@ target_sources(${PROJECT_NAME}.elf PRIVATE
     ${U560_RTC_DIR}/src/rtc.c
     # CMSIS GIC interrupt controller (provides IRQ_Enable / IRQ_Disable)
     ${CMAKE_CURRENT_SOURCE_DIR}/common/bsp/irq_ctrl_adapter.c
-    ${UNI_NETBUF_SOURCES}
     ${BW_MEMORY_SOURCES}
     ${BW_NETWORK_SERVICES_SOURCES}
     ${U560_RUNTIME_SOURCES}
@@ -140,12 +138,11 @@ target_include_directories(${PROJECT_NAME}.elf PRIVATE
     ${FREERTOS_PLUS_CLI_DIR}
     ${CMSIS_AR_INCLUDE_DIR}
     ${U560_DEVICE_INCLUDE_DIR}
-    ${U560_SYS_MONITOR_DIR}
+    ${BW_SYS_MONITOR_INCLUDE_DIRS}
     ${U560_COMMON_DIR}
     ${U560_GPIO_DIR}/inc
     ${U560_IPC_INCLUDE_DIR}
     ${U560_AT_BROKER_INCLUDE_DIRS}
-    ${UNI_NETBUF_INCLUDE_DIRS}
     ${BW_MEMORY_INCLUDE_DIRS}
     ${BW_OTA_INCLUDE_DIRS}
     ${BW_HTTP_INCLUDE_DIRS}

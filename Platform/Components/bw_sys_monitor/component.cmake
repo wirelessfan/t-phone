@@ -1,0 +1,7 @@
+set(BW_SYS_MONITOR_SOURCES
+    ${CMAKE_CURRENT_LIST_DIR}/src/sys_monitor.c
+)
+
+set(BW_SYS_MONITOR_INCLUDE_DIRS
+    ${CMAKE_CURRENT_LIST_DIR}/inc
+)

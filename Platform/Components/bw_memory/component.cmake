@@ -1,6 +1,7 @@
-# Shared memory helpers and netbuf accounting.  This component has no board
-# or product dependency; products only select it through the framework.
+# Heap allocation, memory copy, and network buffers.
 set(BW_MEMORY_SOURCES
+    ${CMAKE_CURRENT_LIST_DIR}/src/rtos_malloc_shim.c
+    ${CMAKE_CURRENT_LIST_DIR}/src/uni_netbuf.c
     ${CMAKE_CURRENT_LIST_DIR}/src/u560_memcpy.c
     ${CMAKE_CURRENT_LIST_DIR}/src/u560_netbuf_budget.c
 )

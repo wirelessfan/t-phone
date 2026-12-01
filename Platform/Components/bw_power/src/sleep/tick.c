@@ -8,7 +8,6 @@
 #include "ap_sleep_ctrl.h"
 #include "bsp_gic.h"
 #include "core_ca.h"
-#include "u560_addr.h"
 #include "tick_diag.h"
 
 /*
@@ -267,26 +266,6 @@ void vPortSuppressTicksAndSleep(TickType_t xExpectedIdleTime)
 
 #endif
 
-void vApplicationIRQHandler(uint32_t ulICCIAR)
-{
-    uint32_t ulIntID = ulICCIAR & 0x3FFu;
-    bsp_isr_t pxISR;
-
-    if (ulIntID == 1023u)
-    {
-        return;
-    }
-
-    __asm volatile("cpsie i" : : : "memory");
-
-    pxISR = bsp_gic_get_handler(ulIntID);
-    if (pxISR != (bsp_isr_t)0)
-    {
-        pxISR();
-    }
-
-}
-
 void u560_tick_note_light_sleep(unsigned long long counts)
 {
     ullLightSleepCounts += counts;
@@ -351,10 +330,4 @@ void u560_tick_diag_reset(void)
     ullTicklessWindowStartCounts = ullNow;
     ullLightSleepCounts = 0u;
     ulLightSleepEntries = 0u;
-}
-
-/* The always-on RTC includes time spent in tickless sleep. */
-uint32_t u560_runtime_counter_get32(void)
-{
-    return *(volatile const uint32_t *)(uintptr_t)U560_AON_RTC_CUR_CNT_ADDR;
 }

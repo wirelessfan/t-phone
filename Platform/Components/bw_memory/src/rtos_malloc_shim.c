@@ -1,5 +1,6 @@
 #include <errno.h>
 #include <stdint.h>
+#include <stdio.h>
 #include <stdlib.h>
 #include <string.h>
 
@@ -7,6 +8,8 @@
 
 #include "FreeRTOS.h"
 #include "portable.h"
+#include "task.h"
+#include "bsp_uart.h"
 
 #define U560_RTOS_MALLOC_MAGIC 0x554d414cUL
 
@@ -22,6 +25,8 @@ typedef union
     size_t align_size;
     void *align_ptr;
 } u560_malloc_header_t;
+
+static uint32_t s_malloc_fail_count;
 
 static size_t u560_malloc_copy_len(size_t a, size_t b)
 {
@@ -213,4 +218,26 @@ void *_calloc_r(struct _reent *r, size_t count, size_t size)
 void *_realloc_r(struct _reent *r, void *ptr, size_t size)
 {
     return u560_rtos_realloc_internal(ptr, size, r);
+}
+
+void vApplicationMallocFailedHook(void)
+{
+    char msg[128];
+    uint32_t fail_count;
+
+    taskENTER_CRITICAL();
+    fail_count = ++s_malloc_fail_count;
+    taskEXIT_CRITICAL();
+
+    /* Keep the allocation path non-blocking and avoid flooding the UART. */
+    if ((fail_count & (fail_count - 1u)) == 0u)
+    {
+        (void)snprintf(msg,
+                       sizeof(msg),
+                       "rtos: malloc failed count=%lu free_heap=%lu min_ever=%lu, request dropped\r\n",
+                       (unsigned long)fail_count,
+                       (unsigned long)xPortGetFreeHeapSize(),
+                       (unsigned long)xPortGetMinimumEverFreeHeapSize());
+        bsp_uart_write_raw(msg, (int)strlen(msg));
+    }
 }

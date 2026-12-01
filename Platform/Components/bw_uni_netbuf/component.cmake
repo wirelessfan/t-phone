@@ -1,7 +1,0 @@
-set(UNI_NETBUF_SOURCES
-    ${CMAKE_CURRENT_LIST_DIR}/src/uni_netbuf.c
-)
-
-set(UNI_NETBUF_INCLUDE_DIRS
-    ${CMAKE_CURRENT_LIST_DIR}/inc
-)
