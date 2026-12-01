@@ -7,6 +7,23 @@
 #include <string.h>
 
 enum { LOG_SLOTS = 16, LOG_BYTES = 160 };
+static const char * const pcGroupNames[U560_LOG_GROUP_COUNT] = {
+    [U560_LOG_GLOBAL] = "GLOBAL",
+    [U560_LOG_UART] = "UART",
+    [U560_LOG_USB] = "USB",
+    [U560_LOG_AT] = "AT",
+    [U560_LOG_MODEM] = "MODEM",
+    [U560_LOG_OTA] = "OTA",
+    [U560_LOG_DRIVER] = "DRIVER"
+};
+static const char * const pcLevelNames[] = {
+    [U560_LOG_OFF] = "OFF",
+    [U560_LOG_ERROR] = "ERROR",
+    [U560_LOG_WARN] = "WARN",
+    [U560_LOG_INFO] = "INFO",
+    [U560_LOG_DEBUG] = "DEBUG",
+    [U560_LOG_VERBOSE] = "VERBOSE"
+};
 static uint8_t ucThreshold[U560_LOG_GROUP_COUNT];
 static uint8_t ucOverride[U560_LOG_GROUP_COUNT];
 static u560_log_level_t xDefaultLevel = U560_LOG_WARN;
@@ -61,7 +78,10 @@ void u560_log_printf(u560_log_group_t group, u560_log_level_t level,
     if (!fmt || threshold < 0 || level == U560_LOG_OFF || (unsigned)level > (unsigned)threshold) {
         return;
     }
-    int prefix = snprintf(line, sizeof(line), "[%u/%u] ", (unsigned)group, (unsigned)level);
+    int prefix = snprintf(line, sizeof(line), "[%s/%s] ", pcGroupNames[group], pcLevelNames[level]);
+    if (prefix < 0 || (size_t)prefix >= sizeof(line)) {
+        return;
+    }
     va_list args;
     va_start(args, fmt);
     vsnprintf(line + prefix, sizeof(line) - prefix, fmt, args);

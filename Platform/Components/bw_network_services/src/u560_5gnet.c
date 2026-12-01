@@ -22,7 +22,6 @@
 #include "u560_cpcomm.h"
 #include "u560_addr.h"
 #include "u560_lwip_init.h"
-#include "u560_5gnet.h"
 #include "u560_netmgr.h"
 #include "dhcp_server.h"
 #include "u560_netif.h"
@@ -89,48 +88,6 @@ static uint8_t s_dhcpv6_lan_mode = 0U;
 /* One-shot timer used to inject the IPv6 default route ~3 s after WAN up.  */
 static TimerHandle_t s_ip6_gw_inject_timer = NULL;
 static TimerHandle_t s_cp_crash_timer = NULL;
-
-/* Protected by the lwIP core lock, alongside the applied addresses. */
-static uint32_t s_pdp_generation;
-static int s_pdp_cid;
-static uint8_t s_pdp_families;
-
-int u560_5gnet_get_pdp(u560_5gnet_pdp_t *pdp)
-{
-    memset(pdp, 0, sizeof(*pdp));
-    /* Callers can start before lwIP has created its core mutex. */
-    if (g_u560_5gnet_ready == 0)
-    {
-        return -1;
-    }
-    LOCK_TCPIP_CORE();
-    pdp->generation = s_pdp_generation;
-    pdp->cid = s_pdp_cid;
-    if ((g_u560_5gnet_ready != 0) && (g_u560_5gnet_cp_crashed == 0U) &&
-        netif_is_up(&g_u560_5gnetif) && netif_is_link_up(&g_u560_5gnetif))
-    {
-        netif_index_to_name(netif_get_index(&g_u560_5gnetif), pdp->ifname);
-        if ((s_pdp_families & 1U) && !ip4_addr_isany_val(*netif_ip4_addr(&g_u560_5gnetif)))
-        {
-            pdp->ipv4_ready = 1U;
-            ip_addr_copy_from_ip4(pdp->ipv4, *netif_ip4_addr(&g_u560_5gnetif));
-        }
-#if LWIP_IPV6
-        for (int i = 1; (s_pdp_families & 2U) && (i < LWIP_IPV6_NUM_ADDRESSES); i++)
-        {
-            if (ip6_addr_isvalid(netif_ip6_addr_state(&g_u560_5gnetif, i)) &&
-                ip6_addr_isglobal(netif_ip6_addr(&g_u560_5gnetif, i)))
-            {
-                pdp->ipv6_ready = 1U;
-                ip_addr_copy_from_ip6(pdp->ipv6, *netif_ip6_addr(&g_u560_5gnetif, i));
-                break;
-            }
-        }
-#endif
-    }
-    UNLOCK_TCPIP_CORE();
-    return ((pdp->cid > 0) && (pdp->ipv4_ready || pdp->ipv6_ready)) ? 0 : -1;
-}
 
 static int u560_5gnet_build_gateway(const ip4_addr_t *ipaddr, ip4_addr_t *gateway);
 static void u560_5gnet_print_status(struct netif *netif, const char *source);
@@ -921,7 +878,7 @@ static void u560_5gnet_remove_ipv6_config(void)
     io_printf("u560 5gnet: IPv6 config removed\r\n");
 }
 
-static void u560_5gnet_apply_ipv6_config(const char *ipv6_str)
+static int u560_5gnet_apply_ipv6_config(const char *ipv6_str)
 {
     ip6_addr_t  global_addr;
     s8_t        chosen_idx;
@@ -929,13 +886,13 @@ static void u560_5gnet_apply_ipv6_config(const char *ipv6_str)
 
     if ((ipv6_str == NULL) || (ipv6_str[0] == '\0'))
     {
-        return;
+        return 0;
     }
 
     if (!u560_5gnet_parse_ip6_str(ipv6_str, &global_addr))
     {
         io_printf("u560 5gnet: IPv6 parse failed: %s\r\n", ipv6_str);
-        return;
+        return 0;
     }
 
     {
@@ -947,7 +904,7 @@ static void u560_5gnet_apply_ipv6_config(const char *ipv6_str)
     if (!ip6_addr_isglobal(&global_addr))
     {
         io_printf("u560 5gnet: IPv6 addr is not global unicast, skipping: %s\r\n", ipv6_str);
-        return;
+        return 0;
     }
 
     LOCK_TCPIP_CORE();
@@ -990,7 +947,7 @@ static void u560_5gnet_apply_ipv6_config(const char *ipv6_str)
     {
         io_printf("u560 5gnet: netif_add_ip6_address failed for %s\r\n", ipv6_str);
         UNLOCK_TCPIP_CORE();
-        return;
+        return 0;
     }
 
     /* --- Enable SLAAC + stateless DHCPv6 (RFC 3736) for DNS config --- */
@@ -1070,6 +1027,7 @@ static void u560_5gnet_apply_ipv6_config(const char *ipv6_str)
     if (s_ip6_gw_inject_timer != NULL) {
         xTimerStart(s_ip6_gw_inject_timer, 0);
     }
+    return 1;
 }
 
 /*
@@ -1114,30 +1072,16 @@ void u560_5gnet_enable_dhcp6_stateful(void)
     io_printf("u560 5gnet: switched to stateful DHCPv6\r\n");
 }
 
-int u560_net_session_ready(const char *apn,
-                                        const char *ip_type,
-                                        int cid,
-                                        const char *ipv4,
-                                        const char *ipv6)
+unsigned int u560_5gnet_apply_addresses(const char *ipv4, const char *ipv6)
 {
     int ipv4_ok = 0;
     int ipv6_ok = 0;
     int dhcp_force_renew = 0;
 
-    (void)apn;
-    (void)ip_type;
-    (void)cid;
-
-    if (g_u560_5gnet_ready == 0)
+    if (!g_u560_5gnet_ready || g_u560_5gnet_cp_crashed)
     {
-        return -1;
+        return 0U;
     }
-
-    LOCK_TCPIP_CORE();
-    s_pdp_generation++;
-    s_pdp_cid = cid;
-    s_pdp_families = 0U;
-    UNLOCK_TCPIP_CORE();
 
     /* ---- IPv4 ---- */
     if ((ipv4 != NULL) && (ipv4[0] != '\0'))
@@ -1210,8 +1154,7 @@ int u560_net_session_ready(const char *apn,
     /* ---- IPv6 ---- */
     if ((ipv6 != NULL) && (ipv6[0] != '\0'))
     {
-        u560_5gnet_apply_ipv6_config(ipv6);
-        ipv6_ok = 1;
+        ipv6_ok = u560_5gnet_apply_ipv6_config(ipv6);
     }
     else if (ipv6 != NULL)
     {
@@ -1241,7 +1184,7 @@ int u560_net_session_ready(const char *apn,
     {
         dhcp_server_set_wan_mode(DHCP_SERVER_WAN_NO_WAN);
         dhcp_server_forcerenew_all();
-        return -2;
+        return 0U;
     }
 
     if (dhcp_force_renew != 0)
@@ -1250,10 +1193,13 @@ int u560_net_session_ready(const char *apn,
     }
 
     LOCK_TCPIP_CORE();
-    s_pdp_families = (ipv4_ok ? 1U : 0U) | (ipv6_ok ? 2U : 0U);
+    unsigned int applied = 0U;
+    if (!g_u560_5gnet_cp_crashed && netif_is_up(&g_u560_5gnetif))
+    {
+        applied = (ipv4_ok ? U560_5GNET_IPV4 : 0U) | (ipv6_ok ? U560_5GNET_IPV6 : 0U);
+    }
     UNLOCK_TCPIP_CORE();
-
-    return 0;
+    return applied;
 }
 
 /*

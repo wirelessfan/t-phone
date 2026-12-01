@@ -126,7 +126,6 @@ target_link_libraries(${PROJECT_NAME}.elf PRIVATE
 set(mod_interface ${REPO_ROOT}/Platform/interface)
 add_library(u560_interface STATIC
     ${mod_interface}/src/u560_mod.c
-    ${mod_interface}/src/u560_services.c
     ${mod_interface}/src/u560_log.c
     ${mod_interface}/src/u560_drivers.c)
 foreach(prop INCLUDE_DIRECTORIES COMPILE_OPTIONS COMPILE_DEFINITIONS)
@@ -141,6 +140,9 @@ target_compile_definitions(u560_interface PRIVATE
     U560_MOD_LCD=$<BOOL:${U560_ENABLE_LCD}>)
 add_library(u560_vendor_app OBJECT ${T4MOD_PRODUCT_USER_ENTRY} ${T4MOD_PRODUCT_APP_SOURCES})
 target_link_libraries(u560_vendor_app PRIVATE u560_interface)
+target_include_directories(u560_vendor_app PRIVATE
+    ${FREERTOS_KERNEL_INCLUDES} ${FREERTOS_CONFIG_DIR} ${PORT_DIR}
+    ${BW_NETWORK_SERVICES_INCLUDE_DIRS})
 target_sources(${PROJECT_NAME}.elf PRIVATE $<TARGET_OBJECTS:u560_vendor_app>)
 target_link_libraries(${PROJECT_NAME}.elf PRIVATE u560_interface)
 include(${REPO_ROOT}/CMake/sdk_private.cmake)

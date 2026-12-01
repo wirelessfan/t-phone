@@ -4,7 +4,15 @@
 #include "nand_lfs_port.h"
 #include "u560_at_broker.h"
 #include "u560_vserial.h"
+#include "poweroff_charge_internal.h"
 #include <limits.h>
+
+int u560_get_factory_mode( void )
+{
+    const volatile chip_common_mem_share_ctl_t * shared = getChipCommonMemShrCtrl();
+
+    return pwr_common_shared_memory_valid( shared ) ? shared->ucFtmode : -1;
+}
 
 int u560_uart_read(void *data, size_t capacity)
 {

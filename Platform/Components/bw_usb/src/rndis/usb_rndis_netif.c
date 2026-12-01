@@ -15,6 +15,7 @@
 #include "u560_net_forward.h"
 #endif
 #include "u560_5gnet.h"
+#include "virtio_net.h"
 #if defined(ENABLE_U560_ETHERNET) && (ENABLE_U560_ETHERNET == 1)
 #include "u560_eth_netif.h"
 #endif

@@ -84,7 +84,7 @@ typedef struct {
     virtio_net_rx_diag_stats rx_diag;
 } virtio_net_profile_snapshot;
 
-typedef struct {
+typedef struct virtio_net_device {
     virtio_regs *regs;
     uintptr_t base;
     uint32_t version;

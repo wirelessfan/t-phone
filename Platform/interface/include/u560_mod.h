@@ -11,36 +11,13 @@ extern "C" {
 int u560_uart_read(void *data, size_t capacity);
 int u560_uart_write(const void *data, size_t size);
 int u560_uart_on_rx(void (*notify_from_isr)(void *), void *arg);
+/* Returns 0 in normal mode, the positive factory flag, or -1 if unavailable. */
+int u560_get_factory_mode( void );
 int u560_usb_session(uint32_t *session);
 int u560_usb_read(uint32_t session, void *data, size_t capacity);
 int u560_usb_write(uint32_t session, const void *data, size_t size);
-int u560_net_session_ready(const char *apn, const char *ip_type, int cid,
-                           const char *ipv4, const char *ipv6);
-/* Snapshot of the active PDP. An empty address means that family is unavailable. */
-typedef struct
-{
-    int cid;
-    uint32_t generation;
-    char ipv4[16];
-    char ipv6[46];
-} u560_net_session_t;
-int u560_net_get_session( u560_net_session_t * session );
 /* Call once from the product entry to enable the ifconfig and ping commands. */
 void u560_netmgr_register_cli( void );
-
-/* Service task entry must loop or call u560_task_exit(). Stack size is in bytes. */
-int u560_task_start( const char * name, void (*entry)(void *), void * arg,
-                     uint32_t stack_bytes, unsigned int priority );
-void u560_task_sleep( uint32_t milliseconds );
-void u560_task_exit( void );
-
-/* Connected client sockets. Zero I/O timeout means wait indefinitely. */
-typedef enum { U560_SOCKET_TCP, U560_SOCKET_UDP } u560_socket_type_t;
-int u560_socket_open( u560_socket_type_t type, const char * host, uint16_t port,
-                      uint32_t io_timeout_ms );
-int u560_socket_send( int fd, const void * data, size_t size );
-int u560_socket_receive( int fd, void * data, size_t size );
-int u560_socket_close( int fd );
 
 int u560_at_command(const char *command, uint32_t timeout_ms, char *reply, size_t capacity);
 void u560_at_on_urc(void (*handler)(int, const char *, void *), void *arg);

@@ -3,23 +3,11 @@
 
 #include <stdint.h>
 
-#include "virtio_net.h"
-
-#include "lwip/ip_addr.h"
-#include "lwip/netif.h"
-
-typedef struct
-{
-    int cid;
-    uint32_t generation;
-    uint8_t ipv4_ready;
-    uint8_t ipv6_ready;
-    char ifname[NETIF_NAMESIZE];
-    ip_addr_t ipv4;
-    ip_addr_t ipv6;
-} u560_5gnet_pdp_t;
+#define U560_5GNET_IPV4 1U
+#define U560_5GNET_IPV6 2U
 
 struct netif;
+struct virtio_net_device;
 
 typedef struct
 {
@@ -44,11 +32,10 @@ extern "C" {
 
 int u560_5gnet_start(void);
 int u560_5gnet_is_ready(void);
-/* Copies only an activated PDP; generation changes on every IP config apply,
- * including repeated configurations. Static boot addresses are not a PDP. */
-int u560_5gnet_get_pdp(u560_5gnet_pdp_t *pdp);
 struct netif *u560_5gnet_get_netif(void);
-virtio_net_device *u560_5gnet_get_device(void);
+struct virtio_net_device *u560_5gnet_get_device(void);
+/* Apply negotiated WAN addresses and return the installed address families. */
+unsigned int u560_5gnet_apply_addresses(const char *ipv4, const char *ipv6);
 void u560_5gnet_get_diag(u560_5gnet_diag_t *diag);
 /* Switch the WAN interface from SLAAC (default) to stateful DHCPv6 (IA_NA).
  * Must be called after the netif is up and an IPv6 address has been applied. */

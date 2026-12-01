@@ -1,6 +1,9 @@
 #include "user_entry.h"
 #include "board_config.h"
 #include "u560_mod.h"
+#include "FreeRTOS.h"
+#include "task.h"
+#include "u560_5gnet.h"
 
 #include <stdio.h>
 #include <string.h>
@@ -84,7 +87,7 @@ static const char * prvWaitForSim( char * reply )
     {
         if( attempt != 0U )
         {
-            u560_task_sleep( 1000U );
+            vTaskDelay( pdMS_TO_TICKS( 1000U ) );
         }
         int ok = prvCommand( "AT+CPIN?", AT_TIMEOUT_MS, reply );
         const char * value = prvSimValue( reply );
@@ -164,15 +167,14 @@ static int prvApplyAddresses( char * reply, int allow_single )
         return 0;
     }
 
-    u560_net_session_t session;
-    if( u560_net_session_ready( U560_BOARD_PDP_APN, "IPV4V6", cid, ipv4, ipv6 ) != 0 ||
-        u560_net_get_session( &session ) != 0 || session.cid != cid ||
-        ( !allow_single && ( session.ipv4[0] == '\0' || session.ipv6[0] == '\0' ) ) )
+    unsigned int applied = u560_5gnet_apply_addresses( ipv4, ipv6 );
+    if( applied == 0U || ( !allow_single && applied != ( U560_5GNET_IPV4 | U560_5GNET_IPV6 ) ) )
     {
         return 0;
     }
     u560_log_printf( U560_LOG_MODEM, U560_LOG_INFO, "PDP %d ready: IPv4=%s IPv6=%s",
-                     cid, session.ipv4, session.ipv6 );
+                     cid, ( applied & U560_5GNET_IPV4 ) ? ipv4 : "",
+                     ( applied & U560_5GNET_IPV6 ) ? ipv6 : "" );
     return 1;
 }
 
@@ -192,7 +194,7 @@ static const char * prvConnect( void )
         {
             return reason;
         }
-        u560_task_sleep( 1000U );
+        vTaskDelay( pdMS_TO_TICKS( 1000U ) );
     }
     if( attempt == 10U )
     {
@@ -212,7 +214,7 @@ static const char * prvConnect( void )
         {
             break;
         }
-        u560_task_sleep( 2000U );
+        vTaskDelay( pdMS_TO_TICKS( 2000U ) );
     }
     if( attempt == 60U )
     {
@@ -240,7 +242,7 @@ static const char * prvConnect( void )
         {
             return NULL;
         }
-        u560_task_sleep( 1000U );
+        vTaskDelay( pdMS_TO_TICKS( 1000U ) );
     }
     return "PDP addresses";
 }
@@ -253,7 +255,7 @@ static void prvDialTask( void * arg )
     {
         u560_log_printf( U560_LOG_MODEM, U560_LOG_ERROR, "PDP setup stopped: %s", failed );
     }
-    u560_task_exit();
+    vTaskDelete( NULL );
 }
 
 #endif
@@ -261,7 +263,13 @@ static void prvDialTask( void * arg )
 void t4mod_product_user_entry(void)
 {
 #if ENABLE_U560_CONTROL_PLANE && ENABLE_U560_NETWORK_5GNET
-    if( u560_task_start( "pdp", prvDialTask, NULL, 4096U, 3U ) != 0 )
+    /* Sample code: start automatic PDP dialing only in normal mode. */
+    if( u560_get_factory_mode() != 0 )
+    {
+        return;
+    }
+
+    if( xTaskCreate( prvDialTask, "pdp", 4096U / sizeof( StackType_t ), NULL, 3U, NULL ) != pdPASS )
     {
         u560_log_printf( U560_LOG_MODEM, U560_LOG_ERROR, "Cannot start PDP setup task" );
     }

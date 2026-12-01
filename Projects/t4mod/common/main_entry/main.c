@@ -169,19 +169,10 @@ int prvIsFactoryMode(void)
 {
 #if defined(U560_USB_FORCE_INIT_IGNORE_AP_USEUSB) && (U560_USB_FORCE_INIT_IGNORE_AP_USEUSB == 1)
     return 0;
+#else
+    int mode = u560_get_factory_mode();
+    return mode < 0 ? 0 : mode;
 #endif
-
-    volatile chip_common_mem_share_ctl_t *chipMemShrCtrPtr = getChipCommonMemShrCtrl();
-
-    if ((chipMemShrCtrPtr != NULL) &&
-        ((chipMemShrCtrPtr->magic_version & 0xFFFFFF00u) == 0x5A5B5C00u))
-    {
-        //io_printf("u560 boot: ftmode=%d\r\n", chipMemShrCtrPtr->ucFtmode);
-        return chipMemShrCtrPtr->ucFtmode;
-        
-    }
-
-    return 0;
 }
 
 int prvSetFactoryMode(int mode)
