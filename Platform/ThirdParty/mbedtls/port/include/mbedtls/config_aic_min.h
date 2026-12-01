@@ -11,7 +11,6 @@
  * Current TLS scope:
  * - TLS 1.2 client only
  * - SNI enabled
- * - VERIFY_NONE call path supported by ssl_cli
  * - ECDHE-RSA/ECDHE-ECDSA with AES-GCM/SHA-256 or SHA-384
  */
 
@@ -94,7 +93,7 @@ void mbedtls_platform_free(void *ptr);
     MBEDTLS_TLS_ECDHE_ECDSA_WITH_AES_256_GCM_SHA384,                  \
     MBEDTLS_TLS_ECDHE_RSA_WITH_AES_256_GCM_SHA384
 
-/* Preserve readable ssl_cli error output without pulling debug tracing in. */
+/* Provide readable TLS errors. */
 #define MBEDTLS_ERROR_C
 
 /*

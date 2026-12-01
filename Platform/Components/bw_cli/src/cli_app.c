@@ -44,9 +44,7 @@
 #endif
 #endif
 
-/* SD commands nest CLI/path buffers, FatFs LFN workspace and the SD driver.
- * Stack depths are in StackType_t units (4 bytes on U560).
- */
+/* Stack depth is in StackType_t units. */
 #define CLI_TASK_STACK_DEPTH      (configMINIMAL_STACK_SIZE * 4u)
 #define CLI_TASK_PRIORITY         3u
 #define CLI_UART_TX_BURST_SIZE    64u
@@ -379,6 +377,15 @@ void cli_app_emit_prompt(cli_app_write_fn_t write_fn, void *ctx)
     }
 
     write_fn(ctx, s_prompt, (unsigned long)(sizeof(s_prompt) - 1u));
+}
+
+void cli_app_write(const char *data, unsigned long len)
+{
+    if ((s_cli_command_output != NULL) &&
+        (xTaskGetCurrentTaskHandle() == s_cli_command_task))
+    {
+        s_cli_command_write(s_cli_command_ctx, data, len);
+    }
 }
 
 void cli_app_printf(const char *format, ...)
@@ -1955,6 +1962,7 @@ void cli_app_start(void)
 #endif
 #endif
     (void)FreeRTOS_CLIRegisterCommand(&xPanicTestCommand);
+    cli_fs_register();
     u560_netmgr_register_cli();
 #if defined(ENABLE_U560_CONTROL_PLANE) && (ENABLE_U560_CONTROL_PLANE == 1) && defined(ENABLE_U560_SLEEP) && (ENABLE_U560_SLEEP == 1)
     ap_sleep_cli_register();

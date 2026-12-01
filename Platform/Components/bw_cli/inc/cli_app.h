@@ -12,11 +12,13 @@ typedef void (*cli_app_write_fn_t)(void *ctx, const char *data, unsigned long le
 #define CLI_INPUT_MAX_LEN         96u
 
 void cli_app_start(void);
+void cli_fs_register(void);
 void u560_netmgr_register_cli(void);
 void cli_app_emit_banner(cli_app_write_fn_t write_fn, void *ctx);
 void cli_app_emit_prompt(cli_app_write_fn_t write_fn, void *ctx);
 void cli_app_process_line(cli_app_write_fn_t write_fn, void *ctx, const char *line);
 /* Synchronous output from the active command handler only. */
+void cli_app_write(const char *data, unsigned long len);
 void cli_app_printf(const char *format, ...);
 
 #ifdef __cplusplus

@@ -2,7 +2,7 @@
 set(BW_CLI_SOURCES
     ${CMAKE_CURRENT_LIST_DIR}/src/cli_app.c
     ${CMAKE_CURRENT_LIST_DIR}/src/netmgr_cli.c
-    ${CMAKE_CURRENT_LIST_DIR}/src/ssl_cli.c
+    ${CMAKE_CURRENT_LIST_DIR}/src/cli_fs.c
 )
 
 set(BW_CLI_INCLUDE_DIRS
