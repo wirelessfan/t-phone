@@ -17,8 +17,13 @@ include(${REPO_ROOT}/Platform/Components/bw_at_broker/component.cmake)
 include(${REPO_ROOT}/Platform/Components/bw_usb/component.cmake)
 include(${REPO_ROOT}/Platform/ThirdParty/mbedtls/component.cmake)
 include(${REPO_ROOT}/Platform/Components/bw_memory/component.cmake)
-include(${REPO_ROOT}/Platform/Components/bw_ota/component.cmake)
-include(${REPO_ROOT}/Platform/Components/bw_http/component.cmake)
+if(U560_ENABLE_OTA)
+    include(${REPO_ROOT}/Platform/Components/bw_ota/component.cmake)
+endif()
+if(U560_ENABLE_HTTP)
+    include(${REPO_ROOT}/Platform/Components/bw_http/component.cmake)
+    add_dependencies(${PROJECT_NAME}.elf bw_http_generate_ca)
+endif()
 include(${REPO_ROOT}/Platform/Components/bw_network_services/component.cmake)
 include(${REPO_ROOT}/Platform/Components/bw_runtime/component.cmake)
 include(${REPO_ROOT}/Platform/Components/bw_sys_monitor/component.cmake)
@@ -95,10 +100,13 @@ target_sources(${PROJECT_NAME}.elf PRIVATE
     ${REPO_ROOT}/Platform/Network/lwip/port/virtio_netif.c
     ${U560_USB_SOURCES}
     ${U560_USB_DRIVER_SOURCES}
-    ${BW_OTA_HTTP_SOURCES}
     ${BW_HTTP_SOURCES}
     ${T4MOD_PRODUCT_SOURCES}
 )
+
+if(U560_ENABLE_OTA_HTTP)
+    target_sources(${PROJECT_NAME}.elf PRIVATE ${BW_OTA_HTTP_SOURCES})
+endif()
 
 if(U560_ENABLE_ETHERNET)
     target_sources(${PROJECT_NAME}.elf PRIVATE

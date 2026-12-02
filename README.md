@@ -91,7 +91,7 @@ AP 和 Recovery 使用原生 FreeRTOS，Cortex-A7 内核、GIC 和缓存访问�
 
 ## AP 工程功能开关
 
-在构建命令中添加 `-D选项=ON` 或 `-D选项=OFF` 可覆盖 `Projects/t4mod/CMakeLists.txt` 中的默认值。每组参数都会生成独立的构建目录，实际配置记录在该目录的 `application/CMakeCache.txt` 中。
+在构建命令中添加 `-D选项=ON` 或 `-D选项=OFF` 可覆盖 `Projects/t4mod/CMakeLists.txt` 中的默认值。每组参数都会生成独立的构建目录，可在该目录的 `application/CMakeCache.txt` 中查看选项设置。
 
 | 功能 | CMake 选项 | 默认值与作用 |
 | --- | --- | --- |
@@ -100,7 +100,9 @@ AP 和 Recovery 使用原生 FreeRTOS，Cortex-A7 内核、GIC 和缓存访问�
 | 蜂窝数据面 | `U560_NETWORK_5GNET` | ON。控制蜂窝 virtio-net 接口。参考拨号任务同时需要控制面和蜂窝数据面。 |
 | AMP 控制通道 | `U560_ENABLE_AMP` | ON。控制 AMP 消息服务、CP MAIN 扩展内存授权和 AP Diag 到 CP 的诊断转发。蜂窝 virtio-net 使用独立的数据通道。 |
 | AP 休眠 | `U560_ENABLE_SLEEP` | ON。控制低功耗初始化和 FreeRTOS tickless idle。关闭后使用周期 tick，控制面仍可使用 SYS 通信。 |
-| HTTP OTA | `U560_ENABLE_OTA_HTTP` | ON。关闭后在线检查和下载接口返回失败，厂商仍可通过分块接口写入、验签和安装升级包。 |
+| AP OTA | `U560_ENABLE_OTA` | OFF。开启后提供 AP 侧升级包写入、验签和安装接口，可配合自有下载器使用。 |
+| HTTP 客户端 | `U560_ENABLE_HTTP` | OFF。开启后编译 `bw_http` 客户端并生成 HTTP CA 证书。 |
+| 在线 OTA | `U560_ENABLE_OTA_HTTP` | OFF。同时开启 AP OTA、HTTP 客户端和此项后，可调用 `u560_ota_check` 和 `u560_ota_download`。若只开启前两项，这两个接口返回 `-1`。 |
 | AP 崩溃存储 | `U560_ENABLE_AP_CRASH_STORE` | ON。控制 AP 异常报告在 data 分区的持久化。启用控制面时，CP 异常日志仍可独立保存。 |
 | CLI | `U560_ENABLE_CLI` | ON。映射到 C 宏 `ENABLE_U560_CLI`。OFF 时跳过 `cli_app_start()`，UART3 不启动命令接收任务，AP Diag 对 CLI 请求返回关闭提示。UART3 日志和 AP Diag 日志仍按各自配置输出。 |
 | 外设 | `U560_ENABLE_SDIO`、`U560_ENABLE_ETHERNET`、`U560_ENABLE_LCD` | 均为 OFF，分别选择 SDIO、以太网和 SPI LCD 驱动。 |
@@ -131,6 +133,14 @@ data 分区起始地址为 `0x00F80000`，容量为 512 KiB。首次挂载时，
 崩溃记录保存在 data 卷内。AP 在异常后的下一次启动时写入 `/ap_crash/ap_crash.txt` 和 `/ap_crash/logInfo.txt`。CP 的 PS、PHY 日志及断言原因保存在 `/cp_assert/0` 至 `/cp_assert/3` 四个轮转目录中。
 
 ### OTA 升级
+
+默认构建关闭 AP OTA、HTTP 客户端和在线 OTA。使用 SDK 的本地升级接口时，只需开启 `U560_ENABLE_OTA`。要在 t4modv4 上使用 SDK 的在线升级流程，请同时开启三项。
+
+```bat
+build.bat -p evbv1p3_mod -m t4modv4 -DU560_ENABLE_OTA=ON -DU560_ENABLE_HTTP=ON -DU560_ENABLE_OTA_HTTP=ON
+```
+
+产品应用可使用编译宏 `ENABLE_U560_OTA` 和 `ENABLE_U560_HTTP`（取值为 0 或 1）按配置调用接口。启用 HTTP 后，可包含 `bw_http_client.h` 使用 SDK 客户端。三个开关仅作用于 AP。默认构建仍会生成 Recovery，并在镜像目录提供 `updater.bin` 和 `ota_public.pem`，供主机脚本制作和校验差分包。
 
 本地升级由同一任务依次调用 `u560_ota_begin`、`u560_ota_write`、`u560_ota_verify` 和 `u560_ota_install`。按偏移连续写入完整包。可预先通过 `u560_ota_before_reboot` 注册重启前的业务收尾回调。设备重启后，通过 `u560_ota_result` 读取状态和失败原因。状态值 0 表示未知，1 表示成功待确认，2 表示已确认成功，3 表示失败。
 

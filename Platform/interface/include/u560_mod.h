@@ -23,14 +23,18 @@ int u560_at_command(const char *command, uint32_t timeout_ms, char *reply, size_
 void u560_at_on_urc(void (*handler)(int, const char *, void *), void *arg);
 int u560_data_read(const char *path, void *data, size_t capacity);
 int u560_data_write(const char *path, const void *data, size_t size);
+#if ( ENABLE_U560_OTA == 1 )
 int u560_ota_begin(uint32_t size);
 int u560_ota_write(uint32_t offset, const void *data, uint32_t size);
 int u560_ota_verify(uint32_t size);
 int u560_ota_install(void);
+#if ( ENABLE_U560_HTTP == 1 )
 int u560_ota_check(void);
 int u560_ota_download(void);
+#endif
 int u560_ota_result(uint32_t *state, uint32_t *cause);
 void u560_ota_before_reboot(void (*hook)(void));
+#endif
 
 typedef enum {
     U560_LOG_OFF, U560_LOG_ERROR, U560_LOG_WARN, U560_LOG_INFO,

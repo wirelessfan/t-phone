@@ -1,6 +1,8 @@
 #include "u560_mod.h"
 #include "bsp_uart.h"
-#include "bw_ota.h"
+#if ( ENABLE_U560_OTA == 1 )
+    #include "bw_ota.h"
+#endif
 #include "nand_lfs_port.h"
 #include "u560_at_broker.h"
 #include "u560_vserial.h"
@@ -85,6 +87,7 @@ int u560_data_write(const char *path, const void *data, size_t size)
     return prvClose(&file, lfs_file_write(&g_lfs_data, &file, data, size));
 }
 
+#if ( ENABLE_U560_OTA == 1 )
 int u560_ota_begin(uint32_t size)
 {
     char error[64];
@@ -111,14 +114,25 @@ int u560_ota_install(void)
     return mifi_ota_start_from_staged_package(&header, error, sizeof(error));
 }
 
+#if ( ENABLE_U560_HTTP == 1 )
 int u560_ota_check(void)
 {
+#if ( ENABLE_U560_OTA_HTTP == 1 )
     char error[64];
     return mifi_ota_http_check_start(error, sizeof(error));
+#else
+    return -1;
+#endif
 }
 
 int u560_ota_download(void)
 {
+#if ( ENABLE_U560_OTA_HTTP == 1 )
     char error[64];
     return mifi_ota_http_start_cached(error, sizeof(error));
+#else
+    return -1;
+#endif
 }
+#endif
+#endif

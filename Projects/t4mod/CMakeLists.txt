@@ -20,7 +20,9 @@ option(U560_ENABLE_CONTROL_PLANE "Enable modem AT and CP monitoring" ON)
 option(U560_NETWORK_5GNET "Start the cellular virtio-net interface" ON)
 option(U560_ENABLE_AMP "Enable the AMP control channel" ON)
 option(U560_ENABLE_SLEEP "Enable AP low-power idle" ON)
-option(U560_ENABLE_OTA_HTTP "Enable the HTTP OTA client" ON)
+option(U560_ENABLE_OTA "Build the AP OTA component" OFF)
+option(U560_ENABLE_HTTP "Build the AP HTTP client" OFF)
+option(U560_ENABLE_OTA_HTTP "Enable the HTTP OTA client" OFF)
 option(U560_ENABLE_AP_CRASH_STORE "Persist AP crash reports to LittleFS" ON)
 option(CONFIG_ETH_POLLING_EN "Poll the optional Ethernet PHY for link changes" ON)
 option(U560_VIRTIO_INIT_LOG "Log virtio initialization" OFF)
@@ -38,6 +40,9 @@ option(U560_ARCH_COUNTER_CONTINUOUS_IN_LIGHT_SLEEP "Use a board-validated contin
 
 get_filename_component(REPO_ROOT "${CMAKE_CURRENT_SOURCE_DIR}/../.." ABSOLUTE)
 include("${CMAKE_CURRENT_SOURCE_DIR}/${PRODUCT}/product.cmake")
+if(NOT U560_ENABLE_OTA OR NOT U560_ENABLE_HTTP)
+    set(U560_ENABLE_OTA_HTTP OFF)
+endif()
 list(REMOVE_ITEM T4MOD_PRODUCT_SOURCES ${T4MOD_PRODUCT_USER_ENTRY} ${T4MOD_PRODUCT_APP_SOURCES})
 message(STATUS "Building module: ${PRODUCT} / ${T4MOD_MODEL}")
 
@@ -117,7 +122,6 @@ include(cmake/platform.cmake)
 include(cmake/image.cmake)
 include(cmake/components.cmake)
 
-add_dependencies(${PROJECT_NAME}.elf bw_http_generate_ca)
 rtos_add_common_lib(${PROJECT_NAME}.elf)
 target_link_libraries(${PROJECT_NAME}.elf PRIVATE
     ${LWIP_LIBRARY} ${U560_MBEDTLS_TARGET} ${T4MOD_PRODUCT_LINK_LIBRARIES} m
@@ -134,7 +138,10 @@ foreach(prop INCLUDE_DIRECTORIES COMPILE_OPTIONS COMPILE_DEFINITIONS)
         set_property(TARGET u560_interface PROPERTY ${prop} "${value}")
     endif()
 endforeach()
-target_include_directories(u560_interface PUBLIC ${mod_interface}/include)
+target_include_directories(u560_interface PUBLIC ${mod_interface}/include ${BW_HTTP_INCLUDE_DIRS})
+target_compile_definitions(u560_interface PUBLIC
+    ENABLE_U560_OTA=$<BOOL:${U560_ENABLE_OTA}>
+    ENABLE_U560_HTTP=$<BOOL:${U560_ENABLE_HTTP}>)
 target_compile_definitions(u560_interface PRIVATE
     U560_MOD_SDIO=$<BOOL:${U560_ENABLE_SDIO}>
     U560_MOD_LCD=$<BOOL:${U560_ENABLE_LCD}>)

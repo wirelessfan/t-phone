@@ -4,8 +4,10 @@
 #include <stddef.h>
 #include <stdint.h>
 
-#include "ota_http_client.h"
 #include "recovery_ota.h"
+#if ( ENABLE_U560_OTA_HTTP == 1 )
+    #include "ota_http_client.h"
+#endif
 
 int mifi_ota_package_begin(uint32_t package_size, char *err, size_t err_sz);
 int mifi_ota_package_write(uint32_t offset, const void *data, uint32_t len,
@@ -15,6 +17,7 @@ int mifi_ota_package_finish(uint32_t package_size, ota_header_t *out_header,
 int mifi_ota_start_from_staged_package(ota_header_t *out_header,
                                        char *err, size_t err_sz);
 
+#if ( ENABLE_U560_OTA_HTTP == 1 )
 typedef enum {
     MIFI_OTA_HTTP_IDLE = 0,
     MIFI_OTA_HTTP_CHECKING,
@@ -47,6 +50,7 @@ const char *mifi_ota_http_stage_name(mifi_ota_http_stage_t stage);
 /* Keep the Web upload connection private while sharing its busy state. */
 int mifi_ota_http_is_busy(void);
 void mifi_ota_local_upload_set_active(uint8_t active);
+#endif
 
 int mifi_cgi_schedule_reboot(void);
 int mifi_ota_schedule_factory_reset(void);

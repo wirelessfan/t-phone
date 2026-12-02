@@ -29,15 +29,18 @@
 #define MIFI_OTA_ONLINE_TASK_STACK (configMINIMAL_STACK_SIZE * 16U)
 #define ROUTER_REBOOT_TASK_STACK   (configMINIMAL_STACK_SIZE*4U)
 
+#if (U560_AP_MEMORY_LAYOUT_HYPERRAM == 1)
+extern W25QXX_DEF_PTR norflash_default;
+
+static uint8_t s_ota_sector_buf[FLASH_SECTOR_SIZE] __attribute__((aligned(64)));
+#endif
+
+#if ( ENABLE_U560_OTA_HTTP == 1 )
 static mifi_ota_http_state_t s_ota_http_state;
 static volatile uint8_t s_ota_http_check_task_running;
 static volatile uint8_t s_ota_local_upload_active;
 
 #if (U560_AP_MEMORY_LAYOUT_HYPERRAM == 1)
-extern W25QXX_DEF_PTR norflash_default;
-
-static uint8_t s_ota_sector_buf[FLASH_SECTOR_SIZE] __attribute__((aligned(64)));
-
 typedef struct {
     ota_header_t header;
     uint32_t header_bytes;
@@ -64,6 +67,7 @@ void mifi_ota_local_upload_set_active(uint8_t active)
 {
     s_ota_local_upload_active = active;
 }
+#endif
 
 static void (*pxBeforeReboot)(void);
 
@@ -104,7 +108,7 @@ static void mifi_ota_set_err(char *err, size_t err_sz, const char *msg)
     snprintf(err, err_sz, "%s", (msg != NULL) ? msg : "unknown");
 }
 
-#if (U560_AP_MEMORY_LAYOUT_HYPERRAM == 1)
+#if ( ENABLE_U560_OTA_HTTP == 1 ) && ( U560_AP_MEMORY_LAYOUT_HYPERRAM == 1 )
 static int mifi_ota_firmware_type_is_diff(const char *firmware_type)
 {
     return (firmware_type != NULL) &&
@@ -547,6 +551,7 @@ int mifi_ota_start_from_staged_package(ota_header_t *out_header,
 #endif
 }
 
+#if ( ENABLE_U560_OTA_HTTP == 1 )
 const char *mifi_ota_http_stage_name(mifi_ota_http_stage_t stage)
 {
     switch (stage) {
@@ -699,7 +704,7 @@ int mifi_ota_http_download_to_flash(const ota_http_update_info_t *update_info,
                                     ota_header_t *out_header,
                                     char *err, size_t err_sz)
 {
-#if (ENABLE_U560_OTA_HTTP != 1) || (U560_AP_MEMORY_LAYOUT_HYPERRAM != 1)
+#if (U560_AP_MEMORY_LAYOUT_HYPERRAM != 1)
     (void)update_info;
     (void)out_header;
     mifi_ota_set_err(err, err_sz, "ota http flash unsupported");
@@ -799,11 +804,6 @@ int mifi_ota_http_download_to_flash(const ota_http_update_info_t *update_info,
 int mifi_ota_http_upgrade_default(ota_header_t *out_header,
                                   char *err, size_t err_sz)
 {
-#if (ENABLE_U560_OTA_HTTP != 1)
-    (void)out_header;
-    mifi_ota_set_err(err, err_sz, "ota http unsupported");
-    return -1;
-#else
     const ota_http_update_info_t *target_info;
     ota_header_t *header = out_header;
     char reason[64];
@@ -872,10 +872,9 @@ int mifi_ota_http_upgrade_default(ota_header_t *out_header,
     MIFI_OTA_LOG("http upgrade ok total=%lu",
                  (unsigned long)s_ota_http_state.bytes);
     return 0;
-#endif
 }
 
-#if (ENABLE_U560_OTA_HTTP == 1) && (U560_AP_MEMORY_LAYOUT_HYPERRAM == 1)
+#if (U560_AP_MEMORY_LAYOUT_HYPERRAM == 1)
 static void mifi_ota_http_check_task(void *arg)
 {
     const ota_http_update_info_t *info;
@@ -948,7 +947,7 @@ out:
 
 int mifi_ota_http_check_start(char *err, size_t err_sz)
 {
-#if (ENABLE_U560_OTA_HTTP != 1) || (U560_AP_MEMORY_LAYOUT_HYPERRAM != 1)
+#if (U560_AP_MEMORY_LAYOUT_HYPERRAM != 1)
     mifi_ota_set_err(err, err_sz, "ota http flash unsupported");
     return -1;
 #else
@@ -984,7 +983,7 @@ int mifi_ota_http_check_start(char *err, size_t err_sz)
 
 int mifi_ota_http_start_cached(char *err, size_t err_sz)
 {
-#if (ENABLE_U560_OTA_HTTP != 1) || (U560_AP_MEMORY_LAYOUT_HYPERRAM != 1)
+#if (U560_AP_MEMORY_LAYOUT_HYPERRAM != 1)
     mifi_ota_set_err(err, err_sz, "ota http flash unsupported");
     return -1;
 #else
@@ -1031,4 +1030,5 @@ int mifi_ota_http_start_cached(char *err, size_t err_sz)
     return 0;
 #endif
 }
+#endif /* ENABLE_U560_OTA_HTTP */
 
