@@ -959,10 +959,6 @@ BaseType_t runtime_power_start(void)
     (void)key_register_event_handler(KEY_ID_POWER, KEY_EVENT_SHORT,
                                      runtime_key_short_handler_action, (void *)0);
 
-    (void)key_register_event_handler(KEY_ID_FACTORY_RESET, KEY_EVENT_SHORT,        factory_key_short_handler,         (void *)0);
-    (void)key_register_event_handler(KEY_ID_FACTORY_RESET, KEY_EVENT_LONG,         factory_key_long_handler,          (void *)0);
-    (void)key_register_event_handler(KEY_ID_FACTORY_RESET, KEY_EVENT_LONG_RELEASE, factory_key_long_release_handler,  (void *)0);
-
     state->shared = getChipCommonMemShrCtrl();
     state->mode = PWR_COMMON_MODE_RUNTIME;
     pwr_common_reset_state(state);

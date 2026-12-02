@@ -289,7 +289,6 @@ static void prvBootContinueTask(void *pvParameters)
         u560_log_printf(U560_LOG_MODEM, U560_LOG_ERROR, "CP crash store init failed");
     }
 #endif
-#if ENABLE_U560_CONTROL_PLANE || ENABLE_U560_SLEEP
     if (u560_vserial_init_default() != 0)
     {
         io_printf("u560 boot: vserial init failed\r\n");
@@ -298,9 +297,16 @@ static void prvBootContinueTask(void *pvParameters)
     {
         io_printf("u560 boot: SYS comm init failed\r\n");
     }
-#if ENABLE_U560_CONTROL_PLANE
     else
     {
+        /* Factory reset needs the SYS channel even on boards without a battery. */
+        if ((key_register_event_handler(KEY_ID_FACTORY_RESET, KEY_EVENT_LONG_RELEASE, factory_key_long_release_handler, NULL) != 0) ||
+            (key_register_event_handler(KEY_ID_FACTORY_RESET, KEY_EVENT_LONG, factory_key_long_handler, NULL) != 0) ||
+            (key_register_event_handler(KEY_ID_FACTORY_RESET, KEY_EVENT_SHORT, factory_key_short_handler, NULL) != 0))
+        {
+            io_printf("u560 boot: factory key registration failed\r\n");
+        }
+#if ENABLE_U560_CONTROL_PLANE
 #if defined(ENABLE_U560_CP_STATE_MONITOR) && (ENABLE_U560_CP_STATE_MONITOR == 1)
         if (u560_cp_state_monitor_start() != 0)
         {
@@ -311,8 +317,10 @@ static void prvBootContinueTask(void *pvParameters)
         {
             io_printf("u560 boot: cp monitor start failed\r\n");
         }
+#endif
     }
 
+#if ENABLE_U560_CONTROL_PLANE
 #if (ENABLE_U560_BATTERY_POWER == 1)
     if (ap_sleep_is_ready() == 0)
     {
@@ -325,7 +333,6 @@ static void prvBootContinueTask(void *pvParameters)
 #endif
 
     u560_at_broker_init();
-#endif
 #endif
     u560_netif_init();
     u560_netif_start();
