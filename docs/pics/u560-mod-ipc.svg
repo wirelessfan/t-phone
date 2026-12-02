@@ -1,0 +1,39 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="942" height="371" viewBox="0 0 942 371" role="img" aria-labelledby="title desc" xml:lang="zh-CN">
+  <title id="title">跨核通信通道</title>
+  <desc id="desc">四条路径分别承载 CP AT 控制、蜂窝数据、AMP 消息，以及与 CM3 交换的系统电源和复位请求。</desc>
+  <rect width="942" height="371" fill="#f4f7f9"/>
+  <g font-family="Microsoft YaHei, Noto Sans CJK SC, sans-serif">
+  <text x="30" y="46" font-size="30" font-weight="700" fill="#142f44">跨核通信通道</text>
+  <text x="35" y="91" font-size="19" font-weight="700" fill="#255371">AP 使用方</text>
+  <text x="378" y="91" font-size="19" font-weight="700" fill="#096b65">双向通道</text>
+  <text x="740" y="91" font-size="19" font-weight="700" fill="#255371">对端</text>
+  <path d="M256 134 L700 134" stroke="#567485" stroke-width="2.5" fill="none"/>
+  <rect x="28" y="109" width="242" height="50" rx="10" fill="#e5f1f7" stroke="none"/>
+  <rect x="340" y="109" width="263" height="50" rx="10" fill="#e1f4ef" stroke="none"/>
+  <rect x="678" y="109" width="236" height="50" rx="10" fill="#e5f1f7" stroke="none"/>
+  <text x="43" y="141" font-size="19" font-weight="400" fill="#193449">拨号任务 / 主机 AT</text>
+  <text x="360" y="141" font-size="19" font-weight="600" fill="#155f5c">AT 虚拟串口</text>
+  <text x="699" y="141" font-size="19" font-weight="400" fill="#193449">CP 命令与 URC</text>
+  <path d="M256 198 L700 198" stroke="#567485" stroke-width="2.5" fill="none"/>
+  <rect x="28" y="173" width="242" height="50" rx="10" fill="#e5f1f7" stroke="none"/>
+  <rect x="340" y="173" width="263" height="50" rx="10" fill="#e1f4ef" stroke="none"/>
+  <rect x="678" y="173" width="236" height="50" rx="10" fill="#e5f1f7" stroke="none"/>
+  <text x="43" y="205" font-size="19" font-weight="400" fill="#193449">lwIP / 5gnet 网卡</text>
+  <text x="360" y="205" font-size="19" font-weight="600" fill="#155f5c">virtio-net / 共享队列</text>
+  <text x="699" y="205" font-size="19" font-weight="400" fill="#193449">CP 蜂窝数据</text>
+  <path d="M256 262 L700 262" stroke="#567485" stroke-width="2.5" fill="none"/>
+  <rect x="28" y="237" width="242" height="50" rx="10" fill="#e5f1f7" stroke="none"/>
+  <rect x="340" y="237" width="263" height="50" rx="10" fill="#e1f4ef" stroke="none"/>
+  <rect x="678" y="237" width="236" height="50" rx="10" fill="#e5f1f7" stroke="none"/>
+  <text x="43" y="269" font-size="19" font-weight="400" fill="#193449">AMP 服务 / 诊断桥</text>
+  <text x="360" y="269" font-size="19" font-weight="600" fill="#155f5c">AMP 控制消息</text>
+  <text x="699" y="269" font-size="19" font-weight="400" fill="#193449">CP 控制服务</text>
+  <path d="M256 326 L700 326" stroke="#567485" stroke-width="2.5" fill="none"/>
+  <rect x="28" y="301" width="242" height="50" rx="10" fill="#e5f1f7" stroke="none"/>
+  <rect x="340" y="301" width="263" height="50" rx="10" fill="#e1f4ef" stroke="none"/>
+  <rect x="678" y="301" width="236" height="50" rx="10" fill="#e5f1f7" stroke="none"/>
+  <text x="43" y="333" font-size="19" font-weight="400" fill="#193449">AP 电源 / 复位服务</text>
+  <text x="360" y="333" font-size="19" font-weight="600" fill="#155f5c">SYS 虚拟串口</text>
+  <text x="699" y="333" font-size="19" font-weight="400" fill="#193449">CM3 系统管理</text>
+  </g>
+</svg>

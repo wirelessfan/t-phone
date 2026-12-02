@@ -1,0 +1,32 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="942" height="498" viewBox="0 0 942 498" role="img" aria-labelledby="title desc" xml:lang="zh-CN">
+  <title id="title">AP 侧软件分层</title>
+  <desc id="desc">从上到下为应用、接口、中间件、平台与设备四层。接口层包含模组封装及中间件开放 API。</desc>
+  <rect width="942" height="498" fill="#f4f7f9"/>
+  <g font-family="Microsoft YaHei, Noto Sans CJK SC, sans-serif">
+  <text x="30" y="46" font-size="30" font-weight="700" fill="#142f44">AP 侧软件分层</text>
+  <rect x="28" y="72" width="886" height="90" rx="10" fill="#e5f1f7" stroke="none"/>
+  <rect x="28" y="72" width="267" height="90" rx="10" fill="#255371" stroke="none"/>
+  <text x="46" y="109" font-size="24" font-weight="700" fill="#fff">应用层</text>
+  <text x="46" y="137" font-size="17" font-weight="400" fill="#fff">Application Layer</text>
+  <text x="322" y="108" font-size="20" font-weight="600" fill="#1d3b50">产品拨号与厂商任务</text>
+  <text x="322" y="137" font-size="19" font-weight="400" fill="#193449">CLI、主机 AT、OTA 升级流程</text>
+  <rect x="28" y="176" width="886" height="90" rx="10" fill="#e1f4ef" stroke="none"/>
+  <rect x="28" y="176" width="267" height="90" rx="10" fill="#096b65" stroke="none"/>
+  <text x="46" y="213" font-size="24" font-weight="700" fill="#fff">接口层</text>
+  <text x="46" y="241" font-size="17" font-weight="400" fill="#fff">Interface Layer</text>
+  <text x="322" y="212" font-size="20" font-weight="600" fill="#1d3b50">模组封装  ·  u560_mod.h</text>
+  <text x="322" y="241" font-size="19" font-weight="400" fill="#193449">中间件开放 API  ·  网络、文件、HTTP、诊断</text>
+  <rect x="28" y="280" width="886" height="90" rx="10" fill="#eaf2f7" stroke="none"/>
+  <rect x="28" y="280" width="267" height="90" rx="10" fill="#325c78" stroke="none"/>
+  <text x="46" y="317" font-size="24" font-weight="700" fill="#fff">中间层</text>
+  <text x="46" y="345" font-size="17" font-weight="400" fill="#fff">Middle Layer</text>
+  <text x="322" y="316" font-size="20" font-weight="600" fill="#1d3b50">AT Broker、网络服务、USB 类服务、HTTP / TLS</text>
+  <text x="322" y="345" font-size="19" font-weight="400" fill="#193449">lwIP、NAT、netif、LittleFS、监控与诊断</text>
+  <rect x="28" y="384" width="886" height="90" rx="10" fill="#e8edf3" stroke="none"/>
+  <rect x="28" y="384" width="267" height="90" rx="10" fill="#3e536a" stroke="none"/>
+  <text x="46" y="421" font-size="24" font-weight="700" fill="#fff">平台与设备层</text>
+  <text x="46" y="449" font-size="17" font-weight="400" fill="#fff">Platform and Device Layer</text>
+  <text x="322" y="420" font-size="20" font-weight="600" fill="#1d3b50">FreeRTOS、BSP、内存与电源管理</text>
+  <text x="322" y="449" font-size="19" font-weight="400" fill="#193449">Driver  ·  IPC / VirtIO、USB、NOR、GPIO、可选外设</text>
+  </g>
+</svg>

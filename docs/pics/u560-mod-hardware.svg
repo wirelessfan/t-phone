@@ -1,0 +1,135 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="1600" height="980" viewBox="0 0 1600 980" role="img" aria-labelledby="title desc">
+  <title id="title">U560 MOD Hardware Architecture</title>
+  <desc id="desc">Dashed outlines and connections mark the optional Wi-Fi, Ethernet PHY and LCD peripherals.</desc>
+  <defs>
+    <style>
+      .title { font: 700 32px 'Segoe UI', Arial, sans-serif; fill: #0f172a; }
+      .groupTitle { font: 700 24px 'Segoe UI', Arial, sans-serif; fill: #0f172a; }
+      .boxTitle { font: 700 18px 'Segoe UI', Arial, sans-serif; fill: #111827; }
+      .body { font: 500 14px 'Segoe UI', Arial, sans-serif; fill: #334155; }
+      .chip { fill: #eff6ff; stroke: #2563eb; stroke-width: 3; rx: 22; }
+      .core { fill: #dbeafe; stroke: #3b82f6; stroke-width: 2; rx: 14; }
+      .interface { fill: #ecfeff; stroke: #0891b2; stroke-width: 2; rx: 12; }
+      .external { fill: #f8fafc; stroke: #64748b; stroke-width: 2; rx: 12; }
+      .power { fill: #fff7ed; stroke: #ea580c; stroke-width: 2; rx: 12; }
+      .radio { fill: #f5f3ff; stroke: #7c3aed; stroke-width: 2; rx: 12; }
+      .line { stroke: #475569; stroke-width: 2.5; fill: none; }
+      .bus { stroke: #2563eb; stroke-width: 3; fill: none; }
+    </style>
+  </defs>
+
+  <text x="800" y="52" text-anchor="middle" class="title">U560 MOD Hardware Architecture</text>
+
+  <rect x="310" y="100" width="980" height="730" class="chip"/>
+  <text x="800" y="138" text-anchor="middle" class="groupTitle">U560L</text>
+
+  <rect x="380" y="180" width="230" height="250" class="core"/>
+  <text x="495" y="220" text-anchor="middle" class="boxTitle">AP</text>
+  <text x="495" y="246" text-anchor="middle" class="body">Cortex-A7</text>
+  <text x="495" y="285" text-anchor="middle" class="body">FreeRTOS</text>
+  <text x="495" y="310" text-anchor="middle" class="body">Network and Applications</text>
+
+  <rect x="685" y="180" width="230" height="100" class="core"/>
+  <text x="800" y="222" text-anchor="middle" class="boxTitle">CM3</text>
+  <text x="800" y="248" text-anchor="middle" class="body">System Control</text>
+
+  <rect x="990" y="180" width="230" height="250" class="core"/>
+  <text x="1105" y="218" text-anchor="middle" class="boxTitle">CP</text>
+  <text x="1105" y="244" text-anchor="middle" class="body">Cortex-R8</text>
+  <rect x="1030" y="275" width="150" height="52" class="interface"/>
+  <text x="1105" y="307" text-anchor="middle" class="boxTitle">PsCore</text>
+  <rect x="1030" y="348" width="150" height="52" class="interface"/>
+  <text x="1105" y="380" text-anchor="middle" class="boxTitle">PhyCore</text>
+
+  <path d="M610 305 H990" class="bus"/>
+  <text x="800" y="330" text-anchor="middle" class="body">Shared Memory / VirtIO</text>
+
+  <rect x="380" y="490" width="180" height="80" class="interface"/>
+  <text x="470" y="525" text-anchor="middle" class="boxTitle">USB / OTG</text>
+  <text x="470" y="548" text-anchor="middle" class="body">USB 2.0</text>
+
+  <rect x="585" y="490" width="180" height="80" class="interface"/>
+  <text x="675" y="525" text-anchor="middle" class="boxTitle">UART</text>
+  <text x="675" y="548" text-anchor="middle" class="body">4 Channels</text>
+
+  <rect x="790" y="490" width="180" height="80" class="interface"/>
+  <text x="880" y="525" text-anchor="middle" class="boxTitle">SDIO</text>
+  <text x="880" y="548" text-anchor="middle" class="body">Wi-Fi / SD Card</text>
+
+  <rect x="995" y="490" width="180" height="80" class="interface"/>
+  <text x="1085" y="525" text-anchor="middle" class="boxTitle">SIM Controller</text>
+  <text x="1085" y="548" text-anchor="middle" class="body">Dual USIM</text>
+
+  <rect x="380" y="610" width="180" height="80" class="interface"/>
+  <text x="470" y="645" text-anchor="middle" class="boxTitle">Ethernet</text>
+  <text x="470" y="668" text-anchor="middle" class="body">RGMII</text>
+
+  <rect x="585" y="610" width="180" height="80" class="interface"/>
+  <text x="675" y="645" text-anchor="middle" class="boxTitle">I2C / GPIO</text>
+  <text x="675" y="668" text-anchor="middle" class="body">Control Interface</text>
+
+  <rect x="790" y="610" width="180" height="80" class="power"/>
+  <text x="880" y="645" text-anchor="middle" class="boxTitle">Power Interface</text>
+  <text x="880" y="668" text-anchor="middle" class="body">Power Management</text>
+
+  <rect x="995" y="610" width="180" height="80" class="radio"/>
+  <text x="1085" y="645" text-anchor="middle" class="boxTitle">RF Module</text>
+  <text x="1085" y="668" text-anchor="middle" class="body">5G RedCap / LTE CAT4</text>
+
+  <rect x="380" y="735" width="795" height="58" class="interface"/>
+  <text x="778" y="770" text-anchor="middle" class="boxTitle">QSPI / NOR Flash / HyperRAM / ADC / PCM / I2S / 1PPS</text>
+
+  <rect x="40" y="180" width="190" height="70" class="external"/>
+  <text x="135" y="222" text-anchor="middle" class="boxTitle">USB Device</text>
+  <path d="M230 215 H310" class="line"/>
+
+  <rect x="40" y="285" width="190" height="70" class="external"/>
+  <text x="135" y="327" text-anchor="middle" class="boxTitle">UART Device</text>
+  <path d="M230 320 H310" class="line"/>
+
+  <rect x="40" y="390" width="190" height="70" class="external" stroke-dasharray="8 6"/>
+  <text x="135" y="432" text-anchor="middle" class="boxTitle">Ethernet PHY</text>
+  <path d="M230 425 H310" class="line" stroke-dasharray="8 6"/>
+
+  <rect x="40" y="495" width="190" height="70" class="external" stroke-dasharray="8 6"/>
+  <text x="135" y="537" text-anchor="middle" class="boxTitle">Wi-Fi</text>
+  <path d="M230 530 H310" class="line" stroke-dasharray="8 6"/>
+
+  <rect x="40" y="600" width="190" height="70" class="external"/>
+  <text x="135" y="642" text-anchor="middle" class="boxTitle">LED / Button</text>
+  <path d="M230 635 H310" class="line"/>
+
+  <rect x="40" y="705" width="190" height="70" class="external" stroke-dasharray="8 6"/>
+  <text x="135" y="747" text-anchor="middle" class="boxTitle">LCD</text>
+  <path d="M230 740 H310" class="line" stroke-dasharray="8 6"/>
+
+  <rect x="1370" y="145" width="190" height="70" class="power"/>
+  <text x="1465" y="187" text-anchor="middle" class="boxTitle">PMIC</text>
+  <path d="M1290 180 H1370" class="line"/>
+
+  <rect x="1370" y="245" width="190" height="70" class="power"/>
+  <text x="1465" y="287" text-anchor="middle" class="boxTitle">Charger</text>
+  <path d="M1290 280 H1370" class="line"/>
+
+  <rect x="1370" y="345" width="190" height="70" class="power"/>
+  <text x="1465" y="387" text-anchor="middle" class="boxTitle">Battery</text>
+  <path d="M1290 380 H1370" class="line"/>
+
+  <rect x="1370" y="445" width="190" height="70" class="external"/>
+  <text x="1465" y="487" text-anchor="middle" class="boxTitle">SIM Card</text>
+  <path d="M1290 480 H1370" class="line"/>
+
+  <rect x="1370" y="545" width="190" height="70" class="external"/>
+  <text x="1465" y="587" text-anchor="middle" class="boxTitle">SD Card</text>
+  <path d="M1290 580 H1370" class="line"/>
+
+  <rect x="1370" y="645" width="190" height="70" class="radio"/>
+  <text x="1465" y="687" text-anchor="middle" class="boxTitle">RF Front End</text>
+  <path d="M1290 680 H1370" class="line"/>
+
+  <rect x="1370" y="745" width="190" height="70" class="radio"/>
+  <text x="1465" y="787" text-anchor="middle" class="boxTitle">RF Antenna</text>
+  <path d="M1290 780 H1370" class="line"/>
+
+  <text x="800" y="905" text-anchor="middle" class="body">Dashed outlines and links indicate optional peripherals.</text>
+</svg>

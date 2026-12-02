@@ -1,0 +1,40 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 920 520" width="920" height="520" role="img" aria-labelledby="title desc" xml:lang="zh-CN">
+  <title id="title">U560 MOD 正常启动流程</title>
+  <desc id="desc">从上到下依次为 BootROM 和 Boot 引导、CM3 装载镜像、AP 释放 PS 和 PHY、挂载 data 并检查 USB 归属、启动 FreeRTOS 服务并进入产品业务。</desc>
+  <style>
+    text { font-family: "Microsoft YaHei", "Noto Sans CJK SC", sans-serif; fill: #193449; }
+    .actor { font-size: 18px; font-weight: 600; }
+    .action { font-size: 20px; font-weight: 700; }
+    .detail { font-size: 17px; }
+  </style>
+  <rect width="920" height="520" fill="#f4f7f9"/>
+  <text x="28" y="47" font-size="29" font-weight="700">正常开机时的执行顺序</text>
+  <path d="M44 118 V458" stroke="#9cbbca" stroke-width="3" fill="none"/>
+  <g>
+    <circle cx="44" cy="118" r="8" fill="#255371"/>
+    <text class="actor" x="68" y="124">BootROM / Boot</text>
+    <rect x="237" y="87" width="655" height="68" rx="8" fill="#e5f1f7"/>
+    <text class="action" x="256" y="114">从 NOR 读取引导镜像</text>
+    <text class="detail" x="256" y="140">BootROM 执行 Boot，Boot 加载并启动 CM3。</text>
+    <circle cx="44" cy="203" r="8" fill="#255371"/>
+    <text class="actor" x="68" y="209">CM3</text>
+    <rect x="237" y="172" width="655" height="68" rx="8" fill="#e5f1f7"/>
+    <text class="action" x="256" y="199">装载 PS、PHY 和 AP 镜像</text>
+    <text class="detail" x="256" y="225">镜像就位后，将控制交给 Cortex-A7 启动入口。</text>
+    <circle cx="44" cy="288" r="8" fill="#255371"/>
+    <text class="actor" x="68" y="294">AP / PS / PHY</text>
+    <rect x="237" y="257" width="655" height="68" rx="8" fill="#e5f1f7"/>
+    <text class="action" x="256" y="284">初始化板级资源，释放两个 Cortex-R8 核</text>
+    <text class="detail" x="256" y="310">PS、PHY 开始运行；AP 按共享状态等待 PS 释放 Flash。</text>
+    <circle cx="44" cy="373" r="8" fill="#255371"/>
+    <text class="actor" x="68" y="379">AP</text>
+    <rect x="237" y="342" width="655" height="68" rx="8" fill="#e5f1f7"/>
+    <text class="action" x="256" y="369">挂载 data，检查 USB 所有权</text>
+    <text class="detail" x="256" y="395">使用 NOR 上的 LittleFS；确认 AP 持有 USB 后初始化复合设备。</text>
+    <circle cx="44" cy="458" r="8" fill="#096b65"/>
+    <text class="actor" x="68" y="464">AP / FreeRTOS</text>
+    <rect x="237" y="427" width="655" height="68" rx="8" fill="#e1f4ef"/>
+    <text class="action" x="256" y="454">启动调度器，进入产品业务</text>
+    <text class="detail" x="256" y="480">boot_cont 启动跨核通信和网络服务，随后调用产品入口。</text>
+  </g>
+</svg>
