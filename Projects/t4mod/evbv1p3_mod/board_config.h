@@ -12,6 +12,10 @@
 /* An empty APN requests the subscription default. */
 #define U560_BOARD_PDP_APN ""
 
+/* Active-high network indicators on EVB v1.3. */
+#define U560_BOARD_LED_RED_GPIO   11U
+#define U560_BOARD_LED_GREEN_GPIO  9U
+
 #define U560_BOARD_USB_VID 0x36F2U
 #define U560_BOARD_USB_PID 0xF561U
 #define U560_BOARD_USB_VENDOR "BlueWave INC"

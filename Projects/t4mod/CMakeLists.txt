@@ -19,6 +19,7 @@ option(U560_ENABLE_USB "Initialize the AP USB composite device" ON)
 option(U560_ENABLE_CONTROL_PLANE "Enable modem AT and CP monitoring" ON)
 option(U560_ENABLE_UART_AT "Handle USB AT and DIAG AT commands" ON)
 option(U560_NETWORK_5GNET "Start the cellular virtio-net interface" ON)
+option(U560_ENABLE_NETWORK_LED_SAMPLE "Show SIM, registration and TX/RX activity on the EVB LEDs" ON)
 option(U560_ENABLE_AMP "Enable the AMP control channel" ON)
 option(U560_ENABLE_SLEEP "Enable AP low-power idle" ON)
 option(U560_ENABLE_OTA "Build the AP OTA component" OFF)
@@ -58,6 +59,7 @@ add_compile_options("$<$<COMPILE_LANGUAGE:C>:-fmacro-prefix-map=${REPO_ROOT}/=>"
 add_executable(${PROJECT_NAME}.elf ${FREERTOS_KERNEL_SOURCES})
 # Shared USB buffer layout and trace settings also apply to dependent libraries.
 add_compile_definitions(
+    U560_ENABLE_NETWORK_LED_SAMPLE=$<BOOL:${U560_ENABLE_NETWORK_LED_SAMPLE}>
     ENABLE_U560_USB=$<BOOL:${U560_ENABLE_USB}>
     ENABLE_U560_CONTROL_PLANE=$<BOOL:${U560_ENABLE_CONTROL_PLANE}>
     ENABLE_U560_UART_AT=$<BOOL:${U560_ENABLE_UART_AT}>

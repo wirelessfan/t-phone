@@ -438,6 +438,9 @@ int main(void)
     if (pwr_common_shared_memory_valid(chipMemShrCtrPtr) &&
         (chipMemShrCtrPtr->poweron_type == PWR_CHARGER))
     {
+#if U560_ENABLE_NETWORK_LED_SAMPLE
+        t4mod_product_init_network_leds();
+#endif
         if ((key_status == 0) &&
             (key_register_event_handler(KEY_ID_POWER, KEY_EVENT_LONG, prvPowerKeyNormalBoot, NULL) == 0))
         {

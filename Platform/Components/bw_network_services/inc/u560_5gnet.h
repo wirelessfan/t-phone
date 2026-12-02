@@ -32,6 +32,8 @@ extern "C" {
 
 int u560_5gnet_start(void);
 int u560_5gnet_is_ready(void);
+/* Combined number of transmitted and received bytes. */
+uint64_t u560_5gnet_get_total_bytes( void );
 struct netif *u560_5gnet_get_netif(void);
 struct virtio_net_device *u560_5gnet_get_device(void);
 /* Apply negotiated WAN addresses and return the installed address families. */

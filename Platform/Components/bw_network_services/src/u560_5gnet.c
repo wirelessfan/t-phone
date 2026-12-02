@@ -543,6 +543,14 @@ int u560_5gnet_is_ready(void)
     return g_u560_5gnet_ready ? 1 : 0;
 }
 
+uint64_t u560_5gnet_get_total_bytes( void )
+{
+    uint64_t ullTxBytes, ullRxBytes;
+
+    ( void ) virtio_netif_get_total_traffic_bytes( &ullTxBytes, &ullRxBytes );
+    return ullTxBytes + ullRxBytes;
+}
+
 struct netif *u560_5gnet_get_netif(void)
 {
     if (g_u560_5gnet_ready == 0)

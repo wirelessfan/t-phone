@@ -1,20 +1,24 @@
 #include "user_entry.h"
+#include "t4mod_product.h"
 #include "board_config.h"
 #include "u560_mod.h"
 #include "FreeRTOS.h"
 #include "task.h"
+#include "timers.h"
 #include "u560_5gnet.h"
 
 #include <stdio.h>
 #include <string.h>
 #include <strings.h>
 
-#if ENABLE_U560_CONTROL_PLANE && ENABLE_U560_NETWORK_5GNET
+#if ENABLE_U560_CONTROL_PLANE
 #define PDP_CID         1
 #define AT_TIMEOUT_MS   3000U
 #define AT_REPLY_SIZE   512U
 #define SET_PDP         "AT+CGDCONT=1,\"IPV4V6\",\"" U560_BOARD_PDP_APN "\""
 #define ACTIVATE_PDP    "AT+CGDATA=\"PPP\",1"
+#define CP_STATUS_CHANGED  ( 1UL << 0 )
+#define CP_PDP_CHANGED     ( 1UL << 1 )
 
 static int prvCommand( const char * command, uint32_t timeout, char * reply )
 {
@@ -61,6 +65,123 @@ static const char * prvSimValue( char * reply )
     return value;
 }
 
+static int prvRegistered( const char * command, const char * prefix, char * reply )
+{
+    int status;
+    if( !prvCommand( command, AT_TIMEOUT_MS, reply ) )
+    {
+        return 0;
+    }
+    const char * line = strstr( reply, prefix );
+    return line != NULL && sscanf( line + strlen( prefix ), " %*d , %d", &status ) == 1 &&
+           ( status == 1 || status == 5 );
+}
+
+static int prvNetworkRegistered( char * reply )
+{
+    return prvRegistered( "AT+CEREG?", "+CEREG:", reply ) ||
+           prvRegistered( "AT+C5GREG?", "+C5GREG:", reply );
+}
+
+#if U560_ENABLE_NETWORK_LED_SAMPLE
+static volatile BaseType_t xNetworkRegistered;
+
+static void prvUpdateLeds( TimerHandle_t xTimer )
+{
+    static BaseType_t xGreenOn;
+    BaseType_t xRegistered = xNetworkRegistered;
+
+    ( void ) xTimer;
+#if ENABLE_U560_NETWORK_5GNET
+    static uint64_t ullPreviousTotal;
+    uint64_t ullTotal = u560_5gnet_get_total_bytes();
+
+    xGreenOn = xRegistered && ( ullTotal == ullPreviousTotal || !xGreenOn );
+    ullPreviousTotal = ullTotal;
+#else
+    xGreenOn = xRegistered;
+#endif
+    if( xRegistered )
+    {
+        ( void ) u560_gpio_write( U560_BOARD_LED_RED_GPIO, 0 );
+        ( void ) u560_gpio_write( U560_BOARD_LED_GREEN_GPIO, xGreenOn );
+    }
+    else
+    {
+        ( void ) u560_gpio_write( U560_BOARD_LED_GREEN_GPIO, 0 );
+        ( void ) u560_gpio_write( U560_BOARD_LED_RED_GPIO, 1 );
+    }
+}
+
+static void prvStartLeds( void )
+{
+    t4mod_product_init_network_leds();
+
+    TimerHandle_t xTimer = xTimerCreate( "net-led", pdMS_TO_TICKS( 200U ), pdTRUE, NULL, prvUpdateLeds );
+    if( xTimer == NULL || xTimerStart( xTimer, portMAX_DELAY ) != pdPASS )
+    {
+        u560_log_printf( U560_LOG_MODEM, U560_LOG_ERROR, "Cannot start network LED timer" );
+    }
+}
+#endif
+
+static void prvCpUrc( int iLine, const char * pcText, void * pvTask )
+{
+    uint32_t ulEvents = 0U;
+
+    ( void ) iLine;
+    /* A broker frame may contain multiple CR/LF-delimited indications. */
+    if( strstr( pcText, "+CPIN:" ) || strstr( pcText, "+CEREG:" ) || strstr( pcText, "+C5GREG:" ) )
+    {
+        ulEvents |= CP_STATUS_CHANGED;
+    }
+    if( strstr( pcText, "+CGEV:" ) )
+    {
+        ulEvents |= CP_PDP_CHANGED;
+    }
+    if( ulEvents != 0U )
+    {
+        ( void ) xTaskNotify( ( TaskHandle_t ) pvTask, ulEvents, eSetBits );
+    }
+}
+
+static void prvCpStatusTask( void * pvArg )
+{
+    char cReply[ AT_REPLY_SIZE ];
+    int iLastSim = -1, iLastRegistered = -1;
+    uint32_t ulEvents = 0U;
+
+    ( void ) pvArg;
+    u560_at_on_urc( prvCpUrc, xTaskGetCurrentTaskHandle() );
+    ( void ) prvCommand( "AT+CEREG=1", AT_TIMEOUT_MS, cReply );
+    ( void ) prvCommand( "AT+C5GREG=1", AT_TIMEOUT_MS, cReply );
+    ( void ) prvCommand( "AT+CGEREP=1,0", AT_TIMEOUT_MS, cReply );
+
+    for( ;; )
+    {
+        int iSimReady = prvCommand( "AT+CPIN?", AT_TIMEOUT_MS, cReply ) &&
+                        strcasecmp( prvSimValue( cReply ), "READY" ) == 0;
+        int iRegistered = iSimReady && prvNetworkRegistered( cReply );
+#if U560_ENABLE_NETWORK_LED_SAMPLE
+        xNetworkRegistered = iRegistered;
+#endif
+        if( iSimReady != iLastSim || iRegistered != iLastRegistered )
+        {
+            u560_log_printf( U560_LOG_MODEM, U560_LOG_INFO, "SIM ready=%d, network registered=%d",
+                             iSimReady, iRegistered );
+            iLastSim = iSimReady;
+            iLastRegistered = iRegistered;
+        }
+        if( ( ulEvents & CP_PDP_CHANGED ) && prvCommand( "AT+CGACT?", AT_TIMEOUT_MS, cReply ) )
+        {
+            u560_log_printf( U560_LOG_MODEM, U560_LOG_INFO, "PDP contexts: %s", cReply );
+        }
+        /* Also refresh if the CP omits an indication. */
+        ( void ) xTaskNotifyWait( 0U, UINT32_MAX, &ulEvents, pdMS_TO_TICKS( 30000U ) );
+    }
+}
+
+#if ENABLE_U560_NETWORK_5GNET
 static const char * prvSimBlocker( const char * value )
 {
     if( strcmp( value, "10" ) == 0 || strcasecmp( value, "SIM not inserted" ) == 0 ||
@@ -102,18 +223,6 @@ static const char * prvWaitForSim( char * reply )
         }
     }
     return "SIM readiness timeout";
-}
-
-static int prvRegistered( const char * command, const char * prefix, char * reply )
-{
-    int status;
-    if( !prvCommand( command, AT_TIMEOUT_MS, reply ) )
-    {
-        return 0;
-    }
-    const char * line = strstr( reply, prefix );
-    return line != NULL && sscanf( line + strlen( prefix ), " %*d , %d", &status ) == 1 &&
-           ( status == 1 || status == 5 );
 }
 
 static int prvApplyAddresses( char * reply, int allow_single )
@@ -209,8 +318,7 @@ static const char * prvConnect( void )
 
     for( attempt = 0; attempt < 60U; attempt++ )
     {
-        if( prvRegistered( "AT+CEREG?", "+CEREG:", reply ) ||
-            prvRegistered( "AT+C5GREG?", "+C5GREG:", reply ) )
+        if( prvNetworkRegistered( reply ) )
         {
             break;
         }
@@ -259,19 +367,28 @@ static void prvDialTask( void * arg )
 }
 
 #endif
+#endif
 
 void t4mod_product_user_entry(void)
 {
-#if ENABLE_U560_CONTROL_PLANE && ENABLE_U560_NETWORK_5GNET
-    /* Sample code: start automatic PDP dialing only in normal mode. */
+#if ENABLE_U560_CONTROL_PLANE
     if( u560_get_factory_mode() != 0 )
     {
         return;
     }
 
+#if U560_ENABLE_NETWORK_LED_SAMPLE
+    prvStartLeds();
+#endif
+    if( xTaskCreate( prvCpStatusTask, "cp-status", 4096U / sizeof( StackType_t ), NULL, 3U, NULL ) != pdPASS )
+    {
+        u560_log_printf( U560_LOG_MODEM, U560_LOG_ERROR, "Cannot start CP status task" );
+    }
+#if ENABLE_U560_NETWORK_5GNET
     if( xTaskCreate( prvDialTask, "pdp", 4096U / sizeof( StackType_t ), NULL, 3U, NULL ) != pdPASS )
     {
         u560_log_printf( U560_LOG_MODEM, U560_LOG_ERROR, "Cannot start PDP setup task" );
     }
+#endif
 #endif
 }
