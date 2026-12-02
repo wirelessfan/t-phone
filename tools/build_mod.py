@@ -3,7 +3,6 @@ import hashlib
 import argparse
 import os
 from pathlib import Path
-import json
 import re
 import shutil
 import struct
@@ -13,6 +12,8 @@ import xml.etree.ElementTree as ET
 from zipfile import ZipFile
 
 ROOT = Path(os.path.abspath(__file__)).parents[1]
+CP_FILES = ("download_apusb.xml", "agent.bin", "boot.bin", "cm3_code.bin",
+            "ps_image.bin", "phy_image.bin", "nv.nvb", "nv_ota.nvb", "ps_version.txt")
 
 
 def check_boot_image(readelf, elf, raw, image):
@@ -125,15 +126,9 @@ def main():
     if not str(ROOT).isascii() or " " in str(ROOT):
         sys.exit(build_through_junction())
     out = ROOT / "build" / variant
-    manifest = json.loads((project / args.product / "image.json").read_text())
-    # Existing single-model product manifests describe t4modv2.
-    models = manifest.get("models", {"t4modv2": manifest})
-    if args.model not in models:
-        parser.error(f"{args.product} has no CP bundle for {args.model}")
-    config = models[args.model]
-    base = ROOT / "cpbin" / config["cp_bundle"]
-    if hashlib.sha256(base.read_bytes()).hexdigest() != config["sha256"]:
-        raise ValueError("CP bundle hash does not match the product manifest")
+    base = ROOT / "cpbin" / f"u560v2_{args.model}_ap_image.zip"
+    if not base.is_file():
+        parser.error(f"missing CP bundle: {base}")
     gcc = ROOT / "tools/gnu_gcc/arm_gcc/mingw/bin"
     env = dict(os.environ, PATH=str(gcc) + os.pathsep + os.environ["PATH"])
     make = gcc / "mingw32-make.exe"
@@ -161,12 +156,11 @@ def main():
     image = out / "image"
     image.mkdir(exist_ok=True)
     generated_files = {"ap_kernel.bin": out / "application/ap_kernel.bin",
-                       "apversion.txt": out / "application/generated/apversion.txt",
                        "updater.bin": out / "recovery/updater_image.bin"}
     generated_files["ota_public.pem"] = project / args.product / "ota_public.pem"
-    files = {"module_target.txt": (args.product + "/" + config["layout"] + "\n").encode("ascii")}
+    files = {}
     with ZipFile(base) as archive:
-        for name in manifest["files"]:
+        for name in CP_FILES:
             candidates = [item for item in archive.namelist() if Path(item).name == name]
             if len(candidates) != 1 or Path(name).name != name:
                 raise ValueError(f"Invalid CP bundle entry: {name}")
@@ -181,18 +175,17 @@ def main():
             elif step.findtext("File") not in files:
                 raise ValueError(f"Missing download file: {step.findtext('File')}")
     files["download_apusb.xml"] = ET.tostring(xml, encoding="utf-8", xml_declaration=True)
-    marker = image / "SHA256SUMS"
-    extra = {p.name for p in image.iterdir()} - files.keys() - {marker.name}
+    files["apversion.txt"] = (app / "generated/apversion.txt").read_bytes()
+    extra = {p.name for p in image.iterdir()} - files.keys()
     if extra:
         raise RuntimeError(f"Unexpected files in image directory: {sorted(extra)}")
-    marker.unlink(missing_ok=True)
+    # Publish the version only after every payload is in place.
+    (image / "apversion.txt").unlink(missing_ok=True)
     for name, data in files.items():
         dest = image / name
         temp = out / (name + ".tmp")
         temp.write_bytes(data)
         temp.replace(dest)
-    marker.write_text("".join(f"{hashlib.sha256(files[name]).hexdigest()}  {name}\n"
-                              for name in sorted(files)), encoding="ascii")
     print(f"Module image: {image}")
 
 

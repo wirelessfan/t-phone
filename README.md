@@ -24,7 +24,7 @@ SDK 路径含有空格或非 ASCII 字符时，构建脚本会在临时目录创
 | t4modv2 | `build.bat -p evbv1p3_mod` | `build/evbv1p3_mod/image/` |
 | t4modv4 | `build.bat -p evbv1p3_mod -m t4modv4` | `build/evbv1p3_mod-t4modv4/image/` |
 
-构建脚本根据产品 `image.json` 中的 `models` 条目选择底包，校验其 SHA-256 后生成镜像。烧录时，在下载工具中选择目标型号镜像目录下的 `download_apusb.xml`。同一目录下的 `ap_kernel.bin` 为 AP 下载镜像，`updater.bin` 用于 OTA 升级，`SHA256SUMS` 可用于核对文件完整性。
+构建脚本按 `-m` 指定的型号直接读取 `cpbin/u560v2_<型号>_ap_image.zip`。烧录时，在下载工具中选择目标型号镜像目录下的 `download_apusb.xml`。同一目录中的 `ap_kernel.bin` 为 AP 下载镜像，`updater.bin` 为 OTA 升级程序。
 
 | 清理命令 | 作用范围 |
 | --- | --- |
@@ -35,7 +35,7 @@ SDK 路径含有空格或非 ASCII 字符时，构建脚本会在临时目录创
 
 | 路径 | 用途 |
 | --- | --- |
-| `Projects/t4mod/evbv1p3_mod/` | 参考产品的应用入口、板级配置和底包清单 |
+| `Projects/t4mod/evbv1p3_mod/` | 参考产品的应用入口、板级配置和 OTA 验签公钥 |
 | `Projects/t4mod/common/`、`Projects/t4mod/cmake/` | AP 启动代码、FreeRTOS 配置、链接布局和构建规则 |
 | `Platform/interface/include/` | 模组 SDK 的公共 C API |
 | `Platform/` | 芯片驱动、平台组件、网络协议栈和操作系统 |
@@ -144,12 +144,12 @@ python tools\gen_diff_ota.py --old D:\images\old --new D:\images\new --priv-key 
 python tools\gen_diff_ota.py --old D:\images\old --new D:\images\new --verify D:\images\update.bin
 ```
 
-制包工具核对两个目录的 `module_target.txt`，使用**已安装版本**的 `updater.bin`，并校验签名私钥与旧镜像中的 `ota_public.pem` 是否配对。设备安装前会验证包签名，并将 updater 的 SHA-256 与已安装 AP 中保存的摘要进行比对。
+制包和验包工具从镜像目录中的 `apversion.txt` 读取 AP 版本号。制包使用**已安装版本**的 `updater.bin`。工具默认读取旧镜像目录中的 `ota_public.pem`，制包时检查它与签名私钥是否配对，验包时用它验证签名。设备安装前会验证包签名，并将 updater 的 SHA-256 与已安装 AP 中保存的摘要进行比对。
 
 ## 厂商接入
 
 1. 将 `Projects/t4mod/evbv1p3_mod/` 复制到 `Projects/t4mod/<产品名>/`，在构建命令中使用 `-p <产品名>` 选择新工程。
-2. 在 `board_config.h` 设置 UART、USB VID/PID、USB 描述字符串和 APN，在 `board_init.c` 配置板级电源、引脚及外设。在 `image.json` 中选择与目标板匹配的底包、内存布局标识和文件清单。
+2. 在 `board_config.h` 设置 UART、USB VID/PID、USB 描述字符串和 APN，在 `board_init.c` 配置板级电源、引脚及外设。构建时通过 `-m` 选择与目标板匹配的模组底包。
 3. 在 `user_entry.c` 的 `t4mod_product_user_entry()` 中启动产品服务。该入口在平台初始化后的任务上下文中执行，创建业务任务后即可返回。应用包含 `u560_mod.h`，通过 `u560_interface` 获取公共接口。
 
 新增业务源文件时，在产品的 `product.cmake` 中登记，例如将 `services/vendor_service.c` 加入应用目标。

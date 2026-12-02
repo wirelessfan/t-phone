@@ -829,9 +829,6 @@ def main() -> int:
             raise RuntimeError("--old is required")
         if not old_dir.is_dir():
             raise RuntimeError(f"old directory not found: {old_dir}")
-        target = (old_dir / "module_target.txt").read_text().strip()
-        if not target or target != (new_dir / "module_target.txt").read_text().strip():
-            raise RuntimeError("module product or flash layout mismatch")
         old_ap_version = load_ap_version(old_dir)
         new_ap_version = load_ap_version(new_dir)
         if compare_ap_version(new_ap_version, old_ap_version) <= 0:
