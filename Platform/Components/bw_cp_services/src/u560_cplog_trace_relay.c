@@ -1828,9 +1828,16 @@ int u560_cplog_trace_relay_request_dump_replay(void)
 
 void u560_cplog_trace_relay_set_ap_usb_enabled(int enabled)
 {
+    taskENTER_CRITICAL();
     prvSyncApUsbShareState(enabled, (s_cplog_open != 0u) ? 1 : 0);
     s_trace_relay.usb_enabled = (enabled != 0) ? 1u : 0u;
     prvBarrier();
+    if (enabled && s_cplog_open)
+    {
+        /* The host may have opened the port before the relay was ready. */
+        u560_cpcomm_raise(U560_LOGTOOL_CP_IPC_INT_MASK);
+    }
+    taskEXIT_CRITICAL();
     if ((s_trace_relay.task != NULL) && (enabled != 0))
     {
         xTaskNotifyGive(s_trace_relay.task);

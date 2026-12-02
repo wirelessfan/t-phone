@@ -106,50 +106,31 @@ typedef struct
 static u560_broker_at_context_t s_at_ctx={0};
 static uint32_t s_tx_error_streak;
 
-static size_t prvBuildAtFrame(char *out, size_t out_len, const char *cmd)
+static size_t prvBuildAtFrame(char *out, size_t capacity, const char *cmd)
 {
-    size_t len;
-    size_t pos;
-
-    if ((out == (char *)0) || (out_len == 0u) || (cmd == (const char *)0))
+    if (out == NULL || cmd == NULL || *cmd == '\0')
     {
-        return 0u;
+        return 0U;
     }
-
-    len = strlen(cmd);
-    if (len >= out_len)
+    size_t length = strlen(cmd);
+    char last = cmd[length - 1U];
+    const char *ending = "\r\n";
+    if (last == '\r')
     {
-        len = out_len - 1u;
+        ending = "\n";
     }
-
-    memcpy(out, cmd, len);
-    pos = len;
-
-    if (pos == 0u)
+    else if (last == '\n')
     {
-        out[0] = '\0';
-        return 0u;
+        ending = "";
     }
-
-    if ((out[pos - 1u] != '\n') && (out[pos - 1u] != '\r'))
+    size_t extra = strlen(ending);
+    if (length >= capacity || extra >= capacity - length)
     {
-        if (pos + 2u < out_len)
-        {
-            out[pos++] = '\r';
-            out[pos++] = '\n';
-        }
-        else if (pos + 1u < out_len)
-        {
-            out[pos++] = '\n';
-        }
+        return 0U;
     }
-    else if ((out[pos - 1u] == '\r') && (pos + 1u < out_len))
-    {
-        out[pos++] = '\n';
-    }
-
-    out[pos] = '\0';
-    return pos;
+    memcpy(out, cmd, length);
+    memcpy(out + length, ending, extra + 1U);
+    return length + extra;
 }
 
 static uint32_t prvElapsedMs(TickType_t start_tick)
@@ -564,7 +545,8 @@ static void prvProcessRxBytes(u560_broker_at_context_t *ctx,
 
 static u560_at_broker_result_t prvBeginSendRequest(u560_broker_at_context_t *ctx, u560_broker_at_request_t *request)
 {
-    char txbuf[128];
+    /* Include room for a full host command, CR/LF and the terminator. */
+    char txbuf[U560_AT_BROKER_COMMAND_SIZE + 2U];
     size_t txlen;
     int ret;
 

@@ -13,8 +13,12 @@
 #include "usb_rndis_core.h"
 #include "usb_ecm_core.h"
 #include "u560_cplog_trace_relay.h"
+#include "u560_cpcomm.h"
 #include "mem_share.h"
 #include "usb_trace_if.h"
+#if ENABLE_U560_UART_AT
+#include "uart_at.h"
+#endif
 #if defined(ENABLE_U560_CONTROL_PLANE) && (ENABLE_U560_CONTROL_PLANE == 1)
 #include "u560_usb_trace_cli.h"
 #endif
@@ -550,10 +554,6 @@ static void VcpLogTraceOutHandler(void *CallBackRef, u32 RequestedBytes, u32 Byt
              (log_cmd_state == VCP_STATE_CLOSE)))
         {
             UsbHandleInfo.xUsbLogVCPState = (uint8_t)log_cmd_state;
-            if (UsbHandleInfo.xUsbLogVCPState == VCP_STATE_OPEN)
-            {
-                u560_cpcomm_raise(U560_LOGTOOL_CP_IPC_INT_MASK);//U560_LOGTOOL_CP_IPC_INT_MASK = 0x200
-            }
             if (UsbHandleInfo.xUsbLogVCPState == VCP_STATE_CLOSE)
             {
                 u560_usb_trace_set_owner(U560_TRACE_VCP_OWNER_NONE);
@@ -569,6 +569,10 @@ static void VcpLogTraceOutHandler(void *CallBackRef, u32 RequestedBytes, u32 Byt
             {
                 u560_cplog_trace_relay_set_ap_usb_log_open_from_isr(
                     (UsbHandleInfo.xUsbLogVCPState == VCP_STATE_OPEN) ? 1 : 0);
+            }
+            if (UsbHandleInfo.xUsbLogVCPState == VCP_STATE_OPEN)
+            {
+                u560_cpcomm_raise(U560_LOGTOOL_CP_IPC_INT_MASK);
             }
             (void)EpBufferRecv(UsbInstance.PrivateData, USB_VCP_TRC_BULK_OUT_EP,
                                UsbHandleInfo.xUsbCmd, sizeof(UsbHandleInfo.xUsbCmd));
@@ -697,6 +701,12 @@ static void VcpATOutHandler(void *ref, u32 requested, u32 received)
                            g_usb_at_rx_buffer, sizeof(g_usb_at_rx_buffer));
     } else if (received <= sizeof(g_usb_at_rx_buffer)) {
         usAtRxCount = (uint16_t)received;
+#if ENABLE_U560_UART_AT
+        if (UsbHandleInfo.xUsbInitState != USB_POLL_MODE)
+        {
+            uart_at_on_usb_rx_from_isr();
+        }
+#endif
     }
 }
 

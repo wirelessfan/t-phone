@@ -17,6 +17,7 @@ option(U560_ENABLE_LCD "Build SPI LCD driver" OFF)
 option(U560_ENABLE_CLI "Start the FreeRTOS CLI on UART3 and AP Diag" ON)
 option(U560_ENABLE_USB "Initialize the AP USB composite device" ON)
 option(U560_ENABLE_CONTROL_PLANE "Enable modem AT and CP monitoring" ON)
+option(U560_ENABLE_UART_AT "Handle USB AT and DIAG AT commands" ON)
 option(U560_NETWORK_5GNET "Start the cellular virtio-net interface" ON)
 option(U560_ENABLE_AMP "Enable the AMP control channel" ON)
 option(U560_ENABLE_SLEEP "Enable AP low-power idle" ON)
@@ -40,6 +41,9 @@ option(U560_ARCH_COUNTER_CONTINUOUS_IN_LIGHT_SLEEP "Use a board-validated contin
 
 get_filename_component(REPO_ROOT "${CMAKE_CURRENT_SOURCE_DIR}/../.." ABSOLUTE)
 include("${CMAKE_CURRENT_SOURCE_DIR}/${PRODUCT}/product.cmake")
+if(NOT U560_ENABLE_USB OR NOT U560_ENABLE_CONTROL_PLANE)
+    set(U560_ENABLE_UART_AT OFF)
+endif()
 if(NOT U560_ENABLE_OTA OR NOT U560_ENABLE_HTTP)
     set(U560_ENABLE_OTA_HTTP OFF)
 endif()
@@ -56,6 +60,7 @@ add_executable(${PROJECT_NAME}.elf ${FREERTOS_KERNEL_SOURCES})
 add_compile_definitions(
     ENABLE_U560_USB=$<BOOL:${U560_ENABLE_USB}>
     ENABLE_U560_CONTROL_PLANE=$<BOOL:${U560_ENABLE_CONTROL_PLANE}>
+    ENABLE_U560_UART_AT=$<BOOL:${U560_ENABLE_UART_AT}>
     ENABLE_U560_NETWORK_5GNET=$<BOOL:${U560_NETWORK_5GNET}>
     ENABLE_U560_AMP=$<BOOL:${U560_ENABLE_AMP}>
     ENABLE_U560_SLEEP=$<BOOL:${U560_ENABLE_SLEEP}>

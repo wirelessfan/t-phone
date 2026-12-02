@@ -61,6 +61,9 @@
 
 #if defined(ENABLE_U560_CONTROL_PLANE) && (ENABLE_U560_CONTROL_PLANE == 1)
 #include "u560_at_broker.h"
+#if ENABLE_U560_UART_AT
+#include "uart_at.h"
+#endif
 #endif
 
 #include <stdio.h>
@@ -286,8 +289,14 @@ static void prvBootContinueTask(void *pvParameters)
     /* Start the local dump worker before the CP monitor can request recovery. */
     if (u560_cplog_trace_relay_init() != 0)
     {
-        u560_log_printf(U560_LOG_MODEM, U560_LOG_ERROR, "CP crash store init failed");
+        u560_log_printf(U560_LOG_MODEM, U560_LOG_ERROR, "CP trace relay init failed");
     }
+#if ENABLE_U560_USB
+    else if (s_usb_early_init_ok != 0U)
+    {
+        u560_cplog_trace_relay_set_ap_usb_enabled(1);
+    }
+#endif
 #endif
     if (u560_vserial_init_default() != 0)
     {
@@ -333,6 +342,12 @@ static void prvBootContinueTask(void *pvParameters)
 #endif
 
     u560_at_broker_init();
+#if ENABLE_U560_UART_AT
+    if (s_usb_early_init_ok != 0U && uart_at_init() != 0)
+    {
+        u560_log_printf(U560_LOG_AT, U560_LOG_ERROR, "USB AT worker init failed");
+    }
+#endif
 #endif
     u560_netif_init();
     u560_netif_start();

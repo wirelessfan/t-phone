@@ -63,7 +63,8 @@ SDK 路径含有空格或非 ASCII 字符时，构建脚本会在临时目录创
 | `bw_runtime` | Cortex-A7 运行环境、低电开机保护、电池监测与关机充电 |
 | `bw_sys_monitor` | 监测各处理器核心的心跳，并按恢复策略请求复位 |
 | `bw_at_broker` | AP 到 CP 的 AT 请求串行化 |
-| `bw_network_services` | 提供 lwIP 网络服务、注册网卡及选择默认网卡，供蜂窝、USB 和可选以太网使用。蜂窝拨号和主机 AT 命令解析由厂商实现 |
+| `bw_network_services` | 提供 lwIP 网络服务、注册网卡及选择默认网卡，供蜂窝、USB 和可选以太网使用。蜂窝拨号可通过产品入口定制 |
+| `bw_uart_at` | 处理 USB AT 和 AP DIAG AT，支持本地命令及 CP 命令透传 |
 | `bw_usb` | USB 复合设备，默认提供 RNDIS、AT、CP_LOG 和 AP_DIAG，支持 USB 日志通道和 SDIO 诊断转发 |
 | `bw_cli`、`bw_http`、`bw_ota`、`bw_mini_printf` | 命令行、HTTP 客户端、OTA 和 AP / Recovery 共用的格式化输出 |
 | `bw_lfs` | NOR LittleFS 适配 |
@@ -97,6 +98,7 @@ AP 和 Recovery 使用原生 FreeRTOS，Cortex-A7 内核、GIC 和缓存访问�
 | --- | --- | --- |
 | USB | `U560_ENABLE_USB` | ON。关闭后 AP 跳过 USB 初始化，RNDIS、USB AT、CP_LOG 和 AP_DIAG 均停止。UART3 可以单独使用。 |
 | Modem 控制面 | `U560_ENABLE_CONTROL_PLANE` | ON。控制 AT broker、CP 监控和 CP 异常日志保存。 |
+| USB AT 处理 | `U560_ENABLE_UART_AT` | ON。依赖 USB 和 Modem 控制面。本地处理 `AT+REBOOT`、`AT+RESET` 和 `AT^CPLOGLEVEL`，其余 AT 命令交给 CP。AP DIAG 共用该处理器。 |
 | 蜂窝数据面 | `U560_NETWORK_5GNET` | ON。控制蜂窝 virtio-net 接口。参考拨号任务同时需要控制面和蜂窝数据面。 |
 | AMP 控制通道 | `U560_ENABLE_AMP` | ON。控制 AMP 消息服务、CP MAIN 扩展内存授权和 AP Diag 到 CP 的诊断转发。蜂窝 virtio-net 使用独立的数据通道。 |
 | AP 休眠 | `U560_ENABLE_SLEEP` | ON。控制低功耗初始化和 FreeRTOS tickless idle。关闭后使用周期 tick，控制面仍可使用 SYS 通信。 |
@@ -171,8 +173,8 @@ list(APPEND T4MOD_PRODUCT_APP_SOURCES ${T4MOD_PRODUCT_DIR}/services/vendor_servi
 | 接入项 | 接口与使用约定 |
 | --- | --- |
 | 主机 UART | 用 `u560_uart_on_rx` 注册接收中断通知，在任务中调用 `u560_uart_read`、`u560_uart_write`。由单个任务串行收发。写入的数据按原字节发送。 |
-| 主机 USB AT | 通过 `u560_usb_session` 获取连接状态和会话号，再用 `u560_usb_read`、`u560_usb_write` 收发。单次发送 1～512 字节，返回 0 表示忙，负值表示错误。重新连接时丢弃旧会话的待发应答。 |
-| CP AT 命令 | 主机协议由产品应用解析。用 `u560_at_command` 提交命令，超时单位为毫秒。将应答发回原 UART 或 USB 会话。用 `u560_at_on_urc` 接收异步通知，回调中仅复制所需数据。 |
+| 主机 USB AT | 默认由 `bw_uart_at` 收发。产品自定义协议时，设置 `-DU560_ENABLE_UART_AT=OFF`，再用 `u560_usb_session`、`u560_usb_read`、`u560_usb_write` 收发。单次发送 1～512 字节，返回 0 表示忙，负值表示错误。 |
+| CP AT 命令 | 产品应用可用 `u560_at_command` 提交命令，超时单位为毫秒。用 `u560_at_on_urc` 接收异步通知，回调中仅复制所需数据。 |
 | FreeRTOS 任务 | 包含 `FreeRTOS.h` 和 `task.h`，用 `xTaskCreate` 创建任务。栈深度以 `StackType_t` 元素计，毫秒延时可使用 `vTaskDelay(pdMS_TO_TICKS(ms))`。 |
 | 日志和文件 | 日志默认等级为 WARN。用 `u560_log_set` 调整等级、`u560_log_save` 保存配置，消费任务可用 `u560_log_read` 读取日志、`u560_log_dropped` 查询丢弃数。用 `u560_data_read`、`u560_data_write` 读写 data 卷上的小文件，返回字节数或负错误码。 |
 | GPIO 和可选外设 | 用 `u560_gpio_config`、`u560_gpio_read`、`u560_gpio_write` 操作已分配的引脚。SDIO 支持 CMD52 字节访问，以太网支持网卡地址配置，SPI LCD 支持矩形刷新。调用前完成板级电源和引脚配置，同一驱动由应用串行访问。未启用的可选驱动返回 `-2`。 |

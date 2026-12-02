@@ -59,7 +59,7 @@ void comDiagVcpInit(void);
 void comAtVcpInit(void);
 void usb_diag_on_rx(const uint8_t *data, size_t len);
 /* 任意任务上下文安全：AT 响应入 ring，由 diag 任务排空发往 diag 口 */
-int usb_diag_at_response_write(const uint8_t *data, size_t len);
+int usb_diag_at_response_write(uint32_t session, const uint8_t *data, size_t len);
 int usb_diag_legacy_at_response_write(uint32_t token,
                                       const uint8_t *data,
                                       size_t len);

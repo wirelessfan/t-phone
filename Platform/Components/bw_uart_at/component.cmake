@@ -1,0 +1,5 @@
+set(BW_UART_AT_SOURCES
+    ${CMAKE_CURRENT_LIST_DIR}/src/uart_at.c
+    ${CMAKE_CURRENT_LIST_DIR}/src/uart_at_cmd.c
+)
+set(BW_UART_AT_INCLUDE_DIRS ${CMAKE_CURRENT_LIST_DIR}/inc)

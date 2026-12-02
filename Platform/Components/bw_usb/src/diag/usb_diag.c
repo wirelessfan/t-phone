@@ -1,4 +1,8 @@
 #include "usb_diag.h"
+#include "u560_mod.h"
+#if ENABLE_U560_UART_AT
+#include "uart_at.h"
+#endif
 
 #include <ctype.h>
 #include <stdarg.h>
@@ -847,9 +851,21 @@ static int usb_diag_legacy_service_once(void)
             s_diag_legacy_at_payload_len = 0U;
             s_diag_legacy_at_overflow = 0U;
             s_diag_legacy_state = USB_DIAG_LEGACY_WAITING_AT;
-            taskEXIT_CRITICAL();
-
             rc = -1;
+#if ENABLE_U560_UART_AT
+            /* The length-prefixed payload belongs to RX until the lock is released. */
+            const uint8_t *payload = s_diag_legacy_request + sizeof(*request);
+            uint32_t length;
+            if (request->bll.data_size >= sizeof(length))
+            {
+                memcpy(&length, payload, sizeof(length));
+                if (length == request->bll.data_size - sizeof(length) && !usb_diag_in_poll_mode())
+                {
+                    rc = uart_at_on_diag_line((const char *)payload + sizeof(length), length, token);
+                }
+            }
+#endif
+            taskEXIT_CRITICAL();
             if (rc != 0)
             {
                 usb_diag_legacy_at_response_complete(token);
@@ -1188,6 +1204,19 @@ void usb_diag_set_port_open(uint32_t open)
 void usb_diag_port_reset(int from_isr)
 {
     (void)from_isr;
+    s_diag_at_rsp_tail = s_diag_at_rsp_head;
+    s_diag_rx_len = 0U;
+    s_diag_rx_line_overflow = 0U;
+    s_diag_rx_frame_len = 0U;
+    s_diag_rx_frame_expect = 0U;
+    s_diag_binary_active = 0U;
+#if (USB_DIAG_APDIAG_RELAY_ENABLED == 1)
+    if (s_diag_legacy_at_token != 0U)
+    {
+        s_diag_legacy_at_token = 0U;
+        s_diag_legacy_state = USB_DIAG_LEGACY_IDLE;
+    }
+#endif
     usb_diag_set_port_open(0U);
     /* Stopped endpoints cannot complete an outstanding IN transfer. */
     usb_diag_record_tx_complete(-2);
@@ -1209,7 +1238,6 @@ void usb_diag_on_transport_down(void)
     s_cli_mirror_tail = 0U;
     taskEXIT_CRITICAL();
 #if (USB_DIAG_APDIAG_RELAY_ENABLED == 1)
-    /* A later CP response is ignored after USB has gone away. */
     usb_diag_legacy_abort();
     usb_diag_legacy_reset_rx();
 #endif
@@ -1865,7 +1893,7 @@ static uint32_t usb_diag_cli_mirror_drain(void)
  * for the diag port into the ring and wake the diag task, which owns the
  * diag TX state machine.  Waits briefly when full so long responses flow
  * through a smaller ring; drops (counted) only after the wait expires. */
-int usb_diag_at_response_write(const uint8_t *data, size_t len)
+int usb_diag_at_response_write(uint32_t session, const uint8_t *data, size_t len)
 {
     uint32_t wait_ticks = (uint32_t)USB_DIAG_AT_RSP_WAIT_TICKS;
 
@@ -1878,7 +1906,13 @@ int usb_diag_at_response_write(const uint8_t *data, size_t len)
     {
         uint32_t copied = 0U;
 
+        uint32_t current;
         taskENTER_CRITICAL();
+        if (!u560_usb_session(&current) || current != session)
+        {
+            taskEXIT_CRITICAL();
+            return -1;
+        }
         while (len != 0U)
         {
             uint32_t next = (s_diag_at_rsp_head + 1U) % USB_DIAG_AT_RSP_RING_SIZE;
@@ -2638,8 +2672,15 @@ static void usb_diag_send_cplog_status(void)
  * uart_at 未启用时 diag 口不支持 AT，直接回错误。 */
 static void usb_diag_handle_at_line(const char *cmd)
 {
+#if ENABLE_U560_UART_AT
+    if (usb_diag_in_poll_mode() || uart_at_on_diag_line(cmd, strlen(cmd), 0U) != 0)
+    {
+        usb_diag_send_text("\r\nERROR\r\n");
+    }
+#else
     (void)cmd;
     usb_diag_send_text("ERR AT disabled\r\n");
+#endif
 }
 
 static void usb_diag_process_frame(const usb_diag_v1_frame_header_t *header,
@@ -2969,6 +3010,7 @@ static void usb_diag_process_line(const char *line)
         else if (usb_diag_starts_with_ci(cmd, "at "))
         {
             usb_diag_handle_at_line(usb_diag_skip_ws(cmd + 2U));
+            return;
         }
         else if (usb_diag_streq_ci(cmd, "crashdump"))
         {

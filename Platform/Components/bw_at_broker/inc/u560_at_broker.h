@@ -16,6 +16,8 @@ typedef struct {
     uint16_t data_len;      // 数据长度
 } MuxHeader;
 
+/* Host command capacity, including the NUL terminator. */
+#define U560_AT_BROKER_COMMAND_SIZE     512U
 #define U560_AT_BROKER_WAIT_FOREVER_MS  0xFFFFFFFFu
 
 /* AT broker return codes */
