@@ -6,8 +6,8 @@ History:
 ***************************************************************************/
 
 #include "nand_lfs_port.h"
-#include "spi_flash_w25qxx.h"
-#include "dw_spi_thansfer.h"
+#include "spi_nor_flash.h"
+#include "dw_spi_xfer.h"
 #include "basic_state.h"
 #include "basic_io.h"
 #include "FreeRTOS.h"
@@ -22,7 +22,7 @@ History:
  *   program page = 256 B
  *   erase sector = 4 KB
  *
- * Current W25QXX driver uses 24-bit addressing, so the whole filesystem
+ * Current NORFLASH driver uses 24-bit addressing, so the whole filesystem
  * layout must stay below 16 MB until 4-byte address support is added.
  *
  * T4 MOD NOR layout:
@@ -79,7 +79,7 @@ static uint8_t s_file_cache_pool[LFS_FILE_CACHE_SLOTS][LFS_CACHE_SIZE]
     __attribute__((aligned(64), section(".dma_uncached")));
 static uint32_t s_file_cache_in_use;
 
-extern W25QXX_DEF_PTR norflash_default;
+extern NORFLASH_DEF_PTR norflash_default;
 extern int32_t norflash_init(void);
 extern uint8_t __dma_uncached_start__[];
 extern uint8_t __dma_uncached_end__[];
@@ -169,7 +169,7 @@ int32_t nor_lfs_quad_dma_read(uint32_t addr, void *buffer, uint32_t size)
         ((addr & 0x3U) == 0U) &&
         ((((uintptr_t)buffer) & 0x3U) == 0U) &&
         ((size & 0x3U) == 0U)) {
-        ret = w25qxx_quad_dma_read(norflash_default, addr, size, buffer);
+        ret = norflash_quad_dma_read(norflash_default, addr, size, buffer);
         xSemaphoreGive(s_nor_mutex);
         return (ret == (int32_t)size) ? ret : -1;
     }
@@ -186,7 +186,7 @@ int32_t nor_lfs_quad_dma_read(uint32_t addr, void *buffer, uint32_t size)
         }
         dma_len = (head + read_len + 3U) & ~0x3U;
 
-        ret = w25qxx_quad_dma_read(norflash_default,
+        ret = norflash_quad_dma_read(norflash_default,
                                    dma_addr,
                                    dma_len,
                                    s_nor_dma_buf);
@@ -228,7 +228,7 @@ int32_t nor_lfs_quad_dma_write(uint32_t addr, const void *buffer, uint32_t size)
         ((addr & 0x3U) == 0U) &&
         ((((uintptr_t)buffer) & 0x3U) == 0U) &&
         ((size & 0x3U) == 0U)) {
-        ret = w25qxx_quad_dma_write(norflash_default, addr, size, buffer);
+        ret = norflash_quad_dma_write(norflash_default, addr, size, buffer);
         xSemaphoreGive(s_nor_mutex);
         return (ret == (int32_t)size) ? ret : -1;
     }
@@ -245,7 +245,7 @@ int32_t nor_lfs_quad_dma_write(uint32_t addr, const void *buffer, uint32_t size)
         }
         dma_len = (head + write_len + 3U) & ~0x3U;
 
-        ret = w25qxx_quad_dma_read(norflash_default,
+        ret = norflash_quad_dma_read(norflash_default,
                                    dma_addr,
                                    dma_len,
                                    s_nor_dma_buf);
@@ -256,7 +256,7 @@ int32_t nor_lfs_quad_dma_write(uint32_t addr, const void *buffer, uint32_t size)
 
         memcpy(s_nor_dma_buf + head, src + done, (size_t)write_len);
 
-        ret = w25qxx_quad_dma_write(norflash_default,
+        ret = norflash_quad_dma_write(norflash_default,
                                     dma_addr,
                                     dma_len,
                                     s_nor_dma_buf);
@@ -293,12 +293,12 @@ int cp_rwnv_data_erase(void)
         return -1;
     }
 
-    if (w25qxx_erase(norflash_default, CP_RWNV_OFFSET_BYTES,
+    if (norflash_erase(norflash_default, CP_RWNV_OFFSET_BYTES,
                     CP_RWNV_SIZE_BYTES) <= 0)
     {
         ret = -1;
     }
-    if (w25qxx_erase(norflash_default, CP_RWNV_BACKUP_OFFSET,
+    if (norflash_erase(norflash_default, CP_RWNV_BACKUP_OFFSET,
                     CP_RWNV_SIZE_BYTES) <= 0)
     {
         ret = -1;
@@ -391,7 +391,7 @@ static int nor_lfs_erase(const struct lfs_config *c, lfs_block_t block)
     if (nor_lfs_flash_lock() != 0) {
         return LFS_ERR_IO;
     }
-    ret = w25qxx_erase(norflash_default, addr, NOR_BLOCK_BYTES);
+    ret = norflash_erase(norflash_default, addr, NOR_BLOCK_BYTES);
     nor_lfs_flash_unlock();
 
     if (ret != 1) {

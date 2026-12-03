@@ -1,46 +1,17 @@
 /***************************************************************************
 @(#)Copyright(C)2026,BlueWave Technology Co,. LTD.
-File name   : spi_flash_w25qxx.c
-Description : W25Qxx SPI NOR flash operations.
+File name   : spi_nor_flash.c
+Description : SPI NOR flash operations.
 History:
 ***************************************************************************/
 
-/* ------------------------------------------
- * Copyright (c) 2017, Synopsys, Inc. All rights reserved.
-
- * Redistribution and use in source and binary forms, with or without modification,
- * are permitted provided that the following conditions are met:
-
- * 1) Redistributions of source code must retain the above copyright notice, this
- * list of conditions and the following disclaimer.
-
- * 2) Redistributions in binary form must reproduce the above copyright notice,
- * this list of conditions and the following disclaimer in the documentation and/or
- * other materials provided with the distribution.
-
- * 3) Neither the name of the Synopsys, Inc., nor the names of its contributors may
- * be used to endorse or promote products derived from this software without
- * specific prior written permission.
-
- * THIS SOFTWARE IS PROVIDED BY THE COPYRIGHT HOLDERS AND CONTRIBUTORS "AS IS" AND
- * ANY EXPRESS OR IMPLIED WARRANTIES, INCLUDING, BUT NOT LIMITED TO, THE IMPLIED
- * WARRANTIES OF MERCHANTABILITY AND FITNESS FOR A PARTICULAR PURPOSE ARE
- * DISCLAIMED. IN NO EVENT SHALL THE COPYRIGHT HOLDER OR CONTRIBUTORS BE LIABLE FOR
- * ANY DIRECT, INDIRECT, INCIDENTAL, SPECIAL, EXEMPLARY, OR CONSEQUENTIAL DAMAGES
- * (INCLUDING, BUT NOT LIMITED TO, PROCUREMENT OF SUBSTITUTE GOODS OR SERVICES;
- * LOSS OF USE, DATA, OR PROFITS; OR BUSINESS INTERRUPTION) HOWEVER CAUSED AND ON
- * ANY THEORY OF LIABILITY, WHETHER IN CONTRACT, STRICT LIABILITY, OR TORT
- * (INCLUDING NEGLIGENCE OR OTHERWISE) ARISING IN ANY WAY OUT OF THE USE OF THIS
- * SOFTWARE, EVEN IF ADVISED OF THE POSSIBILITY OF SUCH DAMAGE.
- *
-   --------------------------------------------- */
-#include "spi_flash_w25qxx.h"
+#include "spi_nor_flash.h"
 
 #include "dev_spi.h"
 #include "dw_spi_dev.h"
-#include "dw_clk.h"
-#include "dw_spi_thansfer.h"
+#include "dw_spi_xfer.h"
 #include "basic_io.h"
+#include "dw_clk.h"
 #include "basic_state.h"
 #include "mem_share.h"
 
@@ -49,7 +20,7 @@ History:
 #include <string.h>
 
 /**
- * @name W25QXX SPI Flash Commands
+ * @name NORFLASH SPI Flash Commands
  * @{
  */
 #define RDID    0x9F            /*!<read chip ID */
@@ -71,7 +42,7 @@ History:
 #define SFDP_CMD 0x5A            /*!< SFDP read command */
 /** @} end of name */
 
-#define W25QXX_NOT_VALID        (0xFFFFFFFF)
+#define NORFLASH_NOT_VALID        (0xFFFFFFFF)
 #define NORFLASH_BLOCK_32KB     (0x8000)
 #define NORFLASH_BLOCK_64KB     (0x10000)
 
@@ -102,7 +73,7 @@ static INLINE uint32_t align_up(uint32_t num, uint8_t align)
  * @retval    0    success
  * @retval    -1    fail
  */
-static int32_t spi_send_cmd(W25QXX_DEF_PTR dev, DEV_SPI_TRANSFER *xfer)
+static int32_t spi_send_cmd(NORFLASH_DEF_PTR dev, DEV_SPI_TRANSFER *xfer)
 {
     DEV_SPI_PTR spi_flash;
     int32_t ercd = 0;
@@ -123,7 +94,7 @@ static int32_t spi_send_cmd(W25QXX_DEF_PTR dev, DEV_SPI_TRANSFER *xfer)
     return ercd;
 }
 
-static int32_t spi_send_cmd_32(W25QXX_DEF_PTR dev, DEV_SPI_TRANSFER *xfer)
+static int32_t spi_send_cmd_32(NORFLASH_DEF_PTR dev, DEV_SPI_TRANSFER *xfer)
 {
     DEV_SPI_PTR spi_flash;
     int32_t ercd = 0;
@@ -148,7 +119,7 @@ static int32_t spi_send_cmd_32(W25QXX_DEF_PTR dev, DEV_SPI_TRANSFER *xfer)
     return ercd;
 }
 
-static int32_t spi_send_cmd_quad(W25QXX_DEF_PTR dev, DEV_SPI_PAK_PTR pak_ptr)
+static int32_t spi_send_cmd_quad(NORFLASH_DEF_PTR dev, DEV_SPI_PAK_PTR pak_ptr)
 {
     DEV_SPI_PTR spi_flash;
     int32_t ercd = 0;
@@ -173,7 +144,7 @@ static int32_t spi_send_cmd_quad(W25QXX_DEF_PTR dev, DEV_SPI_PAK_PTR pak_ptr)
     return ercd;
 }
 
-static int32_t spi_send_cmd_dma(W25QXX_DEF_PTR dev, DEV_DMA_CONFIG_PTR dma_ptr)
+static int32_t spi_send_cmd_dma(NORFLASH_DEF_PTR dev, DEV_DMA_CONFIG_PTR dma_ptr)
 {
     DEV_SPI_PTR spi_flash;
     int32_t ercd = 0;
@@ -207,7 +178,7 @@ static int32_t spi_send_cmd_dma(W25QXX_DEF_PTR dev, DEV_DMA_CONFIG_PTR dma_ptr)
  * @retval    0    success
  * @retval    -1    fail
  */
-int32_t w25qxx_quad_enable(W25QXX_DEF_PTR dev)
+int32_t norflash_quad_enable(NORFLASH_DEF_PTR dev)
 {
     uint8_t local_buf[3];
     DEV_SPI_TRANSFER cmd_xfer;
@@ -230,7 +201,7 @@ int32_t w25qxx_quad_enable(W25QXX_DEF_PTR dev)
  * @retval    0    success
  * @retval    -1    fail
  */
-int32_t w25qxx_quad_disable(W25QXX_DEF_PTR dev)
+int32_t norflash_quad_disable(NORFLASH_DEF_PTR dev)
 {
     DEV_SPI_PAK qspi_pak;
     DEV_QSPI_CONFIG qspi_config;
@@ -244,7 +215,7 @@ int32_t w25qxx_quad_disable(W25QXX_DEF_PTR dev)
 
     /** qspi data paket */
     qspi_pak.cmd = QPIDI;
-    qspi_pak.addr32 = 0U;
+    qspi_pak.addr32 = 0;
     qspi_pak.data_len = 0;
     qspi_pak.data_ptr = NULL;
     qspi_pak.config = &qspi_config;
@@ -260,7 +231,7 @@ int32_t w25qxx_quad_disable(W25QXX_DEF_PTR dev)
  * @brief    read the status of spi flash
  * @return    current status of spi flash
  */
-int32_t w25qxx_read_status(W25QXX_DEF_PTR dev)
+int32_t norflash_read_status(NORFLASH_DEF_PTR dev)
 {
 
     uint8_t local_buf[2];
@@ -279,7 +250,7 @@ int32_t w25qxx_read_status(W25QXX_DEF_PTR dev)
     }
 }
 
-int32_t w25qxx_read_status_all(W25QXX_DEF_PTR dev)
+int32_t norflash_read_status_all(NORFLASH_DEF_PTR dev)
 {
 
     uint8_t local_buf[3];
@@ -298,7 +269,7 @@ int32_t w25qxx_read_status_all(W25QXX_DEF_PTR dev)
     }
 }
 
-uint32_t w25qxx_quad_read_status(W25QXX_DEF_PTR dev)
+uint32_t norflash_quad_read_status(NORFLASH_DEF_PTR dev)
 {
     uint32_t status = 0;
     uint8_t local_buf[3];
@@ -314,12 +285,12 @@ uint32_t w25qxx_quad_read_status(W25QXX_DEF_PTR dev)
 
     /** qspi data paket */
     qspi_pak.cmd = RDSR;
-    qspi_pak.addr32 = 0U;
+    qspi_pak.addr32 = 0;
     qspi_pak.data_len = 3;
     qspi_pak.data_ptr = local_buf;
     qspi_pak.config = &qspi_config;
 
-    w25qxx_quad_enable(dev);
+    norflash_quad_enable(dev);
     if (spi_send_cmd_quad(dev, &qspi_pak) == 0)
     {
         //status = (local_buf[0] << 16) | (local_buf[1] << 8) | local_buf[2];
@@ -327,9 +298,9 @@ uint32_t w25qxx_quad_read_status(W25QXX_DEF_PTR dev)
     }
     else
     {
-        status = W25QXX_NOT_VALID;
+        status = NORFLASH_NOT_VALID;
     }
-    w25qxx_quad_disable(dev);
+    norflash_quad_disable(dev);
 
     return status;
 }
@@ -339,7 +310,7 @@ uint32_t w25qxx_quad_read_status(W25QXX_DEF_PTR dev)
  * @retval    0    success
  * @retval    -1    fail
  */
-int32_t w25qxx_write_enable(W25QXX_DEF_PTR dev)
+int32_t norflash_write_enable(NORFLASH_DEF_PTR dev)
 {
     uint8_t local_buf[3];
     DEV_SPI_TRANSFER cmd_xfer;
@@ -347,7 +318,7 @@ int32_t w25qxx_write_enable(W25QXX_DEF_PTR dev)
     int32_t status = 0;
     uint32_t count = 0;
 
-    if (w25qxx_wait_ready(dev) != 0) {
+    if (norflash_wait_ready(dev) != 0) {
         io_printf("[norflash] wait ready before WREN timeout\r\n");
         return -2;
     }
@@ -366,7 +337,7 @@ int32_t w25qxx_write_enable(W25QXX_DEF_PTR dev)
 
         delay(1000);
 
-        status = w25qxx_read_status(dev);
+        status = norflash_read_status(dev);
         count += 1;
         if (status < 0 || count > 10000) {
             io_printf("[norflash] WREN failed, status=0x%08lx, retry=%lu\r\n",
@@ -378,14 +349,14 @@ int32_t w25qxx_write_enable(W25QXX_DEF_PTR dev)
     return 0;
 }
 
-uint32_t w25qxx_quad_write_enable(W25QXX_DEF_PTR dev)
+uint32_t norflash_quad_write_enable(NORFLASH_DEF_PTR dev)
 {
     uint32_t status = 0;
     uint32_t count = 0;
     DEV_SPI_PAK qspi_pak;
     DEV_QSPI_CONFIG qspi_config;
 
-    if (w25qxx_wait_ready(dev) != 0) {
+    if (norflash_wait_ready(dev) != 0) {
         io_printf("[norflash] wait ready before quad WREN timeout\r\n");
         return -2;
     }
@@ -400,49 +371,27 @@ uint32_t w25qxx_quad_write_enable(W25QXX_DEF_PTR dev)
 
         /** qspi data paket */
         qspi_pak.cmd = WREN;
-        qspi_pak.addr32 = 0U;
-        qspi_pak.data_len = 0U;
+        qspi_pak.addr32 = 0;
+        qspi_pak.data_len = 0;
         qspi_pak.data_ptr = NULL;
         qspi_pak.config = &qspi_config;
 
-        w25qxx_quad_enable(dev);
+        norflash_quad_enable(dev);
         if (spi_send_cmd_quad(dev, &qspi_pak) != 0)
         {
             io_printf("[norflash] send quad WREN failed\r\n");
             return -1;
         }
-        w25qxx_quad_disable(dev);
+        norflash_quad_disable(dev);
 
-        status = w25qxx_quad_read_status(dev);
+        status = norflash_quad_read_status(dev);
         count += 1;
-        if (status == W25QXX_NOT_VALID || count > 10000) {
+        if (status == NORFLASH_NOT_VALID || count > 10000) {
             io_printf("[norflash] quad WREN failed, status=0x%08lx, retry=%lu\r\n",
                       (uint32_t)status, count);
             return -1;
         }
 
-        // if ((status & 0xfc) && (status & 0x02)) {
-        //     /** qspi config */
-        //     qspi_config.transfer_mode = RX_ONLY;
-        //     qspi_config.wait_cycles = PARA_DEFAULT;
-        //     qspi_config.inst_len = INST_LEN_DEFAULT;
-        //     qspi_config.addr_len = PARA_DEFAULT;
-        //     qspi_config.transfer_type = INST_AND_ADDR_QSPI;
-
-        //     /** qspi data paket */
-        //     qspi_pak.cmd = WRSR;
-        //     qspi_pak.addr32 = 0U;
-        //     qspi_pak.data_len = 3;
-        //     qspi_pak.data_ptr = local_buf;
-        //     qspi_pak.config = &qspi_config;
-
-        //     w25qxx_quad_enable(dev);
-        //     if (spi_send_cmd_quad(dev, &qspi_pak) != 0)
-        //     {
-        //         return -1;
-        //     }
-        //     w25qxx_quad_disable(dev);
-        // }
     } while (status != 0x02);
 
     status = 0;
@@ -450,13 +399,13 @@ uint32_t w25qxx_quad_write_enable(W25QXX_DEF_PTR dev)
     return status;
 }
 
-int32_t w25qxx_reset(W25QXX_DEF_PTR dev)
+int32_t norflash_reset(NORFLASH_DEF_PTR dev)
 {
 
     uint8_t reset_cmd[2]= {0x66, 0x99};
     DEV_SPI_TRANSFER cmd_xfer;
 
-    if (w25qxx_wait_ready(dev) != 0) {
+    if (norflash_wait_ready(dev) != 0) {
         io_printf("[norflash] wait ready before reset timeout\r\n");
         return -2;
     }
@@ -487,7 +436,7 @@ int32_t w25qxx_reset(W25QXX_DEF_PTR dev)
  * @retval    0    success
  * @retval    -1    fail
  */
-int32_t w25qxx_init(W25QXX_DEF_PTR dev, struct spi_desc *desc, const struct spi_init_param *param)
+int32_t norflash_dev_init(NORFLASH_DEF_PTR dev, struct spi_desc *desc, const struct spi_init_param *param)
 {
     DEV_SPI_PTR spi_flash;
     int32_t ret = 0;
@@ -510,13 +459,13 @@ int32_t w25qxx_init(W25QXX_DEF_PTR dev, struct spi_desc *desc, const struct spi_
     DW_SPI_CTRL *spi_ctrl_ptr = (DW_SPI_CTRL_PTR)(spi_info_ptr->spi_ctrl);
     g_spi_fifo_len = spi_ctrl_ptr->rx_fifo_len;
 
-    ret = w25qxx_reset(dev);
+    ret = norflash_reset(dev);
     if (ret != E_OK) {
         io_printf("[norflash] reset failed during init, ret=%ld\r\n", ret);
         return ret;
     }
 
-    status = w25qxx_wait_ready(dev);
+    status = norflash_wait_ready(dev);
     if (status < 0) {
         io_printf("[norflash] init failed during wait ready\r\n");
     }
@@ -537,100 +486,17 @@ static const struct spi_init_param default_param = {
         .extra = NULL,
         .platform_ops = NULL,
 };
-W25QXX_DEF(norflash_default, QSPI_FLASH, FLASH_CS_LINE, FLASH_PAGE_SIZE, FLASH_SECTOR_SIZE);
+NORFLASH_DEF(norflash_default, QSPI_FLASH, FLASH_CS_LINE, FLASH_PAGE_SIZE, FLASH_SECTOR_SIZE);
 int32_t norflash_init()
 {
-    DEV_SPI_PTR spi_flash;
-    int32_t ret = 0;
-    int32_t status;
-
-    norflash_default->spi_freq = default_param.max_speed_hz;
-
-    ret = dw_spi_init(&default_desc, &default_param);
-    if(ret != E_OK && ret != E_OPNED)
-    {
-         return ret;
-    }
-
-    spi_flash = dw_spi_get_dev(norflash_default->spi_master);
-    if (spi_flash == NULL) {
-        return -1;
-    }
-
-    DEV_SPI_INFO *spi_info_ptr = &(spi_flash->spi_info);
-    DW_SPI_CTRL *spi_ctrl_ptr = (DW_SPI_CTRL_PTR)(spi_info_ptr->spi_ctrl);
-    g_spi_fifo_len = spi_ctrl_ptr->rx_fifo_len;
-
-    ret = w25qxx_reset(norflash_default);
-    if (ret != E_OK) {
-        io_printf("[norflash] reset failed during default init, ret=%ld\r\n", ret);
-        return ret;
-    }
-
-    status = w25qxx_wait_ready(norflash_default);
-    if (status < 0) {
-        io_printf("[norflash] init failed during wait ready\r\n");
-    }
-    return (status < 0) ? status : E_OK;
+    return norflash_dev_init(norflash_default, &default_desc, &default_param);
 }
-
-#if 0
-int32_t w25qxx_init_bootrom(W25QXX_DEF_PTR dev, uint32_t id, uint32_t clk_sel, uint32_t freq_div)
-{
-    int32_t ret = SUCCESS;
-    uint32_t clk = 0;
-
-    dev->spi_freq = freq_div;
-    dev->spi_master = id;
-
-    if(CLK_IN_200M == clk_sel)
-    {
-        clk = QSPI_MCLK;
-    }
-    else if (CLK_IN_26M == clk_sel)
-    {
-        clk = QSPI_CLK_26M;
-    }
-    /** Set spi device Platform Para*/
-    switch(id){
-         case QSPI_FLASH:
-            qspi_pad_cfg(QSPI_FLASH, FUNC_SPI);
-            qspi_clk_cfg(QSPI_FLASH_CLK_CTRL, QSPI_MCLK_200M, clk, 0);
-            // g_spi_fifo_len = DW_SPI_0_FIFO_LEN;
-            break;
-         case QSPI_SHARE:
-            qspi_pad_cfg(QSPI_SHARE, FUNC_SPI);
-            qspi_clk_cfg(QSPI_SHARE_CLK_CTRL, QSPI_MCLK_200M, clk, 0);
-            // g_spi_fifo_len = DW_SPI_1_FIFO_LEN;
-            break;
-         default:
-         break;
-     }
-
-    DEV_SPI_PTR dw_spi_ptr = dw_spi_get_dev(id);
-    ret = dw_spi_ptr->spi_open(DEV_MASTER_MODE, freq_div);
-    if(ret != E_OK && ret != E_OPNED)
-    {
-         return ret;
-    }
-
-    DEV_SPI_INFO *spi_info_ptr = &(dw_spi_ptr->spi_info);
-    DW_SPI_CTRL *spi_ctrl_ptr = (DW_SPI_CTRL_PTR)(spi_info_ptr->spi_ctrl);
-    g_spi_fifo_len = spi_ctrl_ptr->rx_fifo_len;
-
-    w25qxx_reset(dev);
-
-    ret = w25qxx_read_status(dev);
-
-    return ret;
-}
-#endif
 
 /**
  * @brief    read spi flash identification ID
  * @return    the id of the spi flash
  */
-uint32_t w25qxx_read_id(W25QXX_DEF_PTR dev)
+uint32_t norflash_read_id(NORFLASH_DEF_PTR dev)
 {
     uint32_t id = 0;
     uint8_t local_buf[4] = {0};
@@ -645,13 +511,13 @@ uint32_t w25qxx_read_id(W25QXX_DEF_PTR dev)
     if (spi_send_cmd(dev, &cmd_xfer) == 0) {
         id = (local_buf[0] << 16) | (local_buf[1] << 8) | local_buf[2];
     } else {
-        id = W25QXX_NOT_VALID;
+        id = NORFLASH_NOT_VALID;
     }
 
     return id;
 }
 
-uint32_t w25qxx_quad_read_id(W25QXX_DEF_PTR dev)
+uint32_t norflash_quad_read_id(NORFLASH_DEF_PTR dev)
 {
     uint32_t id = 0;
     uint8_t local_buf[3];
@@ -667,21 +533,21 @@ uint32_t w25qxx_quad_read_id(W25QXX_DEF_PTR dev)
 
     /** qspi data paket */
     qspi_pak.cmd = RDID;
-    qspi_pak.addr32 = 0U;
+    qspi_pak.addr32 = 0;
     qspi_pak.data_len = 3;
     qspi_pak.data_ptr = local_buf;
     qspi_pak.config = &qspi_config;
 
-    w25qxx_quad_enable(dev);
+    norflash_quad_enable(dev);
     if (spi_send_cmd_quad(dev, &qspi_pak) == 0)
     {
         id = (local_buf[0] << 16) | (local_buf[1] << 8) | local_buf[2];
     }
     else
     {
-        id = W25QXX_NOT_VALID;
+        id = NORFLASH_NOT_VALID;
     }
-    w25qxx_quad_disable(dev);
+    norflash_quad_disable(dev);
 
     return id;
 }
@@ -691,13 +557,13 @@ uint32_t w25qxx_quad_read_id(W25QXX_DEF_PTR dev)
  * @retval    0    success
  * @retval    -1    fail
  */
-int32_t w25qxx_wait_ready(W25QXX_DEF_PTR dev)
+int32_t norflash_wait_ready(NORFLASH_DEF_PTR dev)
 {
     int32_t status = 0x01;
     uint32_t count = 0;
 
     do {
-        status = w25qxx_read_status(dev);
+        status = norflash_read_status(dev);
         count += 1;
         delay(1000);
         if (status < 0 || count > 100000) {
@@ -715,7 +581,7 @@ int32_t w25qxx_wait_ready(W25QXX_DEF_PTR dev)
  * @retval    0    success
  * @retval    -1    fail
  */
-uint32_t w25qxx_set_read_para(W25QXX_DEF_PTR dev, uint8_t para)
+uint32_t norflash_set_read_para(NORFLASH_DEF_PTR dev, uint8_t para)
 {
     uint32_t ret = FAILURE;
     uint8_t para_temp[1] = {para};
@@ -731,17 +597,17 @@ uint32_t w25qxx_set_read_para(W25QXX_DEF_PTR dev, uint8_t para)
 
     /** qspi data paket */
     qspi_pak.cmd = SRP;
-    qspi_pak.addr32 = 0U;
+    qspi_pak.addr32 = 0;
     qspi_pak.data_len = 1;
     qspi_pak.data_ptr = para_temp;
     qspi_pak.config = &qspi_config;
 
-    w25qxx_quad_enable(dev);
+    norflash_quad_enable(dev);
     if (spi_send_cmd_quad(dev, &qspi_pak) == 0)
     {
         ret = SUCCESS;
     }
-    w25qxx_quad_disable(dev);
+    norflash_quad_disable(dev);
 
     return ret;
 }
@@ -756,7 +622,7 @@ uint32_t w25qxx_set_read_para(W25QXX_DEF_PTR dev, uint8_t para)
  * @retval    -1        failed in read operation
  * @retval    >=0        data size of data read
  */
-int32_t w25qxx_read(W25QXX_DEF_PTR dev, uint32_t address, uint32_t size, void *data)
+int32_t norflash_read(NORFLASH_DEF_PTR dev, uint32_t address, uint32_t size, void *data)
 {
 
     uint8_t local_buf[4];
@@ -791,7 +657,7 @@ int32_t w25qxx_read(W25QXX_DEF_PTR dev, uint32_t address, uint32_t size, void *d
     return orig_size;
 }
 
-int32_t w25qxx_read_32(W25QXX_DEF_PTR dev, uint32_t address, uint32_t size, void *data)
+int32_t norflash_read_32(NORFLASH_DEF_PTR dev, uint32_t address, uint32_t size, void *data)
 {
 
     uint32_t local_buf[1];
@@ -833,7 +699,7 @@ int32_t w25qxx_read_32(W25QXX_DEF_PTR dev, uint32_t address, uint32_t size, void
  * @retval    -1        failed in read operation
  * @retval    >=0        data size of data read
  */
-int32_t w25qxx_quad_read(W25QXX_DEF_PTR dev, uint32_t address, uint32_t size, void *data)
+int32_t norflash_quad_read(NORFLASH_DEF_PTR dev, uint32_t address, uint32_t size, void *data)
 {
     DEV_SPI_PAK qspi_pak;
     DEV_QSPI_CONFIG qspi_config;
@@ -842,7 +708,7 @@ int32_t w25qxx_quad_read(W25QXX_DEF_PTR dev, uint32_t address, uint32_t size, vo
     uint32_t orig_size = size;
 
     /** set wait cycles to 2*/
-    //w25qxx_set_read_para(dev, 0x00);
+    //norflash_set_read_para(dev, 0x00);
 
     /** qspi config */
     qspi_config.transfer_mode = RX_ONLY;
@@ -851,7 +717,7 @@ int32_t w25qxx_quad_read(W25QXX_DEF_PTR dev, uint32_t address, uint32_t size, vo
     qspi_config.addr_len = ADDR_LEN_DEFAULT;
     qspi_config.transfer_type = INST_AND_ADDR_QSPI;
 
-    w25qxx_quad_enable(dev);
+    norflash_quad_enable(dev);
     do
     {
         first = size < g_spi_fifo_len ? size : g_spi_fifo_len;
@@ -872,7 +738,7 @@ int32_t w25qxx_quad_read(W25QXX_DEF_PTR dev, uint32_t address, uint32_t size, vo
         data += first;
 
     }while(size);
-    w25qxx_quad_disable(dev);
+    norflash_quad_disable(dev);
 
     return orig_size;
 
@@ -887,7 +753,7 @@ int32_t w25qxx_quad_read(W25QXX_DEF_PTR dev, uint32_t address, uint32_t size, vo
  * @retval    -1        failed in read operation
  * @retval    >=0        data size of data read
  */
-int32_t w25qxx_flash_read(W25QXX_DEF_PTR dev, uint32_t address, uint32_t size, void *data)
+int32_t norflash_flash_read(NORFLASH_DEF_PTR dev, uint32_t address, uint32_t size, void *data)
 {
     DEV_SPI_READ_PAK qspi_pak;
     DEV_QSPI_CONFIG qspi_config;
@@ -952,14 +818,14 @@ int32_t w25qxx_flash_read(W25QXX_DEF_PTR dev, uint32_t address, uint32_t size, v
  * @retval    -1        failed in read operation
  * @retval    >=0        data size of data read
  */
-int32_t w25qxx_quad_dma_read(W25QXX_DEF_PTR dev, uint32_t address, uint32_t size, void *data)
+int32_t norflash_quad_dma_read(NORFLASH_DEF_PTR dev, uint32_t address, uint32_t size, void *data)
 {
     uint32_t len = 0;
     uint32_t align_size = align_up(size, 4);
     DEV_DMA_CONFIG dma_config;
 
     /** set wait cycles to 2*/
-    //w25qxx_set_read_para(dev, 0x00);
+    //norflash_set_read_para(dev, 0x00);
 
     /** qspi config */
     dma_config.transfer_mode = RX_ONLY;
@@ -986,9 +852,9 @@ int32_t w25qxx_quad_dma_read(W25QXX_DEF_PTR dev, uint32_t address, uint32_t size
         dma_config.data_len = align_size >> 2;
         dma_config.axi_addr = (uint32_t)data;
 
-        // w25qxx_quad_enable(dev); // QPI
+        // norflash_quad_enable(dev); // QPI
         len = spi_send_cmd_dma(dev, &dma_config);
-        // w25qxx_quad_disable(dev); // exit QPI
+        // norflash_quad_disable(dev); // exit QPI
 
         // if(len < (first >> 2)) {
             
@@ -1001,7 +867,7 @@ int32_t w25qxx_quad_dma_read(W25QXX_DEF_PTR dev, uint32_t address, uint32_t size
 
     // }while(size);
 
-    // w25qxx_quad_disable(dev); // QPI
+    // norflash_quad_disable(dev); // QPI
 
     return len<<2;
 
@@ -1019,7 +885,7 @@ int32_t w25qxx_quad_dma_read(W25QXX_DEF_PTR dev, uint32_t address, uint32_t size
  * @retval    -1         failed in erase operation
  * @retval    >=0        sector count erased
  */
-int32_t w25qxx_erase(W25QXX_DEF_PTR dev, uint32_t address, uint32_t size)
+int32_t norflash_erase(NORFLASH_DEF_PTR dev, uint32_t address, uint32_t size)
 {
     uint32_t last_address;
     uint32_t count = 0;
@@ -1033,13 +899,13 @@ int32_t w25qxx_erase(W25QXX_DEF_PTR dev, uint32_t address, uint32_t size)
     address &= ~(dev->sector_sz - 1);
 
     do {
-        if (w25qxx_write_enable(dev) != 0) {
+        if (norflash_write_enable(dev) != 0) {
             io_printf("[norflash] sector erase WREN failed, addr=0x%08lx\r\n",
                       address);
             return -1;
         }
 
-        if (w25qxx_wait_ready(dev) != 0) {
+        if (norflash_wait_ready(dev) != 0) {
             io_printf("[norflash] wait ready before sector erase timeout, addr=0x%08lx\r\n",
                       address);
             return -2;
@@ -1065,7 +931,7 @@ int32_t w25qxx_erase(W25QXX_DEF_PTR dev, uint32_t address, uint32_t size)
     } while (address <= last_address);
     // } while (address < last_address); // we only consider sector aligned erase
 
-    if (w25qxx_wait_ready(dev) != 0) {
+    if (norflash_wait_ready(dev) != 0) {
         io_printf("[norflash] sector erase final wait timeout, last_addr=0x%08lx\r\n",
                   address - dev->sector_sz);
         return -2;
@@ -1074,7 +940,7 @@ int32_t w25qxx_erase(W25QXX_DEF_PTR dev, uint32_t address, uint32_t size)
     return (int32_t)count;
 }
 
-int32_t w25qxx_erase_block_64(W25QXX_DEF_PTR dev, uint32_t address, uint32_t size)
+int32_t norflash_erase_block_64(NORFLASH_DEF_PTR dev, uint32_t address, uint32_t size)
 {
     uint32_t last_address;
     uint32_t count = 0;
@@ -1092,13 +958,13 @@ int32_t w25qxx_erase_block_64(W25QXX_DEF_PTR dev, uint32_t address, uint32_t siz
     address &= ~(NORFLASH_BLOCK_64KB - 1);
 
     do {
-        if (w25qxx_write_enable(dev) != 0) {
+        if (norflash_write_enable(dev) != 0) {
             io_printf("[norflash] block64 erase WREN failed, addr=0x%08lx\r\n",
                       address);
             return -1;
         }
 
-        if (w25qxx_wait_ready(dev) != 0) {
+        if (norflash_wait_ready(dev) != 0) {
             io_printf("[norflash] wait ready before block64 erase timeout, addr=0x%08lx\r\n",
                       address);
             return -2;
@@ -1123,7 +989,7 @@ int32_t w25qxx_erase_block_64(W25QXX_DEF_PTR dev, uint32_t address, uint32_t siz
         count++;
     } while (address <= last_address);
 
-    if (w25qxx_wait_ready(dev) != 0) {
+    if (norflash_wait_ready(dev) != 0) {
         io_printf("[norflash] block64 erase final wait timeout, last_addr=0x%08lx\r\n",
                   address - NORFLASH_BLOCK_64KB);
         return -2;
@@ -1137,17 +1003,17 @@ int32_t w25qxx_erase_block_64(W25QXX_DEF_PTR dev, uint32_t address, uint32_t siz
  * @retval    0    success
  * @retval    -1    fail
  */
-int32_t w25qxx_erase_chip(W25QXX_DEF_PTR dev)
+int32_t norflash_erase_chip(NORFLASH_DEF_PTR dev)
 {
     uint8_t local_buf[3];
     DEV_SPI_TRANSFER cmd_xfer;
 
-    if (w25qxx_write_enable(dev) != 0) {
+    if (norflash_write_enable(dev) != 0) {
         io_printf("[norflash] WREN failed before chip erase\r\n");
         return -1;
     }
 
-    if (w25qxx_wait_ready(dev) != 0) {
+    if (norflash_wait_ready(dev) != 0) {
         io_printf("[norflash] wait ready before chip erase timeout\r\n");
         return -2;
     }
@@ -1163,7 +1029,7 @@ int32_t w25qxx_erase_chip(W25QXX_DEF_PTR dev)
         return -1;
     }
 
-    if (w25qxx_wait_ready(dev) != 0) {
+    if (norflash_wait_ready(dev) != 0) {
         io_printf("[norflash] chip erase timeout\r\n");
         return -2;
     }
@@ -1171,7 +1037,7 @@ int32_t w25qxx_erase_chip(W25QXX_DEF_PTR dev)
     return 0;
 }
 
-int32_t w25qxx_enable_qe(W25QXX_DEF_PTR dev)
+int32_t norflash_enable_qe(NORFLASH_DEF_PTR dev)
 {
     uint8_t local_buf[3];
     DEV_SPI_TRANSFER cmd_xfer;
@@ -1179,21 +1045,21 @@ int32_t w25qxx_enable_qe(W25QXX_DEF_PTR dev)
     int32_t status = 0;
     uint32_t count = 0;
 
-    // status  = w25qxx_read_status_all(dev);
+    // status  = norflash_read_status_all(dev);
     // return 0;
 
-    if (w25qxx_write_enable(dev) != 0) {
+    if (norflash_write_enable(dev) != 0) {
         io_printf("[norflash] WREN failed before QE enable\r\n");
         return -1;
     }
 
     do{
-        if (w25qxx_wait_ready(dev) != 0) {
+        if (norflash_wait_ready(dev) != 0) {
             io_printf("[norflash] wait ready before QE status write timeout\r\n");
             return -2;
         }
 
-        status  = w25qxx_read_status_all(dev);
+        status  = norflash_read_status_all(dev);
         if (status < 0 || count++ > 10000) {
             io_printf("[norflash] read status failed during QE enable, status=0x%08lx, retry=%lu\r\n",
                       (uint32_t)status, count);
@@ -1216,7 +1082,7 @@ int32_t w25qxx_enable_qe(W25QXX_DEF_PTR dev)
     }
     while( ((status>>8) & 0x2) == 0);
 
-    if (w25qxx_wait_ready(dev) != 0) {
+    if (norflash_wait_ready(dev) != 0) {
         io_printf("[norflash] QE status write timeout\r\n");
         return -2;
     }
@@ -1234,14 +1100,14 @@ int32_t w25qxx_enable_qe(W25QXX_DEF_PTR dev)
  * @retval    >=0        written bytes number
  * @retval     <0         error
  */
-int32_t w25qxx_write(W25QXX_DEF_PTR dev, uint32_t address, uint32_t size, const void *data)
+int32_t norflash_write(NORFLASH_DEF_PTR dev, uint32_t address, uint32_t size, const void *data)
 {
     DEV_SPI_TRANSFER cmd_xfer;
 
     uint32_t first = 0;
     uint32_t size_orig = size;
 
-    if (w25qxx_wait_ready(dev) != 0) {
+    if (norflash_wait_ready(dev) != 0) {
         io_printf("[norflash] wait ready before write timeout, addr=0x%08lx, size=%lu\r\n",
                   address, size_orig);
         return -2;
@@ -1251,12 +1117,12 @@ int32_t w25qxx_write(W25QXX_DEF_PTR dev, uint32_t address, uint32_t size, const 
 
     do {
         // send write enable command to flash
-        if (w25qxx_write_enable(dev) != 0) {
+        if (norflash_write_enable(dev) != 0) {
             io_printf("[norflash] page program WREN failed, addr=0x%08lx\r\n",
                       address);
             return -1;
         }
-        if (w25qxx_wait_ready(dev) != 0) {
+        if (norflash_wait_ready(dev) != 0) {
             io_printf("[norflash] wait ready before page program timeout, addr=0x%08lx\r\n",
                       address);
             return -2;
@@ -1292,7 +1158,7 @@ int32_t w25qxx_write(W25QXX_DEF_PTR dev, uint32_t address, uint32_t size, const 
 
     } while (size);
 
-    if (w25qxx_wait_ready(dev) != 0) {
+    if (norflash_wait_ready(dev) != 0) {
         io_printf("[norflash] page program final wait timeout, end_addr=0x%08lx\r\n",
                   address);
         return -2;
@@ -1301,14 +1167,14 @@ int32_t w25qxx_write(W25QXX_DEF_PTR dev, uint32_t address, uint32_t size, const 
     return size_orig;
 }
 
-int32_t w25qxx_write_32(W25QXX_DEF_PTR dev, uint32_t address, uint32_t size, const void *data)
+int32_t norflash_write_32(NORFLASH_DEF_PTR dev, uint32_t address, uint32_t size, const void *data)
 {
     DEV_SPI_TRANSFER cmd_xfer;
 
     uint32_t first = 0;
     uint32_t size_orig = size;
 
-    if (w25qxx_wait_ready(dev) != 0) {
+    if (norflash_wait_ready(dev) != 0) {
         return -2;
     }
 
@@ -1316,10 +1182,10 @@ int32_t w25qxx_write_32(W25QXX_DEF_PTR dev, uint32_t address, uint32_t size, con
 
     do {
         // send write enable command to flash
-        if (w25qxx_write_enable(dev) != 0) {
+        if (norflash_write_enable(dev) != 0) {
             return -1;
         }
-        if (w25qxx_wait_ready(dev) != 0) {
+        if (norflash_wait_ready(dev) != 0) {
             return -2;
         }
 
@@ -1344,7 +1210,7 @@ int32_t w25qxx_write_32(W25QXX_DEF_PTR dev, uint32_t address, uint32_t size, con
 
     } while (size);
 
-    if (w25qxx_wait_ready(dev) != 0) {
+    if (norflash_wait_ready(dev) != 0) {
         return -2;
     }
 
@@ -1360,7 +1226,7 @@ int32_t w25qxx_write_32(W25QXX_DEF_PTR dev, uint32_t address, uint32_t size, con
  * @retval    >=0        written bytes number
  * @retval     <0         error
  */
-int32_t w25qxx_quad_write(W25QXX_DEF_PTR dev, uint32_t address, uint32_t size, const void *data)
+int32_t norflash_quad_write(NORFLASH_DEF_PTR dev, uint32_t address, uint32_t size, const void *data)
 {
     DEV_SPI_PAK qspi_pak;
     DEV_QSPI_CONFIG qspi_config;
@@ -1368,7 +1234,7 @@ int32_t w25qxx_quad_write(W25QXX_DEF_PTR dev, uint32_t address, uint32_t size, c
     uint32_t first = 0;
     uint32_t size_orig = size;
 
-    if (w25qxx_wait_ready(dev) != 0) {
+    if (norflash_wait_ready(dev) != 0) {
         return -2;
     }
 
@@ -1376,11 +1242,11 @@ int32_t w25qxx_quad_write(W25QXX_DEF_PTR dev, uint32_t address, uint32_t size, c
 
     do {
         // send write enable command to flash
-        // if (w25qxx_quad_write_enable(dev) != 0) {
-        if (w25qxx_write_enable(dev) != 0) {
+        // if (norflash_quad_write_enable(dev) != 0) {
+        if (norflash_write_enable(dev) != 0) {
             return -1;
         }
-        if (w25qxx_wait_ready(dev) != 0) {
+        if (norflash_wait_ready(dev) != 0) {
             return -2;
         }
 
@@ -1403,12 +1269,12 @@ int32_t w25qxx_quad_write(W25QXX_DEF_PTR dev, uint32_t address, uint32_t size, c
         qspi_pak.data_ptr = &(dev->write_buf[4]);
         qspi_pak.config = &qspi_config;
 
-        // w25qxx_quad_enable(dev);
-        /** w25qxx write page only supported in spi mode, not supported QPI, w25qxx_quad_enable*/
+        // norflash_quad_enable(dev);
+        /** norflash write page only supported in spi mode, not supported QPI, norflash_quad_enable*/
         if (spi_send_cmd_quad(dev, &qspi_pak) != 0){
             return FAILURE;
         }
-        // w25qxx_quad_disable(dev);
+        // norflash_quad_disable(dev);
 
         size -= first;
         address += first;
@@ -1417,7 +1283,7 @@ int32_t w25qxx_quad_write(W25QXX_DEF_PTR dev, uint32_t address, uint32_t size, c
 
     } while (size);
 
-    if (w25qxx_wait_ready(dev) != 0) {
+    if (norflash_wait_ready(dev) != 0) {
         return -2;
     }
 
@@ -1434,7 +1300,7 @@ int32_t w25qxx_quad_write(W25QXX_DEF_PTR dev, uint32_t address, uint32_t size, c
  * @retval    >=0        written bytes number
  * @retval     <0         error
  */
-int32_t w25qxx_quad_dma_write(W25QXX_DEF_PTR dev, uint32_t address, uint32_t size, const void *data)
+int32_t norflash_quad_dma_write(NORFLASH_DEF_PTR dev, uint32_t address, uint32_t size, const void *data)
 {
     DEV_DMA_CONFIG dma_config;
 
@@ -1442,7 +1308,7 @@ int32_t w25qxx_quad_dma_write(W25QXX_DEF_PTR dev, uint32_t address, uint32_t siz
     uint32_t size_orig = size;
     uint32_t align_size = align_up(size, 4);
 
-    if (w25qxx_wait_ready(dev) != 0) {
+    if (norflash_wait_ready(dev) != 0) {
         return -2;
     }
 
@@ -1450,11 +1316,11 @@ int32_t w25qxx_quad_dma_write(W25QXX_DEF_PTR dev, uint32_t address, uint32_t siz
 
     do {
         // send write enable command to flash
-        // if (w25qxx_quad_write_enable(dev) != 0) {
-        if (w25qxx_write_enable(dev) != 0) {
+        // if (norflash_quad_write_enable(dev) != 0) {
+        if (norflash_write_enable(dev) != 0) {
             return -1;
         }
-        if (w25qxx_wait_ready(dev) != 0) {
+        if (norflash_wait_ready(dev) != 0) {
             return -2;
         }
 
@@ -1484,7 +1350,7 @@ int32_t w25qxx_quad_dma_write(W25QXX_DEF_PTR dev, uint32_t address, uint32_t siz
 
     } while (align_size);
 
-    if (w25qxx_wait_ready(dev) != 0) {
+    if (norflash_wait_ready(dev) != 0) {
         return -2;
     }
 
@@ -1495,11 +1361,11 @@ int32_t w25qxx_quad_dma_write(W25QXX_DEF_PTR dev, uint32_t address, uint32_t siz
  * @brief    Get NOR flash capacity via JEDEC SFDP (5Ah command) in standard SPI mode.
  *           Parses the SFDP header to locate the JEDEC Basic Flash Parameter Table,
  *           then reads DWORD(4) (Flash Memory Density) to calculate total capacity.
- * @param[in]    dev    pointer to W25QXX_DEF structure
+ * @param[in]    dev    pointer to NORFLASH_DEF structure
  * @retval    0    failed to read SFDP or invalid signature
  * @retval    >0   flash capacity in bytes
  */
-uint32_t w25qxx_get_capacity_by_sfdp(W25QXX_DEF_PTR dev)
+uint32_t norflash_get_capacity_by_sfdp(NORFLASH_DEF_PTR dev)
 {
     uint8_t local_buf[5];
     uint8_t sfdp_buf[256];

@@ -76,8 +76,8 @@ target_sources(${PROJECT_NAME}.elf PRIVATE
     ${U560_SPI_DIR}/src/spi.c
     ${U560_SPI_DIR}/src/dw_spi.c
     ${U560_SPI_DIR}/src/dw_spi_dev.c
-    ${U560_SPI_DIR}/src/dw_spi_thansfer.c
-    ${U560_SPI_DIR}/src/spi_flash_w25qxx.c
+    ${U560_SPI_DIR}/src/dw_spi_xfer.c
+    ${U560_SPI_DIR}/src/spi_nor_flash.c
     ${U560_PWR_DIR}/src/soc_reset.c
     # RTC driver
     ${U560_RTC_DIR}/src/rtc.c

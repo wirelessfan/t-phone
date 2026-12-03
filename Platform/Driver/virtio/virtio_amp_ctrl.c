@@ -11,7 +11,7 @@ History:
 #include "virtio_debug.h"
 #include "basic_io.h"
 #include "nand_lfs_port.h"
-#include "spi_flash_w25qxx.h"
+#include "spi_nor_flash.h"
 #include "u560_cpcomm.h"
 #include "uni_netbuf_cp_ext.h"
 
@@ -281,14 +281,14 @@ int amp_ctrl_send_a7_async_msg(const struct amp_ctrl_msg *msg)
 static flash_ops_t g_flash_ops;
 
 #if defined(U560_LFS_STORAGE_NOR) && (U560_LFS_STORAGE_NOR == 1)
-extern W25QXX_DEF_PTR norflash_default;
+extern NORFLASH_DEF_PTR norflash_default;
 #define AMP_CTRL_FLASH_DEV norflash_default
 #else
-#define AMP_CTRL_FLASH_DEV ((W25QXX_DEF_PTR)0)
+#define AMP_CTRL_FLASH_DEV ((NORFLASH_DEF_PTR)0)
 #endif
 
 #if (U560_AP_MEMORY_LAYOUT_HYPERRAM == 1)
-static int amp_nor_read(W25QXX_DEF_PTR dev, uint32_t address, uint32_t size, void *data)
+static int amp_nor_read(NORFLASH_DEF_PTR dev, uint32_t address, uint32_t size, void *data)
 {
     int ret;
 
@@ -297,7 +297,7 @@ static int amp_nor_read(W25QXX_DEF_PTR dev, uint32_t address, uint32_t size, voi
     return (ret == (int)size) ? 0 : ((ret < 0) ? ret : -pdFREERTOS_ERRNO_EIO);
 }
 
-static int amp_nor_write(W25QXX_DEF_PTR dev, uint32_t address, uint32_t size, const void *data)
+static int amp_nor_write(NORFLASH_DEF_PTR dev, uint32_t address, uint32_t size, const void *data)
 {
     int ret;
 
@@ -306,7 +306,7 @@ static int amp_nor_write(W25QXX_DEF_PTR dev, uint32_t address, uint32_t size, co
     return (ret == (int)size) ? 0 : ((ret < 0) ? ret : -pdFREERTOS_ERRNO_EIO);
 }
 
-static int amp_nor_erase(W25QXX_DEF_PTR dev, uint32_t address, uint32_t size)
+static int amp_nor_erase(NORFLASH_DEF_PTR dev, uint32_t address, uint32_t size)
 {
     int ret;
 
@@ -314,7 +314,7 @@ static int amp_nor_erase(W25QXX_DEF_PTR dev, uint32_t address, uint32_t size)
         return -pdFREERTOS_ERRNO_EBUSY;
     }
 
-    ret = w25qxx_erase(dev, address, size);
+    ret = norflash_erase(dev, address, size);
     nor_lfs_flash_unlock();
     return (ret < 0) ? ret : 0;
 }

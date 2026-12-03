@@ -27,7 +27,7 @@ History:
 #endif
 
 #if (U560_AP_MEMORY_LAYOUT_HYPERRAM == 1)
-#include "spi_flash_w25qxx.h"
+#include "spi_nor_flash.h"
 #endif
 
 #include "u560_mod.h"
@@ -37,7 +37,7 @@ History:
 #define ROUTER_REBOOT_TASK_STACK   (configMINIMAL_STACK_SIZE*4U)
 
 #if (U560_AP_MEMORY_LAYOUT_HYPERRAM == 1)
-extern W25QXX_DEF_PTR norflash_default;
+extern NORFLASH_DEF_PTR norflash_default;
 
 static uint8_t s_ota_sector_buf[FLASH_SECTOR_SIZE] __attribute__((aligned(64)));
 #endif
@@ -219,7 +219,7 @@ static int mifi_ota_flash_erase(uint32_t addr, uint32_t len)
     if (nor_lfs_flash_lock() != 0) {
         return -1;
     }
-    ret = w25qxx_erase(norflash_default, erase_addr, erase_end - erase_addr);
+    ret = norflash_erase(norflash_default, erase_addr, erase_end - erase_addr);
     nor_lfs_flash_unlock();
     return (ret > 0) ? 0 : -1;
 }

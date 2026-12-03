@@ -8,7 +8,7 @@ History:
 #include "recovery_flash.h"
 
 #include "recovery_crypto.h"
-#include "spi_flash_w25qxx.h"
+#include "spi_nor_flash.h"
 
 #include <string.h>
 
@@ -20,7 +20,7 @@ typedef struct
     uint32_t size;
 } nv_data_partition_t;
 
-extern W25QXX_DEF_PTR norflash_default;
+extern NORFLASH_DEF_PTR norflash_default;
 extern int32_t norflash_init(void);
 
 static const recovery_partition_t s_partitions[OTA_PARTITION_COUNT] = {
@@ -75,7 +75,7 @@ int recovery_flash_read(uint32_t addr, void *buf, uint32_t len)
         ((addr & 0x3U) == 0U) &&
         ((((uintptr_t)buf) & 0x3U) == 0U) &&
         ((len & 0x3U) == 0U)) {
-        ret = w25qxx_quad_dma_read(norflash_default, addr, len, buf);
+        ret = norflash_quad_dma_read(norflash_default, addr, len, buf);
         return (ret == (int32_t)len) ? 0 : -1;
     }
 
@@ -91,7 +91,7 @@ int recovery_flash_read(uint32_t addr, void *buf, uint32_t len)
         }
         dma_len = (head + read_len + 3U) & ~0x3U;
 
-        ret = w25qxx_quad_dma_read(norflash_default,
+        ret = norflash_quad_dma_read(norflash_default,
                                    dma_addr,
                                    dma_len,
                                    s_flash_dma_buf);
@@ -118,7 +118,7 @@ int recovery_flash_erase(uint32_t addr, uint32_t len)
 
     erase_addr = addr & ~(FLASH_SECTOR_SIZE - 1U);
     erase_end = (addr + len + FLASH_SECTOR_SIZE - 1U) & ~(FLASH_SECTOR_SIZE - 1U);
-    ret = w25qxx_erase(norflash_default, erase_addr, erase_end - erase_addr);
+    ret = norflash_erase(norflash_default, erase_addr, erase_end - erase_addr);
     return (ret > 0) ? 0 : -1;
 }
 
@@ -137,7 +137,7 @@ int recovery_flash_write(uint32_t addr, const void *buf, uint32_t len)
         ((addr & 0x3U) == 0U) &&
         ((((uintptr_t)buf) & 0x3U) == 0U) &&
         ((len & 0x3U) == 0U)) {
-        ret = w25qxx_quad_dma_write(norflash_default, addr, len, buf);
+        ret = norflash_quad_dma_write(norflash_default, addr, len, buf);
         return (ret == (int32_t)len) ? 0 : -1;
     }
 
@@ -153,7 +153,7 @@ int recovery_flash_write(uint32_t addr, const void *buf, uint32_t len)
         }
         dma_len = (head + write_len + 3U) & ~0x3U;
 
-        ret = w25qxx_quad_dma_read(norflash_default,
+        ret = norflash_quad_dma_read(norflash_default,
                                    dma_addr,
                                    dma_len,
                                    s_flash_dma_buf);
@@ -163,7 +163,7 @@ int recovery_flash_write(uint32_t addr, const void *buf, uint32_t len)
 
         memcpy(s_flash_dma_buf + head, src + done, (size_t)write_len);
 
-        ret = w25qxx_quad_dma_write(norflash_default,
+        ret = norflash_quad_dma_write(norflash_default,
                                     dma_addr,
                                     dma_len,
                                     s_flash_dma_buf);

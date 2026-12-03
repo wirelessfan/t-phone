@@ -72,7 +72,6 @@ void dw_spi_0_reg_int(void)
 #endif
 }
 
-#ifndef U560_ROMBOOT
 static int32_t dw_spi_0_close(void)
 {
 	return dw_spi_close(&dw_spi_0);
@@ -92,7 +91,6 @@ static void dw_spi_0_isr(void)
 {
 	dw_spi_isr(&dw_spi_0, NULL);
 }
-#endif
 
 static void dw_spi_0_install(void)
 {
@@ -133,7 +131,6 @@ static void dw_spi_0_install(void)
 	dw_spi_ptr->spi_open = dw_spi_0_open;
 	dw_spi_ptr->spi_control = dw_spi_0_control;
 
-#ifndef U560_ROMBOOT
 /* Variables which always change during spi operation */
 	dw_spi_ctrl_ptr->int_status = 0;
 	dw_spi_ctrl_ptr->intno = DW_SPI_0_INTNO;
@@ -142,7 +139,6 @@ static void dw_spi_0_install(void)
 	dw_spi_ptr->spi_close = dw_spi_0_close;
 	dw_spi_ptr->spi_write = dw_spi_0_write;
 	dw_spi_ptr->spi_read = dw_spi_0_read;
-#endif
 
 }
 #endif /* USE_DW_SPI_0 */
@@ -174,7 +170,6 @@ static int32_t dw_spi_1_control(uint32_t ctrl_cmd, void *param)
 	return ercd;
 }
 
-#ifndef U560_ROMBOOT
 static int32_t dw_spi_1_close(void)
 {
 	return dw_spi_close(&dw_spi_1);
@@ -194,7 +189,6 @@ static void dw_spi_1_isr(void)
 {
 	dw_spi_isr(&dw_spi_1, NULL);
 }
-#endif
 
 static void dw_spi_1_install(void)
 {
@@ -235,7 +229,6 @@ static void dw_spi_1_install(void)
 	dw_spi_ptr->spi_open = dw_spi_1_open;
 	dw_spi_ptr->spi_control = dw_spi_1_control;
 	
-#ifndef U560_ROMBOOT
 	dw_spi_ctrl_ptr->int_status = 0;
 	dw_spi_ctrl_ptr->intno = DW_SPI_1_INTNO;
 	dw_spi_ctrl_ptr->dw_spi_int_handler = dw_spi_1_isr;
@@ -243,49 +236,8 @@ static void dw_spi_1_install(void)
 	dw_spi_ptr->spi_close = dw_spi_1_close;
 	dw_spi_ptr->spi_write = dw_spi_1_write;
 	dw_spi_ptr->spi_read = dw_spi_1_read;
-#endif
 }
 #endif /* USE_DW_SPI_1 */
-
-#if (USE_DW_SPI_2)
-#define DW_SPI_2_BASE           (CHIP_SPI_2_BASE)      /*!< designware spi 2 relative baseaddr */
-
-static DEV_SPI dw_spi_2;                                        /*!< designware spi 2 object */
-static DW_SPI_CTRL dw_spi_2_ctrl;                               /*!< designware spi 2 ctrl */
-
-static int32_t dw_spi_2_control(uint32_t ctrl_cmd, void *param)
-{
-    int32_t ercd;
-
-    ercd = dw_spi_control(&dw_spi_2, ctrl_cmd, param);
-
-    return ercd;
-}
-
-static void dw_spi_2_install(void)
-{
-    uint32_t spi_abs_base = 0;
-    DEV_SPI *dw_spi_ptr = &dw_spi_2;
-    DEV_SPI_INFO *dw_spi_info_ptr = &(dw_spi_2.spi_info);
-    DW_SPI_CTRL *dw_spi_ctrl_ptr = &dw_spi_2_ctrl;
-    DW_SPI_REG *dw_spi_reg_ptr;
-
-    spi_abs_base = (uint32_t)DW_SPI_2_BASE;
-    dw_spi_reg_ptr = (DW_SPI_REG *)spi_abs_base;
-
-    /** spi info init */
-    dw_spi_info_ptr->spi_ctrl = (void *)dw_spi_ctrl_ptr;
-    dw_spi_info_ptr->opn_cnt = 1;
-    dw_spi_info_ptr->status = DEV_ENABLED;
-
-    /* spi ctrl init */
-    dw_spi_ctrl_ptr->dw_spi_regs = dw_spi_reg_ptr;
-
-    /** spi dev init */
-    dw_spi_ptr->spi_control = dw_spi_2_control;
-
-}
-#endif /* USE_DW_SPI_2 */
 
 /** get one designware device structure */
 DEV_SPI_PTR dw_spi_get_dev(int32_t spi_id)
@@ -309,11 +261,6 @@ DEV_SPI_PTR dw_spi_get_dev(int32_t spi_id)
 		return &dw_spi_1;
 		break;
 #endif
-#if (USE_DW_SPI_2)
-	case DW_SPI_2_ID:
-		return &dw_spi_2;
-		break;
-#endif
 	default:
 		break;
 	}
@@ -331,8 +278,5 @@ void dw_spi_all_install(void)
 #endif
 #if (USE_DW_SPI_1)
 	dw_spi_1_install();
-#endif
-#if (USE_DW_SPI_2)
-    dw_spi_2_install();
 #endif
 }

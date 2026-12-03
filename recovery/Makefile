@@ -93,8 +93,8 @@ SRCS := \
 	$(ROOT)/Platform/Driver/Device/U560/spi/src/spi.c \
 	$(ROOT)/Platform/Driver/Device/U560/spi/src/dw_spi.c \
 	$(ROOT)/Platform/Driver/Device/U560/spi/src/dw_spi_dev.c \
-	$(ROOT)/Platform/Driver/Device/U560/spi/src/dw_spi_thansfer.c \
-	$(ROOT)/Platform/Driver/Device/U560/spi/src/spi_flash_w25qxx.c \
+	$(ROOT)/Platform/Driver/Device/U560/spi/src/dw_spi_xfer.c \
+	$(ROOT)/Platform/Driver/Device/U560/spi/src/spi_nor_flash.c \
 	$(ROOT)/Platform/Driver/Device/U560/pwr/src/soc_reset.c \
 	$(ROOT)/Platform/ThirdParty/mbedtls/library/sha256.c \
 	$(ROOT)/Platform/ThirdParty/mbedtls/library/ecdsa.c \

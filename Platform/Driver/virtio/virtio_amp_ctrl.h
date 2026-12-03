@@ -15,7 +15,7 @@ History:
 #include "FreeRTOS.h"
 #include "semphr.h"
 #include "portmacro.h"
-#include "spi_flash_w25qxx.h"
+#include "spi_nor_flash.h"
 
 #define AMP_CTRL_NAME           "amp_ctrl"
 #define LOG_BUFFER_PAGE_SIZE    8192
@@ -278,9 +278,9 @@ typedef void (*amp_event_callback_t)(struct amp_ctrl_msg *msg, void *data,
 typedef void (*amp_apdiag_callback_t)(const struct amp_ctrl_msg *msg, void *ctx);
 
 typedef struct {
-    int (*read)(W25QXX_DEF_PTR dev, uint32_t address, uint32_t size, void *data);
-    int (*write)(W25QXX_DEF_PTR dev, uint32_t address, uint32_t size, const void *data);
-    int (*erase)(W25QXX_DEF_PTR dev, uint32_t address, uint32_t size);
+    int (*read)(NORFLASH_DEF_PTR dev, uint32_t address, uint32_t size, void *data);
+    int (*write)(NORFLASH_DEF_PTR dev, uint32_t address, uint32_t size, const void *data);
+    int (*erase)(NORFLASH_DEF_PTR dev, uint32_t address, uint32_t size);
     uint32_t erase_size;
     uint32_t total_size;
 } flash_ops_t;

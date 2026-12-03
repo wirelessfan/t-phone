@@ -255,11 +255,6 @@ static void dw_spi_quad_enable(DW_SPI_REG *spi_reg_ptr, DEV_QSPI_CONFIG_PTR conf
 {
 	dw_spi_disable(spi_reg_ptr);
 
-    // spi_reg_ptr->CTRLR0 |=  ((0x2 << 23) | (0x2 << 8));// Quad Frame Format. read mode
-    // spi_reg_ptr->SPI_CTRLR0 = (0x8 << 11) | (0x2 << 8) | (0x6 << 2) | (0x1 << 0);
-    // // 8 wait cycles | 8bit instruction | 24bit address | only instruction sent in standard mode.
-    // spi_reg_ptr->CTRLR1 = len;
-
     spi_reg_ptr->CTRLR0 |= ((0x2 << 22) | (config->transfer_mode << 10));
     spi_reg_ptr->SPI_CTRLR0 = (config->wait_cycles << 11) | \
                               (config->inst_len << 8) | \
@@ -305,7 +300,6 @@ static void dw_spi_flash_disable(DW_SPI_REG *spi_reg_ptr)
 {
     dw_spi_disable(spi_reg_ptr);
 
-    // spi_reg_ptr->CTRLR0 &= ~((0x3 << 22) | (0x3 << 10));
     spi_reg_ptr->CTRLR0 = 0x7;
     spi_reg_ptr->CTRLR1 = 0;
     spi_reg_ptr->SPI_CTRLR0 = 0;
@@ -364,13 +358,8 @@ static uint32_t dw_spi_dma_write(DEV_SPI_INFO *spi_info_ptr, DEV_DMA_CONFIG_PTR 
 
     spi_reg_ptr->TXFTLR = 0;
     spi_reg_ptr->RXFTLR = 0;
+	spi_reg_ptr->AXIARLEN = 0x00000300;
 
-    // spi_reg_ptr->AXIAWLEN = 0x00000300; // Used in Read  8:x -> AWLEN=3(4 beats per AXI burst)
-#if  (CONFIG_CPTOP_VERSION==0x1)	
-    spi_reg_ptr->AXIARLEN = 0x00000000; // Used in Write 0x00000000
-#else
-	spi_reg_ptr->AXIARLEN = 0x00000300; // Used in Write 0x00000000
-#endif
     dw_spi_dma_enable(spi_reg_ptr);
     dw_spi_enable(spi_reg_ptr);
 
@@ -406,7 +395,7 @@ static uint32_t dw_spi_dma_write(DEV_SPI_INFO *spi_info_ptr, DEV_DMA_CONFIG_PTR 
 #endif
     int_done_flag = 0;
     count = ((spi_reg_ptr->SR & 0xffff8000) >> 15);
-    // io_printf("count: %d\n", count);
+
     dw_spi_dma_disable(spi_ctrl_ptr);
     return count;
 }
@@ -452,14 +441,7 @@ static uint32_t dw_spi_dma_xfer(DEV_SPI_INFO *spi_info_ptr, DEV_DMA_CONFIG_PTR c
 
     spi_reg_ptr->TXFTLR = 0;
     spi_reg_ptr->RXFTLR = 0;
-
-  
-#if  (CONFIG_CPTOP_VERSION==0x1)	
-    spi_reg_ptr->AXIAWLEN = 0x00000000; // Used in Write 0x00000000
-#else
-	spi_reg_ptr->AXIAWLEN = 0x00000300; // Used in Read  8:x -> AWLEN=3(4 beats per AXI burst)   0x00000000
-    // spi_reg_ptr->AXIARLEN = 0x00000f00; // Used in Write  //必须f00
-#endif
+	spi_reg_ptr->AXIAWLEN = 0x00000300;
 
     dw_spi_dma_enable(spi_reg_ptr);
     dw_spi_enable(spi_reg_ptr);
@@ -745,7 +727,6 @@ error_exit:
  */
 static void dw_spi_enable_interrupt(DEV_SPI_INFO *spi_info_ptr)
 {
-#ifndef U560_ROMBOOT
 	DW_SPI_CTRL *spi_ctrl_ptr = (DW_SPI_CTRL *)(spi_info_ptr->spi_ctrl);
     DW_SPI_REG *spi_reg_ptr = (DW_SPI_REG *)(spi_ctrl_ptr->dw_spi_regs);
 
@@ -757,7 +738,6 @@ static void dw_spi_enable_interrupt(DEV_SPI_INFO *spi_info_ptr)
 	}
 
     spi_reg_ptr->IMR |= DW_SPI_IMR_DMADONEIM;
-#endif
 }
 /**
  * @brief	disable designware spi interrupt
@@ -765,7 +745,6 @@ static void dw_spi_enable_interrupt(DEV_SPI_INFO *spi_info_ptr)
  */
 static void dw_spi_disable_interrupt(DEV_SPI_INFO *spi_info_ptr)
 {
-#ifndef U560_ROMBOOT
 	DW_SPI_CTRL *spi_ctrl_ptr = (DW_SPI_CTRL *)(spi_info_ptr->spi_ctrl);
 
 	/** disable spi send&receive interrupt after disable spi interrupt */
@@ -779,7 +758,6 @@ static void dw_spi_disable_interrupt(DEV_SPI_INFO *spi_info_ptr)
 		IRQ_Disable(spi_ctrl_ptr->intno);
 	}
 	spi_ctrl_ptr->int_status &= ~(DW_SPI_GINT_ENABLE);
-#endif
 }
 
 static void dw_spi_reset_device(DEV_SPI_INFO *spi_info_ptr)
@@ -899,11 +877,9 @@ static uint32_t dw_spi_tx_max(DW_SPI_CTRL *spi_ctrl_ptr)
 {
 	uint32_t tx_left, tx_room;
 	DW_SPI_TRANSFER *xfer = &(spi_ctrl_ptr->dw_xfer);
-	// DW_SPI_REG *spi_reg_ptr = (DW_SPI_REG *)(spi_ctrl_ptr->dw_spi_regs);
 
 	tx_left = (xfer->xfer_len - xfer->tx_idx) / xfer->nbytes;
 	tx_room = dw_spi_get_txavail(spi_ctrl_ptr);
-	// tx_room = spi_ctrl_ptr->tx_fifo_len - spi_reg_ptr->TXFLR;
 
 	return (tx_left < tx_room) ? tx_left : tx_room;
 }
@@ -912,11 +888,9 @@ static uint32_t dw_spi_rx_max(DW_SPI_CTRL *spi_ctrl_ptr)
 {
 	uint32_t rx_left, rx_room;
 	DW_SPI_TRANSFER *xfer = &(spi_ctrl_ptr->dw_xfer);
-	// DW_SPI_REG *spi_reg_ptr = (DW_SPI_REG *)(spi_ctrl_ptr->dw_spi_regs);
 
 	rx_left = (xfer->xfer_len - xfer->rx_idx) / xfer->nbytes;
 	rx_room = dw_spi_get_rxavail(spi_ctrl_ptr);
-	// rx_room = spi_reg_ptr->RXFLR;
 
 	return (rx_left < rx_room) ? rx_left : rx_room;
 }
@@ -1116,7 +1090,6 @@ static int32_t dw_spi_poll_transfer(DEV_SPI_INFO *spi_info_ptr)
 		len += dw_spi_writer(spi_info_ptr);
 		len += dw_spi_reader(spi_info_ptr);
 
-		/** 下面这个操作未影响断流间隔*/
 		if(check_constant(len))
 		{
 			record += 1;
@@ -1148,17 +1121,12 @@ static uint32_t dw_spi_quad_transfer(DEV_SPI_INFO *spi_info_ptr, DEV_SPI_PAK_PTR
 
 	dw_spi_psnd_dat(spi_reg_ptr, pak->cmd);
 
-    /* TODO  here need test, if the dwc_ssi reg has been configed with addr length=0, 
-    do we still need to put data into fifo(DR). */
-    // if(config->addr_len > 0){
-		dw_spi_psnd_dat(spi_reg_ptr, pak->addr32);
-	// }
+	dw_spi_psnd_dat(spi_reg_ptr, pak->addr32);
 
 	if (config->transfer_mode == TX_ONLY)
     {
 		for (i = 0; i < pak->data_len; i++) {
         	dw_spi_psnd_dat(spi_reg_ptr, pak->data_ptr[i]);
-			// dw_spi_snd_dat(spi_reg_ptr, pak->data_ptr[i]);
 		}
 	}
 	else
@@ -1203,85 +1171,33 @@ static uint32_t dw_spi_flash_read(DEV_SPI_INFO *spi_info_ptr, DEV_SPI_READ_PAK_P
 
     old_time = GTime_getLow32() >> 10;
     while(len < pak->data_len) {
-            while (dw_spi_rxflr(spi_reg_ptr)) {
-                pak->data_ptr[len++] = dw_spi_getdata(spi_reg_ptr);
-                if (len == pak->data_len) {
-                    break;
-                }
-            }
+		while (dw_spi_rxflr(spi_reg_ptr)) {
+			pak->data_ptr[len++] = dw_spi_getdata(spi_reg_ptr);
+			if (len == pak->data_len) {
+				break;
+			}
+		}
 
-    new_time = GTime_getLow32() >> 10;
+		new_time = GTime_getLow32() >> 10;
 
-        if (len == pak->data_len) {
-            break;
-        }
-        
-        if(new_time < old_time)
-        {
-            if(new_time > 10000)
-                break;
-        }
-        else if(new_time - old_time > 10000)
-        {
-            break;
-        }
+		if (len == pak->data_len) {
+			break;
+		}
+		
+		if(new_time < old_time)
+		{
+			if(new_time > 10000)
+				break;
+		}
+		else if(new_time - old_time > 10000)
+		{
+			break;
+		}
     }
-
 
 	dw_spi_flash_disable(spi_reg_ptr);
 	spi_info_ptr->status &= ~DEV_IN_XFER;
 	return len;
-}
-
-static uint32_t dw_spi_xip_enable(DW_SPI_REG *spi_reg_ptr)
-{
-    dw_spi_disable(spi_reg_ptr);
-    // io_out32(BASE_QSPI_RF+0x10 , 0x01);//slave is enable
-    spi_reg_ptr->SER = 0x01;  //slave is enable
-    // io_out32(BASE_QSPI_RF+0x00 , 0x8083431f);//tx_and_rx
-    spi_reg_ptr->CTRLR0 = 0x8083431F;
-    // io_out32(BASE_QSPI_RF+0x04 , 0x08);
-    spi_reg_ptr->CTRLR1 = 0x08;
-
-    // io_out32(BASE_QSPI_RF+0x14 , 0x04);
-    spi_reg_ptr->BAUDR = 0x04;
-
-    // io_out32(BASE_QSPI_RF+0xF4 , 0x10021a);//spi_ctrl,24bit address,8bit instruction ,wait cycles ,0
-    spi_reg_ptr->SPI_CTRLR0 = 0x10021A; //spi_ctrl,24bit address,8bit instruction ,wait cycles ,0
-
-    // io_out32(BASE_QSPI_RF+0xF8 , 0x00);
-    spi_reg_ptr->DDR_DRIVE_EDGE = 0x00;
-    // io_out32(BASE_QSPI_RF+0x0C , 0x04);
-    spi_reg_ptr->MWCR = 0x04;
-    // io_out32(BASE_QSPI_RF+0x18 , 0xA0013);
-    spi_reg_ptr->TXFTLR = 0xA0013;
-    // io_out32(BASE_QSPI_RF+0x1C , 0x18);
-    spi_reg_ptr->RXFTLR = 0x18;
-    // io_out32(BASE_QSPI_RF+0x2C , 0x09A3);
-    spi_reg_ptr->IMR = 0x09A3;
-
-    // io_out32(BASE_QSPI_RF+0x118 , 0xA0000);
-    spi_reg_ptr->SPI_CTRLR1 = 0xA0000;
-    // io_out32(BASE_QSPI_RF+0x100 , 0x60);//xip_incr_inst
-    spi_reg_ptr->XIP_INCR_INST = 0x60;
-    // io_out32(BASE_QSPI_RF+0x104 , 0x62);//xip_wrap_inst
-    spi_reg_ptr->XIP_WRAP_INST = 0x62;
-
-    // io_out32(BASE_QSPI_RF+0x108 , 0x41046a);//xip_wrap_inst 17:13 wait cycles 8
-    spi_reg_ptr->XIP_CTRL = 0x41046A;
-    // io_out32(BASE_QSPI_RF+0x10c , 0x1);
-    spi_reg_ptr->XIP_SER = 0x1;
-
-    // io_out32(BASE_QSPI_RF+0x140 , 0x80);//xip_write_incr_inst
-    spi_reg_ptr->XIP_WRITE_INCR_INST = 0x80;
-    // io_out32(BASE_QSPI_RF+0x144 , 0x82);//xip_write_wrap_inst
-    spi_reg_ptr->XIP_WRITE_WRAP_INST = 0x82;
-    // io_out32(BASE_QSPI_RF+0x148 , 0x26a);//xip_write_wrap_inst
-    spi_reg_ptr->XIP_WRITE_CTRL = 0x26A;
-
-    // io_out32(BASE_QSPI_RF+0x08 , 0x01);
-    dw_spi_enable(spi_reg_ptr);
-    return E_OK;
 }
 
 /**
@@ -1649,7 +1565,6 @@ int32_t dw_spi_control(DEV_SPI *spi_obj, uint32_t ctrl_cmd, void *param)
         ercd = dw_spi_dma_xfer(spi_info_ptr, (DEV_DMA_CONFIG_PTR)param);
         break;
     case SPI_CMD_XIP_XFER:
-        ercd = dw_spi_xip_enable(spi_reg_ptr);
         break;
 	case SPI_CMD_FLASH_READ:
         ercd = dw_spi_flash_read(spi_info_ptr, (DEV_SPI_READ_PAK_PTR)param);
