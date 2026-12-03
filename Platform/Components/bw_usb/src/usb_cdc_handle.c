@@ -22,12 +22,11 @@ History:
 #include "u560_cplog_trace_relay.h"
 #include "u560_cpcomm.h"
 #include "mem_share.h"
-#include "usb_trace_if.h"
-#if ENABLE_U560_UART_AT
-#include "uart_at.h"
-#endif
 #if defined(ENABLE_U560_CONTROL_PLANE) && (ENABLE_U560_CONTROL_PLANE == 1)
 #include "u560_usb_trace_cli.h"
+#endif
+#if defined(ENABLE_U560_UART_AT) && (ENABLE_U560_UART_AT == 1)
+#include "uart_at.h"
 #endif
 
 #ifndef U560_USB_DEFAULT_STATE
@@ -38,9 +37,7 @@ static usb_device_mode_t g_usb_device_mode = (usb_device_mode_t)U560_USB_DEFAULT
 static int g_usb_net_mode = U560_USB_NET_MODE;
 USB_NOCACHE_RAM_SECTION ALIGNMENT_CACHELINE uint8_t g_usb_diag_rx_buffer[512];
 USB_NOCACHE_RAM_SECTION ALIGNMENT_CACHELINE uint8_t g_usb_at_rx_buffer[512];
-static volatile uint16_t usAtRxCount;
 static uint16_t usAtRxOffset;
-static volatile uint8_t ucAtTxBusy;
 static volatile uint8_t ucAtConfigured;
 static volatile uint32_t ulAtSession;
 USB_NOCACHE_RAM_SECTION ALIGNMENT_CACHELINE static uint8_t ucAtTx[512];
@@ -305,7 +302,6 @@ int UsbVcpInit(void)
     RndisHandleInfo.xUsbInstancePtr = &UsbInstance;
     ComDiagHandleInfo.rxData = g_usb_diag_rx_buffer;
     ComAtHandleInfo.rxData = g_usb_at_rx_buffer;
-
 
     if (usb_composite_prepare() != 0) return XST_FAILURE;
     usbPowerOn();
@@ -645,7 +641,6 @@ int u560_usb_trace_vcp_mode_set(u560_usb_trace_vcp_mode_t mode)
 
     UsbHandleInfo.xUsbLogVCPState = VCP_STATE_CLOSE;
     u560_cplog_trace_relay_set_ap_usb_log_open(0);
-    u560_usb_trace_set_owner(U560_TRACE_VCP_OWNER_NONE);
 
     g_usb_trace_vcp_mode = mode;
     taskEXIT_CRITICAL();
@@ -677,47 +672,56 @@ void usb_at_reset(int from_isr)
     (void)from_isr;
     ucAtConfigured = 0U;
     usAtRxOffset = 0U;
-    usAtRxCount = 0U;
-    ucAtTxBusy = 0U;
+    ComAtHandleInfo.rxSize = 0U;
+    ComAtHandleInfo.txSize = 0U;
     ulAtSession++;
+}
+
+static int usb_cdc_at_rx_resume(void)
+{
+    return EpBufferRecv(UsbInstance.PrivateData, USB_VCP_AT_BULK_OUT_EP,
+                        g_usb_at_rx_buffer, sizeof(g_usb_at_rx_buffer));
 }
 
 int usb_at_configure(u8 value)
 {
     usb_at_reset(1);
     if (value != 0U) {
-        int rc = EpBufferRecv(UsbInstance.PrivateData, USB_VCP_AT_BULK_OUT_EP,
-                              g_usb_at_rx_buffer, sizeof(g_usb_at_rx_buffer));
+        int rc = usb_cdc_at_rx_resume();
         ucAtConfigured = (rc == XST_SUCCESS);
         return rc;
     }
     return 0;
 }
 
-static void VcpATOutHandler(void *ref, u32 requested, u32 received)
+static void VcpATOutHandler(void *CallBackRef, u32 RequestedBytes, u32 BytesTxed)
 {
-    (void)ref;
-    (void)requested;
-    if (received == 0U) {
-        (void)EpBufferRecv(UsbInstance.PrivateData, USB_VCP_AT_BULK_OUT_EP,
-                           g_usb_at_rx_buffer, sizeof(g_usb_at_rx_buffer));
-    } else if (received <= sizeof(g_usb_at_rx_buffer)) {
-        usAtRxCount = (uint16_t)received;
-#if ENABLE_U560_UART_AT
-        if (UsbHandleInfo.xUsbInitState != USB_POLL_MODE)
-        {
-            uart_at_on_usb_rx_from_isr();
-        }
-#endif
+    (void)CallBackRef;
+    (void)RequestedBytes;
+    if (BytesTxed > sizeof(g_usb_at_rx_buffer)) {
+        return;
     }
+
+    ComAtHandleInfo.rxSize = (uint16_t)BytesTxed;
+    usAtRxOffset = 0U;
+    if (BytesTxed == 0U) {
+        (void)usb_cdc_at_rx_resume();
+        return;
+    }
+#if ENABLE_U560_UART_AT
+    if (UsbHandleInfo.xUsbInitState != USB_POLL_MODE)
+    {
+        uart_at_on_usb_rx_from_isr();
+    }
+#endif
 }
 
-static void VcpATInHandler(void *ref, u32 requested, u32 sent)
+static void VcpATInHandler(void *CallBackRef, u32 RequestedBytes, u32 BytesTxed)
 {
-    (void)ref;
-    (void)requested;
-    (void)sent;
-    ucAtTxBusy = 0U;
+    (void)CallBackRef;
+    (void)RequestedBytes;
+    (void)BytesTxed;
+    ComAtHandleInfo.txSize = 0U;
 }
 
 int u560_usb_session(uint32_t *session)
@@ -741,17 +745,13 @@ int u560_usb_read(uint32_t session, void *data, size_t size)
         taskEXIT_CRITICAL();
         return -1;
     }
-    size_t count = size < usAtRxCount ? size : usAtRxCount;
+    size_t available = ComAtHandleInfo.rxSize - usAtRxOffset;
+    size_t count = size < available ? size : available;
     if (count > 0U) {
         memcpy(data, g_usb_at_rx_buffer + usAtRxOffset, count);
-        usAtRxCount -= count;
         usAtRxOffset += count;
-        if (usAtRxCount == 0U) {
-            usAtRxOffset = 0U;
-            if (EpBufferRecv(UsbInstance.PrivateData, USB_VCP_AT_BULK_OUT_EP,
-                             g_usb_at_rx_buffer, sizeof(g_usb_at_rx_buffer)) != XST_SUCCESS) {
-                usb_at_reset(0);
-            }
+        if (usAtRxOffset == ComAtHandleInfo.rxSize && usb_cdc_at_rx_resume() != XST_SUCCESS) {
+            usb_at_reset(0);
         }
     }
     taskEXIT_CRITICAL();
@@ -767,14 +767,14 @@ int u560_usb_write(uint32_t session, const void *data, size_t size)
     int count = -1;
     if (ucAtConfigured && session == ulAtSession) {
         count = 0;
-        if (!ucAtTxBusy) {
+        if (ComAtHandleInfo.txSize == 0U) {
             memcpy(ucAtTx, data, size);
-            ucAtTxBusy = 1U;
+            ComAtHandleInfo.txSize = (uint16_t)size;
             if (EpBufferSend(UsbInstance.PrivateData, USB_VCP_AT_BULK_IN_EP,
                              ucAtTx, size) == XST_SUCCESS) {
                 count = (int)size;
             } else {
-                ucAtTxBusy = 0U;
+                ComAtHandleInfo.txSize = 0U;
                 count = -1;
             }
         }

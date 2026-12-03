@@ -753,6 +753,9 @@ static err_t usb_rndis_prepare_tx_frame(struct pbuf *p, usb_rndis_tx_frame *fram
     if ((p->next == NULL) && (p->len == p->tot_len) &&
         ((p->flags & PBUF_FLAG_IS_CUSTOM) != 0U) &&
         ((p->type_internal == PBUF_ROM)
+#if defined(ENABLE_U560_WIFI) && (ENABLE_U560_WIFI == 1) && (U560_USB_RNDIS_TX_WIFI_REF_ENABLE == 1)
+         || (aic_wifi_rx_pbuf_is_owned(p) != 0U)
+#endif
         ) &&
         ((((const uint8_t *)p->payload)[0] & 1U) == 0U))
     {

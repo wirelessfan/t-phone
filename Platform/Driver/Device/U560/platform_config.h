@@ -21,6 +21,10 @@ History:
 #define INLINE __inline__
 #endif
 
+#ifndef ENABLE_U560_SD
+#define ENABLE_U560_SD 0
+#endif
+
 #ifndef USB_NOCACHE_RAM_SECTION
 #define USB_NOCACHE_RAM_SECTION __attribute__((section(".usb_uncached")))
 #endif

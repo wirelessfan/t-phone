@@ -5,6 +5,7 @@ Description : DesignWare USB device controller operations.
 History:
 ***************************************************************************/
 
+#include "platform_config.h"
 #include "usb_dc_profile.h"
 static const struct usb_dc_profile *dc_profile;
 static volatile int dc_stop_failed;
@@ -12,6 +13,9 @@ static volatile int dc_stop_failed;
 volatile uint32_t g_usb_stop_timeout[4]; /* endpoint, EPCTL, EPINT, GINTSTS */
 int usb_dc_faulted(void) { return dc_stop_failed; }
 void usb_dc_set_profile(const struct usb_dc_profile *profile) { dc_profile=profile; }
+#if defined(ENABLE_U560_SD) && ENABLE_U560_SD == 1
+static uint32_t extra_ep_saved[16][6], extra_fifo_saved[16], epinfo_saved;
+#endif
 /*
  *  dwc  usb2.0  otg - device driver
  *  Focus Point
@@ -41,7 +45,6 @@ void usb_dc_set_profile(const struct usb_dc_profile *profile) { dc_profile=profi
 #include "dw_usb2_hw.h"
 #include "usb_def.h"
 #include "basic_io.h"
-#include "platform_config.h"
 #include "usleep.h"
 #include "u560_aon_cu.h"
 #include "irq_ctrl.h"
@@ -831,6 +834,16 @@ void usb_dc_low_level_init(void)
 		/*setup*/
 		usb_ep_xfer_desc_malloc(1,&g_dwc2_udc.setup_sg_xfter,NULL);
 
+#if defined(ENABLE_U560_SD) && ENABLE_U560_SD == 1
+        if (dc_profile) {
+            for (unsigned ep=1; ep<USB_NUM_BIDIR_ENDPOINTS; ++ep) {
+                if (dc_profile->extra_in & (1U<<ep))
+                    usb_ep_xfer_desc_malloc(1,&g_dwc2_udc.in_ep[ep].ep_sg_xfter,NULL);
+                if (dc_profile->extra_out & (1U<<ep))
+                    usb_ep_xfer_desc_malloc(1,&g_dwc2_udc.out_ep[ep].ep_sg_xfter,NULL);
+            }
+        }
+#endif
         /* RNDIS legacy single request; pipeline uses independent slabs. */
 		usb_ep_xfer_desc_malloc(RNDIS_XFER_DESC_SIZE,&g_dwc2_udc.in_ep[2].ep_sg_xfter,NULL); // USB_RNDIS_BULK_IN_EP = 2
 
@@ -861,6 +874,21 @@ void usb_dc_low_level_deinit(void)
         g_dwc2_udc.in_ep[2].ep_sg_xfter.num_descs = 0; // USB_RNDIS_BULK_IN_EP = 2
         g_dwc2_udc.in_ep[2].ep_sg_xfter.current_desc_idx = 0;
 
+#if defined(ENABLE_U560_SD) && ENABLE_U560_SD == 1
+        /* Mirror the extra endpoints allocated for the MSC profile */
+        if (dc_profile) {
+            for (i = 1; i < USB_NUM_BIDIR_ENDPOINTS; i++) {
+                if (dc_profile->extra_in & (1U << i)) {
+                    g_dwc2_udc.in_ep[i].ep_sg_xfter.num_descs = 0;
+                    g_dwc2_udc.in_ep[i].ep_sg_xfter.current_desc_idx = 0;
+                }
+                if (dc_profile->extra_out & (1U << i)) {
+                    g_dwc2_udc.out_ep[i].ep_sg_xfter.num_descs = 0;
+                    g_dwc2_udc.out_ep[i].ep_sg_xfter.current_desc_idx = 0;
+                }
+            }
+        }
+#endif
 
         /* Clear the descriptor pool content */
         memset(g_sg_desc_mem, 0, sizeof(g_sg_desc_mem));
@@ -940,6 +968,11 @@ int usb_dc_init(uint8_t ucIsFromTask)
         USB_OTG_DEV->DCTL |= USB_OTG_DCTL_SDIS;
         return ret;
     }
+#if defined(ENABLE_U560_SD) && ENABLE_U560_SD == 1
+    /* Core reset may clear SDIS. Keep the composite off the bus until the
+     * upper layer has installed callbacks and explicitly starts it. */
+    if (dc_profile && (dc_profile->flags & USB_DC_DEFER_ATTACH)) USB_OTG_DEV->DCTL |= USB_OTG_DCTL_SDIS;
+#endif
 
     /* Force Device Mode , must wait 25ms after Set by UG*/
     dwc2_set_mode(USB_OTG_MODE_DEVICE);
@@ -1058,6 +1091,47 @@ int usb_dc_init(uint8_t ucIsFromTask)
     USB_OTG_GLB->GINTMSK |= USB_OTG_GINTMSK_SOFM;
 #endif
 
+#if defined(ENABLE_U560_SD) && ENABLE_U560_SD == 1
+    if (dc_profile) {
+        uint32_t tx_bytes[16] = {
+            CONFIG_USB_DWC2_TX0_FIFO_SIZE, CONFIG_USB_DWC2_TX1_FIFO_SIZE,
+            CONFIG_USB_DWC2_TX2_FIFO_SIZE, CONFIG_USB_DWC2_TX3_FIFO_SIZE,
+            CONFIG_USB_DWC2_TX4_FIFO_SIZE, CONFIG_USB_DWC2_TX5_FIFO_SIZE,
+            CONFIG_USB_DWC2_TX6_FIFO_SIZE, CONFIG_USB_DWC2_TX7_FIFO_SIZE,
+            CONFIG_USB_DWC2_TX8_FIFO_SIZE, CONFIG_USB_DWC2_TX9_FIFO_SIZE,
+            CONFIG_USB_DWC2_TX10_FIFO_SIZE, CONFIG_USB_DWC2_TX11_FIFO_SIZE,
+            CONFIG_USB_DWC2_TX12_FIFO_SIZE, 0, 0, 0
+        };
+        uint32_t tx_words=0, rx_words=CONFIG_USB_DWC2_RX_FIFO_SIZE/4;
+        uint32_t depth=USB_OTG_GLB->GHWCFG3 >> 16;
+        uint32_t fifo_limit;
+        uint32_t old_tx_words=0;
+        for (uint32_t i=1; i<16; ++i) {
+            uint32_t dir=(USB_OTG_GLB->GHWCFG1 >> (i*2)) & 3U;
+            if (((dc_profile->extra_in & (1U<<i)) && (i>=endpoints || dir==2 || dir==3)) ||
+                ((dc_profile->extra_out & (1U<<i)) && (i>=endpoints || dir==1 || dir==3))) return -1;
+            if (dc_profile->tx_fifo_bytes[i]) tx_bytes[i]=dc_profile->tx_fifo_bytes[i];
+        }
+        for (uint32_t i=0; i<16; ++i) tx_words+=tx_bytes[i]/4;
+        /* Keep the original layout's unused tail. It may be reserved by
+         * this core for endpoint/DMA information, not available packet RAM. */
+        for (uint32_t i=0; i<13; ++i) old_tx_words+=tx_bytes[i]/4;
+        fifo_limit=rx_words+old_tx_words;
+        if (fifo_limit>depth) fifo_limit=depth;
+        if (fifo_limit < tx_words+256U) {
+            io_printf("usb: endpoint FIFO resources unavailable\n");
+            return -1;
+        }
+        /* Preserve all existing TX FIFOs. Borrow only the necessary RX space. */
+        if (rx_words+tx_words>fifo_limit) rx_words=fifo_limit-tx_words;
+        USB_OTG_GLB->GRXFSIZ=rx_words;
+        for (uint32_t i=0; i<sizeof(tx_bytes)/sizeof(tx_bytes[0]); ++i) dwc2_set_txfifo(i,tx_bytes[i]/4);
+        /* EPINFO must start after the expanded FIFO layout (DWC2 GDFIFOCFG). */
+        USB_OTG_GLB->GDFIFOCFG=depth | ((rx_words+tx_words)<<16);
+        dwc2_flush_txfifo(0x10U);
+        dwc2_flush_rxfifo();
+    } else
+#endif
     {
     USB_OTG_GLB->GRXFSIZ = (CONFIG_USB_DWC2_RX_FIFO_SIZE / 4);
 
@@ -1138,6 +1212,13 @@ int usb_dc_deinit(void)
         }
         else
         {
+#if defined(ENABLE_U560_SD) && ENABLE_U560_SD == 1
+          if (dc_profile && (dc_profile->flags & USB_DC_DMA_STOP)) {
+              /* A host reset can interrupt an armed OUT transfer. Wait for
+               * disable completion before the next SET_CONFIGURATION. */
+              if (usbd_ep_close(0x80U | i) != 0 || usbd_ep_close(i) != 0) return -1;
+          } else
+#endif
           {
           if (USB_OTG_INEP(i)->DIEPCTL & USB_OTG_DIEPCTL_EPENA) {
               USB_OTG_INEP(i)->DIEPCTL = (USB_OTG_DIEPCTL_EPDIS | USB_OTG_DIEPCTL_SNAK);
@@ -1155,8 +1236,24 @@ int usb_dc_deinit(void)
         USB_OTG_INEP(i)->DIEPINT = 0xFBFFU;
         USB_OTG_OUTEP(i)->DOEPTSIZ = 0U;
         USB_OTG_OUTEP(i)->DOEPINT = 0xFBFFU;
+#if defined(ENABLE_U560_SD) && ENABLE_U560_SD == 1
+        if (dc_profile && (dc_profile->flags & USB_DC_DMA_STOP)) {
+            /* An aborted transfer has no completion callback to retire it. */
+            g_dwc2_udc.in_ep[i].ep_sg_xfter.num_descs = 0;
+            g_dwc2_udc.in_ep[i].ep_sg_xfter.current_desc_idx = 0;
+            g_dwc2_udc.out_ep[i].ep_sg_xfter.num_descs = 0;
+            g_dwc2_udc.out_ep[i].ep_sg_xfter.current_desc_idx = 0;
+        }
+#endif
     }
 
+#if defined(ENABLE_U560_SD) && ENABLE_U560_SD == 1
+    if (dc_profile && (dc_profile->flags & USB_DC_DMA_STOP)) {
+        /* Flush again after DMA endpoints have actually stopped. */
+        dwc2_flush_txfifo(0x10U);
+        dwc2_flush_rxfifo();
+    }
+#endif
     if (USING_DESC_DMA) {
         dwc2_flush_txfifo(0x10U);
         dwc2_flush_rxfifo();
@@ -1455,7 +1552,7 @@ int usbd_ep_start_write(const uint8_t ep, const uint8_t *data, uint32_t data_len
 
 #ifdef CONFIG_USB_DWC2_DMA_ENABLE
 #if  (CONFIG_CPTOP_VERSION==0x1)
-    if ((memaddr & 0xFFF00000) == DMA_MEM_LLRAM_REMAP_OFFSET) {
+    if (((uintptr_t)data & 0xFFF00000U) == DMA_MEM_LLRAM_REMAP_OFFSET) {
         USB_OTG_INEP(ep_idx)->DIEPDMA = (uint32_t)(data - DMA_MEM_LLRAM_REMAP_OFFSET);
     } else {
         USB_OTG_INEP(ep_idx)->DIEPDMA = (uint32_t)(data);
@@ -1634,7 +1731,7 @@ int usbd_ep_start_write(const uint8_t ep, const uint8_t *data, uint32_t data_len
 
 #ifdef CONFIG_USB_DWC2_DMA_ENABLE
 #if  (CONFIG_CPTOP_VERSION==0x1)
-    if (((uintptr_t)data & 0xFFF00000U) == DMA_MEM_LLRAM_REMAP_OFFSET) {
+    if ((memaddr & 0xFFF00000) == DMA_MEM_LLRAM_REMAP_OFFSET) {
         USB_OTG_INEP(ep_idx)->DIEPDMA = (uint32_t)(data - DMA_MEM_LLRAM_REMAP_OFFSET);
     } else {
         USB_OTG_INEP(ep_idx)->DIEPDMA = (uint32_t)(data);
@@ -1722,6 +1819,13 @@ int usbd_ep_start_write_sg(const uint8_t ep, usb_request_cb * urb)
         usb_xfer_desc_ptr->ctrl.in.ioc = 0;
     }
 
+#if defined(ENABLE_U560_SD) && ENABLE_U560_SD == 1
+    /* Streaming endpoints suppress automatic ZLP between DMA buffers. */
+    if (dc_profile && (dc_profile->no_auto_zlp & (1U << ep_idx))) {
+        usb_xfer_desc_ptr->ctrl.in.sp = (data_len == 0U) ||
+            ((data_len % g_dwc2_udc.in_ep[ep_idx].ep_mps) != 0U);
+    }
+#endif
 
     usb_xfer_desc_ptr->ctrl.in.bs = 0;
 
@@ -3319,6 +3423,24 @@ static inline void Usbd_SaveRigster_Context(void)
 	usb_pwr_ctx.saved_registers[DOEPTSIZ12] = USB_OTG_OUTEP(12)->DOEPTSIZ;
 	usb_pwr_ctx.saved_registers[DOEPCTL12] = USB_OTG_OUTEP(12)->DOEPCTL;
 	usb_pwr_ctx.saved_registers[DOEPDMA12] = USB_OTG_OUTEP(12)->DOEPDMA;
+#if defined(ENABLE_U560_SD) && ENABLE_U560_SD == 1
+    if (dc_profile) {
+        for (unsigned ep=1; ep<16; ++ep) {
+            if (dc_profile->extra_in & (1U<<ep)) {
+                extra_ep_saved[ep][0] = USB_OTG_INEP(ep)->DIEPTSIZ;
+                extra_ep_saved[ep][1] = USB_OTG_INEP(ep)->DIEPCTL;
+                extra_ep_saved[ep][2] = USB_OTG_INEP(ep)->DIEPDMA;
+            }
+            if (dc_profile->extra_out & (1U<<ep)) {
+                extra_ep_saved[ep][3] = USB_OTG_OUTEP(ep)->DOEPTSIZ;
+                extra_ep_saved[ep][4] = USB_OTG_OUTEP(ep)->DOEPCTL;
+                extra_ep_saved[ep][5] = USB_OTG_OUTEP(ep)->DOEPDMA;
+            }
+            extra_fifo_saved[ep] = USB_OTG_GLB->DIEPTXF[ep-1];
+        }
+        epinfo_saved = USB_OTG_GLB->GDFIFOCFG;
+    }
+#endif
 
 
 }
@@ -3396,6 +3518,24 @@ static inline void Usbd_RestoreRigster_Context(void)
 	USB_OTG_OUTEP(12)->DOEPTSIZ = usb_pwr_ctx.saved_registers[DOEPTSIZ12];
 	USB_OTG_OUTEP(12)->DOEPCTL = usb_pwr_ctx.saved_registers[DOEPCTL12];
 	USB_OTG_OUTEP(12)->DOEPDMA = usb_pwr_ctx.saved_registers[DOEPDMA12];
+#if defined(ENABLE_U560_SD) && ENABLE_U560_SD == 1
+    if (dc_profile) {
+        for (unsigned ep=1; ep<16; ++ep) {
+            if (dc_profile->extra_in & (1U<<ep)) {
+                USB_OTG_INEP(ep)->DIEPTSIZ = extra_ep_saved[ep][0];
+                USB_OTG_INEP(ep)->DIEPCTL = extra_ep_saved[ep][1];
+                USB_OTG_INEP(ep)->DIEPDMA = extra_ep_saved[ep][2];
+            }
+            if (dc_profile->extra_out & (1U<<ep)) {
+                USB_OTG_OUTEP(ep)->DOEPTSIZ = extra_ep_saved[ep][3];
+                USB_OTG_OUTEP(ep)->DOEPCTL = extra_ep_saved[ep][4];
+                USB_OTG_OUTEP(ep)->DOEPDMA = extra_ep_saved[ep][5];
+            }
+            USB_OTG_GLB->DIEPTXF[ep-1] = extra_fifo_saved[ep];
+        }
+        USB_OTG_GLB->GDFIFOCFG = epinfo_saved;
+    }
+#endif
 
 }
 
