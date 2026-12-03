@@ -99,7 +99,7 @@ int u560_cplog_trace_relay_init(void);
 void u560_cplog_trace_relay_set_ap_usb_enabled(int enabled);
 void u560_cplog_trace_relay_set_ap_usb_log_open(int open);
 void u560_cplog_trace_relay_set_ap_usb_log_open_from_isr(int open);
-void u560_cplog_trace_relay_on_usb_disconnect(void);
+void u560_cplog_trace_relay_on_usb_disconnect(int from_isr);
 int u560_cplog_trace_relay_request_dump_replay(void);
 int u560_cplog_trace_relay_get_diag(u560_cplog_trace_relay_diag_t *diag);
 

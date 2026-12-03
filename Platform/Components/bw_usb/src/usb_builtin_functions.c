@@ -10,6 +10,9 @@ History:
 #include "usb_builtin_functions.h"
 #include "usb_cdc_handle.h"
 #include "usb_ch9.h"
+#include "u560_cplog_trace_relay.h"
+
+extern volatile uint32_t ulPortInterruptNesting;
 #include "usb_diag.h"
 #include "usb_rndis_core.h"
 
@@ -56,7 +59,13 @@ int usb_diag_configure(u8 value)
 }
 int usb_trace_configure(u8 value)
 {
-    return value ? EpBufferRecv(UsbInstance.PrivateData,USB_VCP_TRC_BULK_OUT_EP,UsbHandleInfo.xUsbCmd,sizeof(UsbHandleInfo.xUsbCmd)) : 0;
+    if (value == 0u)
+    {
+        u560_cplog_trace_relay_on_usb_disconnect(ulPortInterruptNesting != 0u);
+        return 0;
+    }
+    return EpBufferRecv(UsbInstance.PrivateData, USB_VCP_TRC_BULK_OUT_EP,
+                        UsbHandleInfo.xUsbCmd, sizeof(UsbHandleInfo.xUsbCmd));
 }
 void usb_network_reset(int from_isr)
 {

@@ -48,6 +48,7 @@ static volatile u560_usb_trace_vcp_mode_t g_usb_trace_vcp_mode = U560_USB_TRACE_
 
 extern void Usb_ReadSetupPasktet(void);
 extern void USBD_IRQHandler(void);
+extern volatile uint32_t ulPortInterruptNesting;
 
 static void VcpATOutHandler(void *CallBackRef, u32 RequestedBytes, u32 BytesTxed);
 static void VcpATInHandler(void *CallBackRef, u32 RequestedBytes, u32 BytesTxed);
@@ -561,10 +562,6 @@ static void VcpLogTraceOutHandler(void *CallBackRef, u32 RequestedBytes, u32 Byt
              (log_cmd_state == VCP_STATE_CLOSE)))
         {
             UsbHandleInfo.xUsbLogVCPState = (uint8_t)log_cmd_state;
-            if (UsbHandleInfo.xUsbLogVCPState == VCP_STATE_CLOSE)
-            {
-                u560_usb_trace_set_owner(U560_TRACE_VCP_OWNER_NONE);
-            }
             if (poll_mode != 0)
             {
                 if (UsbHandleInfo.xUsbLogVCPState == VCP_STATE_CLOSE)
@@ -597,16 +594,14 @@ static void VcpLogTraceInHandler(void *CallBackRef, u32 RequestedBytes, u32 Byte
     void *done_para;
 
     (void)CallBackRef;
-    (void)RequestedBytes;
 
     done_cb = UsbHandleInfo.pUsbTransDoneCb;
     done_para = UsbHandleInfo.pPara;
     if (done_cb != NULL)
     {
-        (void)done_cb(done_para, UsbHandleInfo.xUsbInitState, 1u);
+        uint8_t state = (RequestedBytes == BytesTxed) ? UsbHandleInfo.xUsbInitState : USB_NULL_MODE;
+        (void)done_cb(done_para, state, ulPortInterruptNesting != 0u);
     }
-
-    (void)BytesTxed;
 }
 
 u560_usb_trace_vcp_mode_t u560_usb_trace_vcp_mode_get(void)
@@ -864,8 +859,6 @@ void Usb_NotifyDisconnected(uint8_t ucIsFromTask)
 {
     UsbHandleInfo.xUsbLogVCPState = VCP_STATE_CLOSE;
     u560_cplog_trace_relay_set_ap_usb_log_open(0);
-    u560_cplog_trace_relay_on_usb_disconnect();  /* reset tx_busy stuck by mid-transfer unplug */
-    u560_usb_trace_set_owner(U560_TRACE_VCP_OWNER_NONE);
 #if defined(ENABLE_U560_CONTROL_PLANE) && (ENABLE_U560_CONTROL_PLANE == 1)
     u560_usb_trace_cli_on_usb_disconnect_from_isr();
 #endif
@@ -918,7 +911,7 @@ void usbd_event_handler(uint8_t event)
     if (event == USBD_EVENT_RESET)
     {
         int poll_mode = (UsbHandleInfo.xUsbInitState == USB_POLL_MODE);
-        usb_function_reset(1);
+        usb_function_reset(ulPortInterruptNesting != 0u);
         /* DMA was stopped by the reset handler. Release a fatal sender
          * waiting for a completion that the host reset has cancelled. */
         if (poll_mode != 0) usb_diag_on_transport_down();

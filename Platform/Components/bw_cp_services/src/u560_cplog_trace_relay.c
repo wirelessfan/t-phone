@@ -689,8 +689,11 @@ static int32_t prvTraceTxDone(void *pPara, uint8_t usbInitState, uint8_t isInIsr
     TaskHandle_t wait_task;
     UBaseType_t saved_mask;
 
-    (void)pPara;
-    (void)usbInitState;
+    if (pPara != NULL)
+    {
+        *(volatile int *)pPara = (usbInitState != USB_NULL_MODE) ? 0 :
+                                 ((UsbHandleInfo.xUsbLogVCPState == VCP_STATE_OPEN) ? -4 : -2);
+    }
 
     wait_task = s_trace_relay.tx_wait_task;
     s_trace_relay.tx_busy = 0u;
@@ -728,6 +731,8 @@ static int prvUsbTraceSend(const uint8_t *buf, uint32_t len)
 {
     TickType_t start_tick;
     UBaseType_t saved_mask;
+    volatile int result = 1;
+    int timed_out = 0;
 
     if ((buf == (const uint8_t *)0) || (len == 0u))
     {
@@ -735,13 +740,15 @@ static int prvUsbTraceSend(const uint8_t *buf, uint32_t len)
         return -1;
     }
 
-    if ((UsbInstance.PrivateData == 0) || (UsbHandleInfo.xUsbLogVCPState != VCP_STATE_OPEN))
+    saved_mask = taskENTER_CRITICAL_FROM_ISR();
+    if ((UsbInstance.PrivateData == 0) || (UsbHandleInfo.xUsbInitState == USB_NULL_MODE) ||
+        (UsbHandleInfo.xUsbLogVCPState != VCP_STATE_OPEN))
     {
+        taskEXIT_CRITICAL_FROM_ISR(saved_mask);
         s_trace_relay.last_tx_ret = -2;
         return -2;
     }
 
-    saved_mask = taskENTER_CRITICAL_FROM_ISR();
     if ((u560_usb_trace_get_owner() != U560_TRACE_VCP_OWNER_NONE) &&
         (u560_usb_trace_get_owner() != U560_TRACE_VCP_OWNER_CPLOG))
     {
@@ -760,10 +767,9 @@ static int prvUsbTraceSend(const uint8_t *buf, uint32_t len)
     /* Declare CPLOG ownership of the trace IN endpoint so the serial
      * bridge can see it before overwriting the callback slot. */
     u560_usb_trace_set_owner(U560_TRACE_VCP_OWNER_CPLOG);
-    taskEXIT_CRITICAL_FROM_ISR(saved_mask);
 
     UsbHandleInfo.pUsbTransDoneCb = prvTraceTxDone;
-    UsbHandleInfo.pPara = NULL;
+    UsbHandleInfo.pPara = (void *)&result;
 
     prvBarrier();
     s_trace_relay.tx_busy = 1u;
@@ -773,7 +779,6 @@ static int prvUsbTraceSend(const uint8_t *buf, uint32_t len)
         s_trace_relay.tx_busy = 0u;
         s_trace_relay.tx_wait_task = NULL;
         s_trace_relay.last_tx_ret = -4;
-        saved_mask = taskENTER_CRITICAL_FROM_ISR();
         if (u560_usb_trace_get_owner() == U560_TRACE_VCP_OWNER_CPLOG)
         {
             u560_usb_trace_set_owner(U560_TRACE_VCP_OWNER_NONE);
@@ -787,17 +792,32 @@ static int prvUsbTraceSend(const uint8_t *buf, uint32_t len)
         return -4;
     }
 
+    taskEXIT_CRITICAL_FROM_ISR(saved_mask);
     start_tick = xTaskGetTickCount();
-    while (s_trace_relay.tx_busy != 0u)
+    while (result == 1)
     {
-        if ((xTaskGetTickCount() - start_tick) >= pdMS_TO_TICKS(U560_CPLOG_TRACE_TX_MS))
+        if (!timed_out && ((xTaskGetTickCount() - start_tick) >= pdMS_TO_TICKS(U560_CPLOG_TRACE_TX_MS)))
         {
-            /* Keep tx_busy set until the late USB completion callback arrives.
-             * Otherwise a later CPLOG send could overwrite the single callback
-             * slot while the timed-out transfer is still owned by USB HW. */
-            s_trace_relay.tx_wait_task = NULL;
-            s_trace_relay.last_tx_ret = -5;
-            return -5;
+            saved_mask = taskENTER_CRITICAL_FROM_ISR();
+            if (result == 1)
+            {
+                if (s_trace_relay.tx_wait_task == s_trace_relay.dump_task)
+                {
+                    /* The dump sender has a bounded wait. Detach its stack result. */
+                    UsbHandleInfo.pPara = NULL;
+                    s_trace_relay.tx_wait_task = NULL;
+                    result = -5;
+                }
+                else
+                {
+                    /* Keep this page until completion or a confirmed USB reset. */
+                    s_trace_relay.tx_ret_timeout_cnt++;
+                    timed_out = 1;
+                }
+                s_trace_relay.last_tx_ret = -5;
+            }
+            taskEXIT_CRITICAL_FROM_ISR(saved_mask);
+            continue;
         }
 
         if (UsbHandleInfo.xUsbInitState == USB_POLL_MODE)
@@ -805,15 +825,17 @@ static int prvUsbTraceSend(const uint8_t *buf, uint32_t len)
             UsbPollHandler(UsbHandleInfo.xUsbInstancePtr);
         }
 
-        (void)ulTaskNotifyTake(pdTRUE, 1u);
+        (void)ulTaskNotifyTake(pdTRUE, (timed_out && UsbHandleInfo.xUsbInitState != USB_POLL_MODE) ?
+                                       portMAX_DELAY : 1u);
     }
 
-    return 0;
+    s_trace_relay.last_tx_ret = result;
+    return result;
 }
 
 static int prvSendTraceString(const char *str, uint32_t fatal_level)
 {
-    uint8_t logMessage[256];
+    static uint8_t logMessage[256] __attribute__((aligned(4)));
     int len;
     uint32_t msgSize;
 
@@ -822,6 +844,7 @@ static int prvSendTraceString(const char *str, uint32_t fatal_level)
         return -1;
     }
 
+    if (s_trace_relay.tx_busy) return -3;
     memset(logMessage, 0, sizeof(logMessage));
     len = snprintf((char *)&logMessage[U560_TRACE_STR_HEAD_LEN],
                    sizeof(logMessage) - U560_TRACE_STR_HEAD_LEN,
@@ -870,6 +893,7 @@ static int prvSendDumpChunk(const TrcDumpHeader_t *hdr, const uint8_t *payload, 
         return -1;
     }
 
+    if (s_trace_relay.tx_busy) return -3;
     memcpy(s_cpassert_dump_tx_buf, hdr, sizeof(*hdr));
     total_len = (uint32_t)sizeof(*hdr);
     if ((payload != (const uint8_t *)0) && (payload_len != 0u))
@@ -1434,7 +1458,8 @@ static void prvTraceTask(void *arg)
         int progressed = 0;
 
         TickType_t current_wait = wait_ticks;
-        if ((s_trace_relay.usb_enabled != 0u) && (s_trace_relay.dump_active == 0u) &&
+        if ((UsbHandleInfo.xUsbLogVCPState == VCP_STATE_OPEN) &&
+            (s_trace_relay.usb_enabled != 0u) && (s_trace_relay.dump_active == 0u) &&
             (prvSharedReady() != 0) &&
             ((prvQueueDepth(0u) != 0u) || (prvQueueDepth(1u) != 0u)))
         {
@@ -1890,32 +1915,21 @@ void u560_cplog_trace_relay_set_ap_usb_log_open_from_isr(int open)
     }
 }
 
-void u560_cplog_trace_relay_on_usb_disconnect(void)
+void u560_cplog_trace_relay_on_usb_disconnect(int from_isr)
 {
-    TaskHandle_t wait_task;
-
-    /*
-     * If a CP-log USB IN transfer was in flight when the cable was
-     * unplugged, the TX-done callback will never fire — tx_busy stays
-     * stuck at 1 and all subsequent prvUsbTraceSend() calls bail out
-     * with -3.  Reset the state here so the relay can resume after
-     * reconnection.
-     */
-    wait_task = s_trace_relay.tx_wait_task;
-    s_trace_relay.tx_busy = 0u;
-    s_trace_relay.tx_wait_task = NULL;
-
-    /* Release the TX callback slot if owned by this relay. */
+    /* Called after endpoint DMA has stopped. Keep the cancelled page queued. */
+    UsbHandleInfo.xUsbLogVCPState = VCP_STATE_CLOSE;
+    if (from_isr)
+    {
+        u560_cplog_trace_relay_set_ap_usb_log_open_from_isr(0);
+    }
+    else
+    {
+        u560_cplog_trace_relay_set_ap_usb_log_open(0);
+    }
     if (UsbHandleInfo.pUsbTransDoneCb == prvTraceTxDone)
     {
-        UsbHandleInfo.pUsbTransDoneCb = NULL;
-        UsbHandleInfo.pPara = NULL;
-    }
-
-    /* Wake any task blocked in the prvUsbTraceSend wait loop. */
-    if (wait_task != NULL)
-    {
-        xTaskNotifyGive(wait_task);
+        (void)prvTraceTxDone(UsbHandleInfo.pPara, USB_NULL_MODE, from_isr);
     }
 }
 
@@ -1947,8 +1961,9 @@ void u560_cplog_trace_relay_set_ap_usb_log_open_from_isr(int open)
     (void)open;
 }
 
-void u560_cplog_trace_relay_on_usb_disconnect(void)
+void u560_cplog_trace_relay_on_usb_disconnect(int from_isr)
 {
+    (void)from_isr;
 }
 
 int u560_cplog_trace_relay_request_dump_replay(void)

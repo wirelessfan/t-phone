@@ -7,6 +7,7 @@ History:
 
 #include "usb_function.h"
 #include "usb_builtin_functions.h"
+#include "u560_cplog_trace_relay.h"
 #include "usb_diag.h"
 #include <string.h>
 
@@ -1259,7 +1260,7 @@ int usb_builtin_functions_register(void)
         .setup=usb_serial_setup,.configure=usb_at_configure,.reset=usb_at_reset};
     trace=(struct usb_function){.descriptor=(const u8 *)(u560_usb_net_is_ecm() ? &config3Ecm.vcp2 : &config3.vcp2),
         .descriptor_length=sizeof(USB_VCP_CONFIG_LIGHT),.interfaces=1,
-        .setup=usb_serial_setup,.configure=usb_trace_configure};
+        .setup=usb_serial_setup,.configure=usb_trace_configure,.reset=u560_cplog_trace_relay_on_usb_disconnect};
     if (usb_function_register(&diag) || usb_function_register(&at) || usb_function_register(&trace)) return -1;
     return 0;
 }
