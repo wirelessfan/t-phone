@@ -24,7 +24,7 @@ RM_RF := $(PYTHON) -c "import shutil, sys; shutil.rmtree(sys.argv[1], ignore_err
 CPU_FLAGS := -mcpu=cortex-a7 -mtune=cortex-a7 -mfpu=neon -mfloat-abi=hard
 THUMB_FLAGS := $(CPU_FLAGS) -mthumb
 CFLAGS := $(THUMB_FLAGS) --specs=nano.specs --specs=nosys.specs -std=gnu99 -O2 -g \
-	-Wall -ffunction-sections -fdata-sections -fno-pie \
+	-Wall -Wno-unused-function -ffunction-sections -fdata-sections -fno-pie \
 	-D__CORTEX_A=7 -D__CA_REV=0x0000 -D__FPU_PRESENT=1 -D__GIC_PRESENT=1 \
 	-D__TIM_PRESENT=1 -D__L2C_PRESENT=0 -DPL310_DISABLE=1 \
 	-DCONFIG_CPTOP_VERSION=0x2 -DGIC_DISTRIBUTOR_BASE=0x65001000 \

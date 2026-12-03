@@ -27,11 +27,11 @@ net_ipv6addr_t iperf_pc_ip_test_addr =
   0x3964, 0x3DBD, 
 };
 
-static ipv6_nat_entry_t *
+static bool
 ipv6_nat_inbound_internal(struct ipv6_hdr_s *ipv6,
                           enum nat_manip_type_e manip_type);
 
-static ipv6_nat_entry_t *
+static bool
 ipv6_nat_outbound_internal(struct netif *netif,
                            struct ipv6_hdr_s *ipv6,
                            enum nat_manip_type_e manip_type);
@@ -145,7 +145,7 @@ void *net_ipv6_payload(struct ipv6_hdr_s *ipv6, uint8_t *proto)
       /* Just skip over the extension header */
       if(IP6_NEXTH_FRAGMENT==nxthdr)
       {
-        extlen += IP6_NEXTH_FRAGMENT_HLEN;
+        extlen = IP6_NEXTH_FRAGMENT_HLEN;
       }
       else
       {
@@ -261,7 +261,7 @@ bool ipv6_nat_inbound_for_frag(struct ipv6_hdr_s *ipv6,
  *   manip_type - Whether external IP/Port is in source or destination.
  *
  * Returned Value:
- *   The corresponding NAT entry of the packet.
+ *   True if the packet was translated.
  *
  * Assumptions:
  *   Packet is received on NAT device and is targeting at the address
@@ -269,7 +269,7 @@ bool ipv6_nat_inbound_for_frag(struct ipv6_hdr_s *ipv6,
  *
  ****************************************************************************/
 
-static ipv6_nat_entry_t *
+static bool
 ipv6_nat_inbound_tcp(struct ipv6_hdr_s *ipv6, struct tcp_hdr_s *tcp,
                      enum nat_manip_type_e manip_type)
 {
@@ -280,7 +280,7 @@ ipv6_nat_inbound_tcp(struct ipv6_hdr_s *ipv6, struct tcp_hdr_s *tcp,
   
   if ( true == ipv6_nat_inbound_for_frag(ipv6,external_ip,ipv6_nat_entry_cache.inbound_tcp_ip,manip_type) )
   {
-      return 1;
+      return true;
   }
 
 #ifndef CONFIG_NET_NAT_HASH
@@ -300,7 +300,7 @@ ipv6_nat_inbound_tcp(struct ipv6_hdr_s *ipv6, struct tcp_hdr_s *tcp,
         entry = ipv6_nat_entry_create(IP_PROTO_TCP, iperf_test_addr, *external_port, iperf_pc_ip_test_addr, *external_port, 0, 0);
         if(NULL==entry)
         {
-            return NULL;
+            return false;
         }
     }
 #else
@@ -325,7 +325,7 @@ ipv6_nat_inbound_tcp(struct ipv6_hdr_s *ipv6, struct tcp_hdr_s *tcp,
 #endif
   ipv6_nat_ip_adjust(&tcp->tcpchksum, external_ip, entry->local_ip, manip_type);
 
-  return entry;
+  return true;
 }
 
 /****************************************************************************
@@ -341,7 +341,7 @@ ipv6_nat_inbound_tcp(struct ipv6_hdr_s *ipv6, struct tcp_hdr_s *tcp,
  *   manip_type - Whether external IP/Port is in source or destination.
  *
  * Returned Value:
- *   The corresponding NAT entry of the packet.
+ *   True if the packet was translated.
  *
  * Assumptions:
  *   Packet is received on NAT device and is targeting at the address
@@ -349,7 +349,7 @@ ipv6_nat_inbound_tcp(struct ipv6_hdr_s *ipv6, struct tcp_hdr_s *tcp,
  *
  ****************************************************************************/
 
-static ipv6_nat_entry_t *
+static bool
 ipv6_nat_inbound_udp(struct ipv6_hdr_s *ipv6, struct udp_hdr_s *udp,
                      enum nat_manip_type_e manip_type)
 {
@@ -361,7 +361,7 @@ ipv6_nat_inbound_udp(struct ipv6_hdr_s *ipv6, struct udp_hdr_s *udp,
   
   if ( true==ipv6_nat_inbound_for_frag(ipv6,external_ip,ipv6_nat_entry_cache.inbound_udp_ip,manip_type) )
   {
-      return 1;
+      return true;
   }
  
 #ifndef CONFIG_NET_NAT_HASH
@@ -381,7 +381,7 @@ ipv6_nat_inbound_udp(struct ipv6_hdr_s *ipv6, struct udp_hdr_s *udp,
         entry = ipv6_nat_entry_create(IP_PROTO_UDP, iperf_test_addr, *external_port, iperf_pc_ip_test_addr, *external_port, 0, 0);
         if(NULL==entry)
         {
-            return NULL;
+            return false;
         }
     }
 #else
@@ -400,7 +400,7 @@ ipv6_nat_inbound_udp(struct ipv6_hdr_s *ipv6, struct udp_hdr_s *udp,
 #endif
   ipv6_nat_ip_adjust(udpchksum, external_ip, entry->local_ip, manip_type);
 
-  return entry;
+  return true;
 }
 
 /****************************************************************************
@@ -416,7 +416,7 @@ ipv6_nat_inbound_udp(struct ipv6_hdr_s *ipv6, struct udp_hdr_s *udp,
  *   manip_type - Whether external IP is in source or destination.
  *
  * Returned Value:
- *   The corresponding NAT entry of the packet.
+ *   True if the packet was translated.
  *
  * Assumptions:
  *   Packet is received on g_dev and is targeting at the address assigned to
@@ -424,7 +424,7 @@ ipv6_nat_inbound_udp(struct ipv6_hdr_s *ipv6, struct udp_hdr_s *udp,
  *
  ****************************************************************************/
 
-static ipv6_nat_entry_t *
+static bool
 ipv6_nat_inbound_icmpv6(struct ipv6_hdr_s *ipv6,
                         struct icmpv6_hdr_s *icmpv6,
                         enum nat_manip_type_e manip_type)
@@ -435,7 +435,7 @@ ipv6_nat_inbound_icmpv6(struct ipv6_hdr_s *ipv6,
   
   if ( true==ipv6_nat_inbound_for_frag(ipv6,external_ip,ipv6_nat_entry_cache.inbound_icmp_ip,manip_type) )
   {
-      return 1;
+      return true;
   }
 
   switch (icmpv6->type)
@@ -458,7 +458,7 @@ ipv6_nat_inbound_icmpv6(struct ipv6_hdr_s *ipv6,
                 entry = ipv6_nat_entry_create(IP6_NEXTH_ICMP6, iperf_test_addr, icmpv6->data[0], iperf_pc_ip_test_addr, icmpv6->data[0], 0, 0);
                 if(NULL==entry)
                 {
-                    return NULL;
+                    return false;
                 }
           }
 #else
@@ -473,7 +473,7 @@ ipv6_nat_inbound_icmpv6(struct ipv6_hdr_s *ipv6,
         ipv6_nat_port_adjust(&icmpv6->chksum, &icmpv6->data[0], entry->local_port, entry->local_ip, manip_type);
 #endif
         ipv6_nat_ip_adjust(&icmpv6->chksum, external_ip, entry->local_ip, manip_type);
-        return entry;
+        return true;
 
       case ICMP6_TYPE_DUR:
       case ICMP6_TYPE_PTB:
@@ -483,7 +483,7 @@ ipv6_nat_inbound_icmpv6(struct ipv6_hdr_s *ipv6,
          * RFC4443, Section 2.4, Page 6, so we only process the outermost
          * ICMPv6 Error MSG (manip type is DST).
          */
-          return NULL;
+          return false;
 
         if (manip_type == NAT_MANIP_DST)
           {
@@ -500,23 +500,21 @@ ipv6_nat_inbound_icmpv6(struct ipv6_hdr_s *ipv6,
 
             /* Find entry and translate inner. */
 
-            entry = ipv6_nat_inbound_internal(inner, NAT_MANIP_SRC);
-
-            if (!entry)
+            if (!ipv6_nat_inbound_internal(inner, NAT_MANIP_SRC))
               {
-                return NULL;
+                return false;
               }
 
             /* Adjust outer IP */
 
             ipv6_nat_ip_adjust(&icmpv6->chksum, external_ip,
-                               entry->local_ip, manip_type);
+                               inner->srcipaddr, manip_type);
 
-            return entry;
+            return true;
           }
     }
 
-  return NULL;
+  return false;
 }
 
 
@@ -533,7 +531,7 @@ bool ipv6_nat_outbound_for_frag(struct netif *netif,
     exthdr = (struct ipv6_extension_fragment_s *)((uint8_t *)ipv6 + IP6_HLEN); 
     if (IS_IPV6_EXTHDR_NOT_FIRST_FRAG(exthdr))
     {
-        net_ipv6addr_copy(&external_ip, &(netif->ip6_addr));  
+        net_ipv6addr_copy(external_ip, IPV6_NETIF_IP_ADDR(netif));
         ipv6_nat_ip_adjust(NULL, local_ip, external_ip, manip_type);   
         return true;
     }
@@ -555,14 +553,14 @@ bool ipv6_nat_outbound_for_frag(struct netif *netif,
  *   manip_type - Whether local IP/Port is in source or destination.
  *
  * Returned Value:
- *   The corresponding NAT entry of the packet.
+ *   True if the packet was translated.
  *
  * Assumptions:
  *   Packet will be sent on NAT device.
  *
  ****************************************************************************/
 
-static ipv6_nat_entry_t *
+static bool
 ipv6_nat_outbound_tcp(struct netif *netif,
                       struct ipv6_hdr_s *ipv6, struct tcp_hdr_s *tcp,
                       enum nat_manip_type_e manip_type)
@@ -575,7 +573,7 @@ ipv6_nat_outbound_tcp(struct netif *netif,
   
   if ( true == ipv6_nat_outbound_for_frag(netif,ipv6,local_ip,manip_type) )
   {
-      return 1;
+      return true;
   }  
 
 #ifndef CONFIG_NET_NAT_HASH
@@ -589,7 +587,7 @@ ipv6_nat_outbound_tcp(struct netif *netif,
 
   if (!entry)
     {
-      return NULL;
+      return false;
     }
 
   if (tcp->flags & (TCP_FIN | TCP_RST))
@@ -606,7 +604,7 @@ ipv6_nat_outbound_tcp(struct netif *netif,
 #endif
   ipv6_nat_ip_adjust(&tcp->tcpchksum, local_ip, entry->external_ip, manip_type);
 
-  return entry;
+  return true;
 }
 
 /****************************************************************************
@@ -623,14 +621,14 @@ ipv6_nat_outbound_tcp(struct netif *netif,
  *   manip_type - Whether local IP/Port is in source or destination.
  *
  * Returned Value:
- *   The corresponding NAT entry of the packet.
+ *   True if the packet was translated.
  *
  * Assumptions:
  *   Packet will be sent on NAT device.
  *
  ****************************************************************************/
 
-static ipv6_nat_entry_t *
+static bool
 ipv6_nat_outbound_udp(struct netif *netif,
                       struct ipv6_hdr_s *ipv6, struct udp_hdr_s *udp,
                       enum nat_manip_type_e manip_type)
@@ -644,7 +642,7 @@ ipv6_nat_outbound_udp(struct netif *netif,
 
   if ( true == ipv6_nat_outbound_for_frag(netif,ipv6,local_ip,manip_type) )
   {
-      return 1;
+      return true;
   }  
 
 #ifndef CONFIG_NET_NAT_HASH
@@ -658,7 +656,7 @@ ipv6_nat_outbound_udp(struct netif *netif,
 
   if (!entry)
     {
-      return NULL;
+      return false;
     }
 
   /* UDP checksum has special case 0 (no checksum) */
@@ -669,7 +667,7 @@ ipv6_nat_outbound_udp(struct netif *netif,
 #endif
   ipv6_nat_ip_adjust(udpchksum, local_ip, entry->external_ip, manip_type);
 
-  return entry;
+  return true;
 }
 
 /****************************************************************************
@@ -686,14 +684,14 @@ ipv6_nat_outbound_udp(struct netif *netif,
  *   manip_type - Whether local IP is in source or destination.
  *
  * Returned Value:
- *   The corresponding NAT entry of the packet.
+ *   True if the packet was translated.
  *
  * Assumptions:
  *   Packet will be sent on NAT device.
  *
  ****************************************************************************/
 
-static ipv6_nat_entry_t *
+static bool
 ipv6_nat_outbound_icmpv6(struct netif *netif,
                          struct ipv6_hdr_s *ipv6,
                          struct icmpv6_hdr_s *icmpv6,
@@ -705,7 +703,7 @@ ipv6_nat_outbound_icmpv6(struct netif *netif,
   
   if ( true == ipv6_nat_outbound_for_frag(netif,ipv6,local_ip,manip_type) )
   {
-      return 1;
+      return true;
   }  
   switch (icmpv6->type)
     {
@@ -724,14 +722,14 @@ ipv6_nat_outbound_icmpv6(struct netif *netif,
 
         if (!entry)
           {
-            return NULL;
+            return false;
           }
 
 #ifdef CONFIG_NET_NAT_HASH
         ipv6_nat_port_adjust(&icmpv6->chksum, &icmpv6->data[0], entry->external_port, entry->external_ip, manip_type);
 #endif
         ipv6_nat_ip_adjust(&icmpv6->chksum, local_ip, entry->external_ip, manip_type);
-        return entry;
+        return true;
 
       case ICMP6_TYPE_DUR:
       case ICMP6_TYPE_PTB:
@@ -741,7 +739,7 @@ ipv6_nat_outbound_icmpv6(struct netif *netif,
          * RFC4443, Section 2.4, Page 6, so we only process the outermost
          * ICMPv6 Error MSG (manip type is DST).
          */
-          return NULL;
+          return false;
 
         if (manip_type == NAT_MANIP_SRC)
           {
@@ -758,23 +756,21 @@ ipv6_nat_outbound_icmpv6(struct netif *netif,
 
             /* Find entry and translate inner. */
 
-            entry = ipv6_nat_outbound_internal(netif, inner, NAT_MANIP_DST);
-
-            if (!entry)
+            if (!ipv6_nat_outbound_internal(netif, inner, NAT_MANIP_DST))
               {
-                return NULL;
+                return false;
               }
 
             /* Adjust outer IP */
 
             ipv6_nat_ip_adjust(&icmpv6->chksum, local_ip,
-                               entry->external_ip, manip_type);
+                               inner->destipaddr, manip_type);
 
-            return entry;
+            return true;
           }
     }
 
-  return NULL;
+  return false;
 }
 
 /****************************************************************************
@@ -789,7 +785,7 @@ ipv6_nat_outbound_icmpv6(struct netif *netif,
  *   manip_type - Whether external IP/Port is in source or destination.
  *
  * Returned Value:
- *   The corresponding NAT entry of the packet.
+ *   True if the packet was translated.
  *
  * Assumptions:
  *   Packet is received on NAT device and is targeting at the address
@@ -797,7 +793,7 @@ ipv6_nat_outbound_icmpv6(struct netif *netif,
  *
  ****************************************************************************/
 
-static ipv6_nat_entry_t *
+static bool
 ipv6_nat_inbound_internal(struct ipv6_hdr_s *ipv6,
                           enum nat_manip_type_e manip_type)
 {
@@ -816,7 +812,7 @@ ipv6_nat_inbound_internal(struct ipv6_hdr_s *ipv6,
         return ipv6_nat_inbound_icmpv6(ipv6, l6hdr, manip_type);
     }
 
-  return NULL;
+  return false;
 }
 
 /****************************************************************************
@@ -832,14 +828,14 @@ ipv6_nat_inbound_internal(struct ipv6_hdr_s *ipv6,
  *   manip_type - Whether local IP/Port is in source or destination.
  *
  * Returned Value:
- *   The corresponding NAT entry of the packet.
+ *   True if the packet was translated.
  *
  * Assumptions:
  *   Packet will be sent on NAT device.
  *
  ****************************************************************************/
 
-static ipv6_nat_entry_t *
+static bool
 ipv6_nat_outbound_internal(struct netif *netif,
                            struct ipv6_hdr_s *ipv6,
                            enum nat_manip_type_e manip_type)
@@ -859,7 +855,7 @@ ipv6_nat_outbound_internal(struct netif *netif,
         return ipv6_nat_outbound_icmpv6(netif, ipv6, l6hdr, manip_type);
     }
 
-  return NULL;
+  return false;
 }
 
 /****************************************************************************
@@ -887,9 +883,7 @@ int ipv6_nat_inbound(struct netif *netif,
 
   if (netif_has_nat(netif))
     {
-      struct ipv6_nat_entry *entry =
-        ipv6_nat_inbound_internal(ipv6, NAT_MANIP_DST);
-      if (NULL!=entry)
+      if (ipv6_nat_inbound_internal(ipv6, NAT_MANIP_DST))
         {
           return 0;
         }
@@ -927,9 +921,8 @@ int ipv6_nat_outbound(struct netif *netif,
 
   if (netif_has_nat(netif))
     {
-      ipv6_nat_entry_t *entry =
-          ipv6_nat_outbound_internal(netif, ipv6, manip_type);
-      if (manip_type == NAT_MANIP_SRC && !entry)
+      bool translated = ipv6_nat_outbound_internal(netif, ipv6, manip_type);
+      if (manip_type == NAT_MANIP_SRC && !translated)
         {
           /* Outbound entry creation failed, should have entry. */
 

@@ -52,11 +52,11 @@ static struct ipv4_nat_entry nat_entry_test = {
  * Private Function Prototypes
  ****************************************************************************/
 
-static struct ipv4_nat_entry *
+static bool
 ipv4_nat_inbound_internal(struct ipv4_hdr_s *ipv4,
                           enum nat_manip_type_e manip_type);
 
-static struct ipv4_nat_entry *
+static bool
 ipv4_nat_outbound_internal(struct netif *netif,
                            struct ipv4_hdr_s *ipv4,
                            enum nat_manip_type_e manip_type);
@@ -205,7 +205,7 @@ static void ipv4_nat_port_adjust(uint16_t *l4chksum,
  *   manip_type - Whether external IP/Port is in source or destination.
  *
  * Returned Value:
- *   The corresponding NAT entry of the packet.
+ *   True if the packet was translated.
  *
  * Assumptions:
  *   Packet is received on NAT device and is targeting at the address
@@ -213,7 +213,7 @@ static void ipv4_nat_port_adjust(uint16_t *l4chksum,
  *
  ****************************************************************************/
 
-static struct ipv4_nat_entry *
+static bool
 ipv4_nat_inbound_tcp(struct ipv4_hdr_s *ipv4,
                      enum nat_manip_type_e manip_type)
 {
@@ -227,7 +227,7 @@ ipv4_nat_inbound_tcp(struct ipv4_hdr_s *ipv4,
   {
     ipv4_nat_ip_adjust(ipv4, NULL, external_ip, nat_entry_cache.inbound_tcp_ip, manip_type);
 
-    return 1;
+    return true;
   }
 
 #ifndef CONFIG_NET_NAT_HASH
@@ -249,7 +249,7 @@ ipv4_nat_inbound_tcp(struct ipv4_hdr_s *ipv4,
     {
       /* No mapped NAT session — this is device-originated traffic (DNS, NTP,
        * web requests).  Let it pass through to the local stack unchanged. */
-      return NULL;
+      return false;
     }
 
   if (tcp->flags & (TCP_FIN | TCP_RST))
@@ -269,7 +269,7 @@ ipv4_nat_inbound_tcp(struct ipv4_hdr_s *ipv4,
 #endif
     ipv4_nat_ip_adjust(ipv4, &tcp->tcpchksum, external_ip, entry->local_ip, manip_type);
 
-  return entry;
+  return true;
 }
 
 /****************************************************************************
@@ -284,7 +284,7 @@ ipv4_nat_inbound_tcp(struct ipv4_hdr_s *ipv4,
  *   manip_type - Whether external IP/Port is in source or destination.
  *
  * Returned Value:
- *   The corresponding NAT entry of the packet.
+ *   True if the packet was translated.
  *
  * Assumptions:
  *   Packet is received on NAT device and is targeting at the address
@@ -292,7 +292,7 @@ ipv4_nat_inbound_tcp(struct ipv4_hdr_s *ipv4,
  *
  ****************************************************************************/
 
-static struct ipv4_nat_entry *
+static bool
 ipv4_nat_inbound_udp(struct ipv4_hdr_s *ipv4,
                      enum nat_manip_type_e manip_type)
 {
@@ -306,9 +306,7 @@ ipv4_nat_inbound_udp(struct ipv4_hdr_s *ipv4,
   if (IS_IPV4_FRAG(ipv4))
   {
     ipv4_nat_ip_adjust(ipv4, NULL, external_ip, nat_entry_cache.inbound_udp_ip, manip_type);
-  
-  /* The returned entry addr is not used*/
-    return 1;
+    return true;
   }
 
 #ifndef CONFIG_NET_NAT_HASH
@@ -332,7 +330,7 @@ ipv4_nat_inbound_udp(struct ipv4_hdr_s *ipv4,
        * web requests).  Let it pass through to the local stack unchanged. */
       // if (!nat_get_iperf_test_mode())
       //   {
-          return NULL;
+          return false;
       //   }
 
       entry = get_test_ipv4_nat_entry(*external_port);
@@ -347,7 +345,7 @@ ipv4_nat_inbound_udp(struct ipv4_hdr_s *ipv4,
 #endif
   ipv4_nat_ip_adjust(ipv4, udpchksum, external_ip, entry->local_ip, manip_type);
 
-  return entry;
+  return true;
 }
 
 /****************************************************************************
@@ -362,7 +360,7 @@ ipv4_nat_inbound_udp(struct ipv4_hdr_s *ipv4,
  *   manip_type - Whether external IP is in source or destination.
  *
  * Returned Value:
- *   The corresponding NAT entry of the packet.
+ *   True if the packet was translated.
  *
  * Assumptions:
  *   Packet is received on g_dev and is targeting at the address assigned to
@@ -370,7 +368,7 @@ ipv4_nat_inbound_udp(struct ipv4_hdr_s *ipv4,
  *
  ****************************************************************************/
 
-static struct ipv4_nat_entry *
+static bool
 ipv4_nat_inbound_icmp(struct ipv4_hdr_s *ipv4,
                       enum nat_manip_type_e manip_type)
 {
@@ -383,7 +381,7 @@ ipv4_nat_inbound_icmp(struct ipv4_hdr_s *ipv4,
   {
     ipv4_nat_ip_adjust(ipv4, NULL, external_ip, nat_entry_cache.inbound_icmp_ip, manip_type);
   
-    return 1;
+    return true;
   }
 
   switch (icmp->type)
@@ -407,7 +405,7 @@ ipv4_nat_inbound_icmp(struct ipv4_hdr_s *ipv4,
     if (!entry)
       {
         /* No mapped NAT session — device-originated ICMP. Pass through. */
-        return NULL;
+        return false;
       }
 
         nat_entry_cache.inbound_icmp_ip = entry->local_ip;
@@ -416,7 +414,7 @@ ipv4_nat_inbound_icmp(struct ipv4_hdr_s *ipv4,
         ipv4_nat_port_adjust(&icmp->icmpchksum, &icmp->id, entry->local_port, entry->local_ip,manip_type);
 #endif
         ipv4_nat_ip_adjust(ipv4, NULL, external_ip, entry->local_ip, manip_type);
-        return entry;
+        return true;
 
       case ICMP_DUR:
       case ICMP_TE:
@@ -425,7 +423,7 @@ ipv4_nat_inbound_icmp(struct ipv4_hdr_s *ipv4,
          * RFC1122, Section 3.2.2, Page 38, so we only process the outermost
          * ICMP Error MSG (manip type is DST).
          */
-		 return NULL;
+		 return false;
 
         if (manip_type == NAT_MANIP_DST)
           {
@@ -443,18 +441,18 @@ ipv4_nat_inbound_icmp(struct ipv4_hdr_s *ipv4,
 
             if (outer_l3len < (uintptr_t)(inner + 1) - (uintptr_t)ipv4)
               {
-                return NULL;
+                return false;
               }
 
             inner_l4 = L4_HDR(inner);
             inner_l4len = (intptr_t)ipv4 + outer_l3len - (intptr_t)inner_l4;
             inner_l4hdrlen = ipv4_nat_l4_hdrlen(inner->proto);
-            inner_l4hdrlen = MIN(inner_l4len, inner_l4hdrlen);
+            inner_l4hdrlen = LWIP_MIN(inner_l4len, inner_l4hdrlen);
             if (inner_l4hdrlen < 8)
               {
                 /* RFC792: The original L4 data should be at least 64 bits. */
 
-                return NULL;
+                return false;
               }
 
             /* Try backup origin L4 header for later checksum update. */
@@ -465,16 +463,14 @@ ipv4_nat_inbound_icmp(struct ipv4_hdr_s *ipv4,
 
             /* Find entry and translate inner. */
 
-            entry = ipv4_nat_inbound_internal(inner, NAT_MANIP_SRC);
-
-            if (!entry)
+            if (!ipv4_nat_inbound_internal(inner, NAT_MANIP_SRC))
               {
-                return NULL;
+                return false;
               }
 
             /* Adjust outer IP */
 
-            ipv4_nat_ip_adjust(ipv4, NULL, external_ip, entry->local_ip, manip_type);
+            ipv4_nat_ip_adjust(ipv4, NULL, external_ip, net_ip4addr_conv32(inner->srcipaddr), manip_type);
 
             /* Recalculate ICMP checksum, we only need to re-calc data in L4
              * header, because the inner IPv4 header's checksum is updated,
@@ -484,11 +480,11 @@ ipv4_nat_inbound_icmp(struct ipv4_hdr_s *ipv4,
             chksum_adjust(&icmp->icmpchksum, inner_l4hdrbak, inner_l4,
                           inner_l4hdrlen);
 
-            return entry;
+            return true;
           }
     }
 
-  return NULL;
+  return false;
 }
 
 static int ipv4_nat_filter_ports(struct ipv4_hdr_s *ipv4,
@@ -581,14 +577,14 @@ static int ipv4_nat_inbound_filter_allowed(struct ipv4_hdr_s *ipv4)
  *   manip_type - Whether local IP/Port is in source or destination.
  *
  * Returned Value:
- *   The corresponding NAT entry of the packet.
+ *   True if the packet was translated.
  *
  * Assumptions:
  *   Packet will be sent on NAT device.
  *
  ****************************************************************************/
 
-static struct ipv4_nat_entry *
+static bool
 ipv4_nat_outbound_tcp(struct netif *netif,
                       struct ipv4_hdr_s *ipv4,
                       enum nat_manip_type_e manip_type)
@@ -604,7 +600,7 @@ ipv4_nat_outbound_tcp(struct netif *netif,
   {
     ipv4_nat_ip_adjust(ipv4, NULL, local_ip, IPV4_NETIF_IP_ADDR(netif), manip_type);
     
-    return 1;
+    return true;
   }
 
   /* Only create entry when it's the outermost packet (manip type is SRC). */
@@ -631,7 +627,7 @@ ipv4_nat_outbound_tcp(struct netif *netif,
 
   if (!entry)
     {
-      return NULL;
+      return false;
     }
 
   if (tcp->flags & (TCP_FIN | TCP_RST))
@@ -648,7 +644,7 @@ ipv4_nat_outbound_tcp(struct netif *netif,
 #endif
   ipv4_nat_ip_adjust(ipv4, &tcp->tcpchksum, local_ip, entry->external_ip, manip_type);
 
-  return entry;
+  return true;
 }
 
 /****************************************************************************
@@ -664,14 +660,14 @@ ipv4_nat_outbound_tcp(struct netif *netif,
  *   manip_type - Whether local IP/Port is in source or destination.
  *
  * Returned Value:
- *   The corresponding NAT entry of the packet.
+ *   True if the packet was translated.
  *
  * Assumptions:
  *   Packet will be sent on NAT device.
  *
  ****************************************************************************/
 
-static struct ipv4_nat_entry *
+static bool
 ipv4_nat_outbound_udp(struct netif *netif,
                       struct ipv4_hdr_s *ipv4,
                       enum nat_manip_type_e manip_type)
@@ -688,7 +684,7 @@ ipv4_nat_outbound_udp(struct netif *netif,
   {
     ipv4_nat_ip_adjust(ipv4, NULL, local_ip, IPV4_NETIF_IP_ADDR(netif), manip_type);
 
-    return 1;
+    return true;
   }
 
   /* Only create entry when it's the outermost packet (manip type is SRC). */
@@ -707,7 +703,7 @@ ipv4_nat_outbound_udp(struct netif *netif,
 #endif
   if (!entry)
   {
-    return NULL;
+    return false;
   }
 
   /* UDP checksum has special case 0 (no checksum) */
@@ -717,7 +713,7 @@ ipv4_nat_outbound_udp(struct netif *netif,
 #endif
   ipv4_nat_ip_adjust(ipv4, udpchksum, local_ip, entry->external_ip, manip_type);
 
-  return entry;
+  return true;
 }
 
 /****************************************************************************
@@ -733,14 +729,14 @@ ipv4_nat_outbound_udp(struct netif *netif,
  *   manip_type - Whether local IP is in source or destination.
  *
  * Returned Value:
- *   The corresponding NAT entry of the packet.
+ *   True if the packet was translated.
  *
  * Assumptions:
  *   Packet will be sent on NAT device.
  *
  ****************************************************************************/
 
-static struct ipv4_nat_entry *
+static bool
 ipv4_nat_outbound_icmp(struct netif *netif,
                        struct ipv4_hdr_s *ipv4,
                        enum nat_manip_type_e manip_type)
@@ -753,7 +749,7 @@ ipv4_nat_outbound_icmp(struct netif *netif,
   if (IS_IPV4_FRAG(ipv4))
   {
     ipv4_nat_ip_adjust(ipv4, NULL, local_ip, IPV4_NETIF_IP_ADDR(netif), manip_type);
-    return 1;
+    return true;
   }
 
   switch (icmp->type)
@@ -778,14 +774,14 @@ ipv4_nat_outbound_icmp(struct netif *netif,
 #endif
         if (!entry)
           {
-            return NULL;
+            return false;
           }
 
 #ifdef CONFIG_NET_NAT_HASH
         ipv4_nat_port_adjust(&icmp->icmpchksum, &icmp->id, entry->external_port, entry->external_ip, manip_type);
 #endif
         ipv4_nat_ip_adjust(ipv4, NULL, local_ip, entry->external_ip, manip_type);
-        return entry;
+        return true;
 
       case ICMP_DUR:
       case ICMP_TE:
@@ -794,7 +790,7 @@ ipv4_nat_outbound_icmp(struct netif *netif,
          * RFC1122, Section 3.2.2, Page 38, so we only process the outermost
          * ICMP Error MSG (manip type is SRC).
          */
-          return NULL;
+          return false;
 
         if (manip_type == NAT_MANIP_SRC)
           {
@@ -812,18 +808,18 @@ ipv4_nat_outbound_icmp(struct netif *netif,
 
             if (outer_l3len < (uintptr_t)(inner + 1) - (uintptr_t)ipv4)
               {
-                return NULL;
+                return false;
               }
 
             inner_l4 = L4_HDR(inner);
             inner_l4len = (intptr_t)ipv4 + outer_l3len - (intptr_t)inner_l4;
             inner_l4hdrlen = ipv4_nat_l4_hdrlen(inner->proto);
-            inner_l4hdrlen = MIN(inner_l4len, inner_l4hdrlen);
+            inner_l4hdrlen = LWIP_MIN(inner_l4len, inner_l4hdrlen);
             if (inner_l4hdrlen < 8)
               {
                 /* RFC792: The original L4 data should be at least 64 bits. */
 
-                return NULL;
+                return false;
               }
 
             /* Try backup origin L4 header for later checksum update. */
@@ -834,16 +830,14 @@ ipv4_nat_outbound_icmp(struct netif *netif,
 
             /* Find entry and translate inner. */
 
-            entry = ipv4_nat_outbound_internal(netif, inner, NAT_MANIP_DST);
-
-            if (!entry)
+            if (!ipv4_nat_outbound_internal(netif, inner, NAT_MANIP_DST))
               {
-                return NULL;
+                return false;
               }
 
             /* Adjust outer IP */
 
-            ipv4_nat_ip_adjust(ipv4, NULL, local_ip, entry->external_ip, manip_type);
+            ipv4_nat_ip_adjust(ipv4, NULL, local_ip, net_ip4addr_conv32(inner->destipaddr), manip_type);
 
             /* Recalculate ICMP checksum, we only need to re-calc data in L4
              * header, because the inner IPv4 header's checksum is updated,
@@ -853,11 +847,11 @@ ipv4_nat_outbound_icmp(struct netif *netif,
             chksum_adjust(&icmp->icmpchksum, inner_l4hdrbak, inner_l4,
                           inner_l4hdrlen);
 
-            return entry;
+            return true;
           }
     }
 
-  return NULL;
+  return false;
 }
 
 /****************************************************************************
@@ -872,7 +866,7 @@ ipv4_nat_outbound_icmp(struct netif *netif,
  *   manip_type - Whether external IP/Port is in source or destination.
  *
  * Returned Value:
- *   The corresponding NAT entry of the packet.
+ *   True if the packet was translated.
  *
  * Assumptions:
  *   Packet is received on NAT device and is targeting at the address
@@ -880,7 +874,7 @@ ipv4_nat_outbound_icmp(struct netif *netif,
  *
  ****************************************************************************/
 
-static struct ipv4_nat_entry *
+static bool
 ipv4_nat_inbound_internal(struct ipv4_hdr_s *ipv4,
                           enum nat_manip_type_e manip_type)
 {
@@ -896,7 +890,7 @@ ipv4_nat_inbound_internal(struct ipv4_hdr_s *ipv4,
         return ipv4_nat_inbound_icmp(ipv4, manip_type);
     }
 
-  return NULL;
+  return false;
 }
 
 /****************************************************************************
@@ -912,14 +906,14 @@ ipv4_nat_inbound_internal(struct ipv4_hdr_s *ipv4,
  *   manip_type - Whether local IP/Port is in source or destination.
  *
  * Returned Value:
- *   The corresponding NAT entry of the packet.
+ *   True if the packet was translated.
  *
  * Assumptions:
  *   Packet will be sent on NAT device.
  *
  ****************************************************************************/
 
-static struct ipv4_nat_entry *
+static bool
 ipv4_nat_outbound_internal(struct netif *netif,
                            struct ipv4_hdr_s *ipv4,
                            enum nat_manip_type_e manip_type)
@@ -936,7 +930,7 @@ ipv4_nat_outbound_internal(struct netif *netif,
         return ipv4_nat_outbound_icmp(netif, ipv4, manip_type);
     }
 
-  return NULL;
+  return false;
 }
 
 /****************************************************************************
@@ -965,9 +959,7 @@ int ipv4_nat_inbound(struct netif *netif,
           return ERR_ABRT;
         }
 
-        struct ipv4_nat_entry *entry =
-          ipv4_nat_inbound_internal(ipv4, manip_type);
-        if (NULL!=entry)
+        if (ipv4_nat_inbound_internal(ipv4, manip_type))
         {
           /* Inbound without entry is ERR_OK (e.g. towards NuttX itself), skip. */
 
@@ -1029,9 +1021,8 @@ int ipv4_nat_outbound(struct netif *netif,
         }
 
       /* TODO: Skip broadcast? */
-      struct ipv4_nat_entry *entry =
-          ipv4_nat_outbound_internal(netif, ipv4, manip_type);
-      if (manip_type == NAT_MANIP_SRC && !entry)
+      bool translated = ipv4_nat_outbound_internal(netif, ipv4, manip_type);
+      if (manip_type == NAT_MANIP_SRC && !translated)
         {
           /* Outbound entry creation failed, should have entry. */
 

@@ -59,6 +59,18 @@ extern "C" {
 
 #endif
 
+void Cache_L1DCacheEnable(void);
+void Cache_L1DCacheDisable(void);
+void Cache_L1DCacheInvalidate(void);
+void Cache_L1DCacheInvalidateLine(uint32_t adr);
+void Cache_L1DCacheFlush(void);
+void Cache_L1DCacheFlushLine(uint32_t adr);
+void Cache_L1DCacheStoreLine(uint32_t adr);
+void Cache_L1ICacheEnable(void);
+void Cache_L1ICacheDisable(void);
+void Cache_L1ICacheInvalidate(void);
+void Cache_L1ICacheInvalidateLine(uint32_t adr);
+
 void Cache_DCacheEnable(void);
 void Cache_DCacheDisable(void);
 void Cache_DCacheInvalidate(void);

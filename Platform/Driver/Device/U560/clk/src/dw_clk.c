@@ -616,9 +616,7 @@ uint32_t dw_cur_ref_clk_get()
 {
 	uint32_t clk_val = 0;
 	ref_clk_type ref_clk = 0;
-	uint32_t *ref_reg =NULL;
-
-	ref_reg  = (volatile unsigned int *)REF_CLK_REG;
+	const volatile uint32_t *ref_reg = (const volatile uint32_t *)REF_CLK_REG;
 	ref_clk = ((*ref_reg) & 0x600) >> REF_CLK_Pos;
 
 	switch(ref_clk){
@@ -867,14 +865,11 @@ int dw_clk_on(clk_name clk_dev,bool on)
 uint32_t dw_clk_get(clk_name clk_dev)
 {
 	volatile unsigned int *clk_reg = NULL;
-	uint32_t mclk_reg_val = 0;
 	uint32_t wclk_reg_val = 0;
-	uint32_t mclk_val = 0;
 	uint32_t wclk_val = 0;
 	uint32_t wclk_div = 0;
 	uint32_t clk_val = 0;
 	uint32_t div_val = 0;
-	uint32_t div_ref = 0;
 	
 	if (clk_dev >= MAX_CLK_CTRL)
 	{
@@ -978,9 +973,9 @@ uint32_t dw_clk_get(clk_name clk_dev)
 			}
 			break;
 		}
-
-		
-		}
+		default:
+			return 0;
+	}
 
 	if(wclk_val == REF_26M_CLK)
 	{

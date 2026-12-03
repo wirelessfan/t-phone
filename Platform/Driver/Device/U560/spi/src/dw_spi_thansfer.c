@@ -169,12 +169,12 @@ static void qspi_clk_cfg(clk_name clk_dev, uint32_t mclk, uint32_t wclk, uint32_
 #endif
 }
 
-static uint32_t dw_spi_xip_disable()
+static void dw_spi_xip_disable(void)
 {
     io_out32((UINTPTR)CHIP_QSPI2_XIP_EN , 0x0);//disable xip
 }
 
-static uint32_t dw_spi_xip_enable()
+static void dw_spi_xip_enable(void)
 {
     io_out32((UINTPTR)CHIP_QSPI2_XIP_EN , 0x1);//enable xip
 }

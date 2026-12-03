@@ -38,7 +38,7 @@ static struct nat_timer_s nat_timer =
  * Input Parameters:
  *   domain     - The domain of the packet.
  *   protocol   - The L4 protocol of the packet.
- *   ip         - The IP bind with the port (in network byte order).
+ *   ip         - IPv4 address in network byte order or a pointer to an IPv6 address.
  *   local_port - The local port (in network byte order), as reference.
  *
  * Returned Value:
@@ -47,7 +47,7 @@ static struct nat_timer_s nat_timer =
  ****************************************************************************/
 
 static uint16_t nat_port_select_without_stack(
-    uint8_t domain, uint8_t protocol, in_addr_t ip,
+    uint8_t domain, uint8_t protocol, uintptr_t ip,
     uint16_t local_port,uint16_t* external_port)
 {
   uint16_t portno = local_port;
@@ -177,7 +177,7 @@ void nat_idle_hook(void *arg)
  * Input Parameters:
  *   domain        - The domain of the packet.
  *   protocol      - The L4 protocol of the packet.
- *   ip            - The IP bind with the port (in network byte order).
+ *   ip            - IPv4 address in network byte order or a pointer to an IPv6 address.
  *   port          - The port number to check (in network byte order).
  *
  * Returned Value:
@@ -186,7 +186,7 @@ void nat_idle_hook(void *arg)
  ****************************************************************************/
 
 bool nat_port_inuse(uint8_t domain, uint8_t protocol,
-                    in_addr_t ip, uint16_t port)
+                    uintptr_t ip, uint16_t port)
 {
 #ifdef CONFIG_NET_NAT_HASH
   if (domain == PF_INET)
@@ -203,7 +203,7 @@ bool nat_port_inuse(uint8_t domain, uint8_t protocol,
 #if LWIP_IPV6
   if (domain == PF_INET6)
     {
-      return !!ipv6_nat_inbound_entry_find(protocol, ip, port,
+      return !!ipv6_nat_inbound_entry_find(protocol, (const uint16_t *)ip, port,
                                            g_ipv6_unspecaddr, 0, false);
     }
 #endif
@@ -222,7 +222,7 @@ bool nat_port_inuse(uint8_t domain, uint8_t protocol,
  *   dev         - The device on which the packet will be sent.
  *   domain      - The domain of the packet.
  *   protocol    - The L4 protocol of the packet.
- *   external_ip - The external IP bind with the port.
+ *   external_ip - IPv4 address in network byte order or a pointer to an IPv6 address.
  *   local_port  - The local port of the packet, as reference.
  *
  * Returned Value:
@@ -232,7 +232,7 @@ bool nat_port_inuse(uint8_t domain, uint8_t protocol,
 
 uint16_t nat_port_select(struct netif *netif,
                          uint8_t domain, uint8_t protocol,
-                         in_addr_t external_ip,
+                         uintptr_t external_ip,
                          uint16_t local_port,uint16_t* external_port)
 {
   switch (protocol)

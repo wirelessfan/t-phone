@@ -4,56 +4,46 @@
 
 ## 目录
 
-- [前言](#preface)
-  - [概述](#overview)
-  - [读者对象](#audience)
-  - [适用平台](#platform)
-  - [缩略语/术语/关键字](#terms)
-  - [更新记录](#history)
-- [1. U560 FreeRTOS MOD 开发板](#board)
-  - [1.1 U560 FreeRTOS MOD 开发板](#board-intro)
-  - [1.2 开发板外接设备及上电步骤](#power-on)
-- [2. 开发板驱动及软件烧录](#flashing)
-  - [2.1 PC 驱动及工具](#pc-tools)
-  - [2.2 PC 驱动及 VC 运行库安装](#driver-install)
-  - [2.3 软件烧录升级](#firmware-download)
-- [3. 开发板 Log 抓取](#logs)
-  - [3.1 AP Log 抓取](#ap-log)
-    - [3.1.1 AP Diag Log 抓取](#ap-diag)
-    - [3.1.2 AP Uart Log 抓取](#ap-uart)
+- [前言](#前言)
+  - [概述](#概述)
+  - [读者对象](#读者对象)
+  - [适用平台](#适用平台)
+  - [缩略语/术语/关键字](#缩略语术语关键字)
+  - [更新记录](#更新记录)
+- [1. U560 FreeRTOS MOD 开发板](#1-u560-freertos-mod-开发板)
+  - [1.1 U560 FreeRTOS MOD 开发板](#11-u560-freertos-mod-开发板)
+  - [1.2 开发板外接设备及上电步骤](#12-开发板外接设备及上电步骤)
+- [2. 开发板驱动及软件烧录](#2-开发板驱动及软件烧录)
+  - [2.1 PC 驱动及工具](#21-pc-驱动及工具)
+  - [2.2 PC 驱动及 VC 运行库安装](#22-pc-驱动及-vc-运行库安装)
+  - [2.3 软件烧录升级](#23-软件烧录升级)
+- [3. 开发板 Log 抓取](#3-开发板-log-抓取)
+  - [3.1 AP Log 抓取](#31-ap-log-抓取)
+    - [3.1.1 AP Diag Log 抓取](#311-ap-diag-log-抓取)
+    - [3.1.2 AP Uart Log 抓取](#312-ap-uart-log-抓取)
     - [3.1.3 CLI支持](#313-cli支持)
-  - [3.2 CP Log 抓取](#cp-log)
-    - [3.2.1 CP Diag Log 抓取](#cp-diag)
-    - [3.2.2 CM3 Uart Log 抓取](#cp-uart)
-- [4. 开发板业务流程](#operation)
-  - [4.1 常规使用](#normal-use)
-  - [4.2 系统重置功能](#reset)
-
-<a id="preface"></a>
+  - [3.2 CP Log 抓取](#32-cp-log-抓取)
+    - [3.2.1 CP Diag Log 抓取](#321-cp-diag-log-抓取)
+    - [3.2.2 CM3 Uart Log 抓取](#322-cm3-uart-log-抓取)
+- [4. 开发板业务流程](#4-开发板业务流程)
+  - [4.1 常规使用](#41-常规使用)
+  - [4.2 系统重置功能](#42-系统重置功能)
 
 ## 前言
-
-<a id="overview"></a>
 
 ### 概述
 
 本文档用于指导使用必博 U560 FreeRTOS MOD 开发板，内容包括开发板介绍、软件烧录和 Log 抓取等。
 
-<a id="audience"></a>
-
 ### 读者对象
 
 本文档适用于熟悉和使用 U560 FreeRTOS MOD 开发板的研发、测试工程师等。
-
-<a id="platform"></a>
 
 ### 适用平台
 
 | 芯片平台 | 版本    |
 | --- | --- |
 | U560T4MODEVB | 1.3/1.4 |
-
-<a id="terms"></a>
 
 ### 缩略语/术语/关键字
 
@@ -67,8 +57,6 @@
 | RGMII | Reduced Gigabit Media Independent Interface | 精简吉比特介质独立接口 |
 | RNDIS | Remote Network Driver Interface Specification | 远程网络驱动接口规范 |
 
-<a id="history"></a>
-
 ### 更新记录
 
 | 文档版本 | 发布日期 | 作者 | 修改说明 |
@@ -76,11 +64,7 @@
 | V1.0 | 2026-08-24 | yun.gao | 初版 |
 | V1.1 | 2026-12-02 | rovin.yu | 根据MOD SDK功能修改 |
 
-<a id="board"></a>
-
 ## 1. U560 FreeRTOS MOD 开发板
-
-<a id="board-intro"></a>
 
 ### 1.1 U560 FreeRTOS MOD 开发板
 
@@ -92,8 +76,6 @@
 
 ![开发板天线、电池、SIM 卡与 USB 连接](./pics/u560-board-board-connections.png)
 
-<a id="power-on"></a>
-
 ### 1.2 开发板外接设备及上电步骤
 
 1. 将 SIM 卡插入卡槽，默认使用第一个卡槽（SIM1）。
@@ -103,11 +85,7 @@
 5. 使用两根 USB 线，分别将开发板的 Type-C 和 Micro-USB 接口连接至 PC。
 6. 长按 `PWRKEY` 开机，`STATUS` 指示灯闪烁。联网成功后，可通过 USB RNDIS 联网。
 
-<a id="flashing"></a>
-
 ## 2. 开发板驱动及软件烧录
-
-<a id="pc-tools"></a>
 
 ### 2.1 PC 驱动及工具
 
@@ -123,8 +101,6 @@
 
 使用 `DownloadTool_R1.0.26.3202` 或以上版本的 DownloadTool。
 
-<a id="driver-install"></a>
-
 ### 2.2 PC 驱动及 VC 运行库安装
 
 1. 运行 `InstallDriver.exe` 安装 BlueWave USB 驱动。
@@ -136,8 +112,6 @@
    ![CP210x 串口驱动安装程序](./pics/u560-board-uart-driver.png)
 
 3. 运行 `vc_redist.x64.exe` 安装 VC 运行库。
-
-<a id="firmware-download"></a>
 
 ### 2.3 软件烧录升级
 
@@ -185,17 +159,11 @@
 - 保持 PC 端 USB 端口稳定、供电正常，否则可能导致烧录失败。
 - 升级已烧写且校准过的设备时，必须勾选**保留备份NV**，以保留设备校准参数。
 
-<a id="logs"></a>
-
 ## 3. 开发板 Log 抓取
-
-<a id="ap-log"></a>
 
 ### 3.1 AP Log 抓取
 
 AP Log同时输出到 **AP Diag**和 **AP Uart**。
-
-<a id="ap-diag"></a>
 
 #### 3.1.1 AP Diag Log 抓取
 
@@ -213,8 +181,6 @@ AP Log同时输出到 **AP Diag**和 **AP Uart**。
    ![bwDiag 中选择并打开 AP Diag 端口](./pics/u560-board-ap-diag-open.png)
 
    ![bwDiag 抓取 AP Diag 日志](./pics/u560-board-ap-diag-log.png)
-
-<a id="ap-uart"></a>
 
 #### 3.1.2 AP Uart Log 抓取
 
@@ -238,11 +204,7 @@ bwDiag v2026.09.20支持AP Uart Shell CLI以及CLI via AP Diag。
 
 ![u560-board-ap-diag-cli](./pics/u560-board-ap-diag-cli.png)
 
-<a id="cp-log"></a>
-
 ### 3.2 CP Log 抓取
-
-<a id="cp-diag"></a>
 
 #### 3.2.1 CP Diag Log 抓取
 
@@ -278,26 +240,18 @@ bwDiag v2026.09.20支持AP Uart Shell CLI以及CLI via AP Diag。
 
 无论是正常抓取 Modem log，还是抓取 Assert 后的日志，保存前均需先点击 **Stop**，以确保完整保存所有 Log 信息。
 
-<a id="cp-uart"></a>
-
 #### 3.2.2 CM3 Uart Log 抓取
 
 使用 SSCom、LLCom 等串口工具连接 **Interface 2** 端口，将波特率设为 `115200`，即可抓取 CM3 boot Log，可以观察cm3读取pmic信息以及加载AP image，启动AP的log。
 
 ![串口工具抓取 CP Uart 日志](./pics/u560-board-cm3-uart-log.png)
 
-<a id="operation"></a>
-
 ## 4. 开发板业务流程
-
-<a id="normal-use"></a>
 
 ### 4.1 常规使用
 
 1. 上电开机后，AP 控制 CP 自动拨号，启动USB功能
 2. **USB 上网**。通过 Type-C 将开发板连接至 PC 的 USB-A 接口，开机初始化成功后会自动启用 USB RNDIS 上网功能。
-
-<a id="reset"></a>
 
 ### 4.2 系统重置功能
 

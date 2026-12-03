@@ -305,7 +305,6 @@ int dw_timer_mask(timer_name timer_num,bool on)
 int dw_timer_int_clear(timer_name timer_num )
 {
 	volatile unsigned int *timer_eoi = NULL;
-	unsigned int timer_clear = 0;
 
 	if (timer_num >= MAX_TIMER_NAME)
 	{
@@ -321,7 +320,7 @@ int dw_timer_int_clear(timer_name timer_num )
 	}
 
 
-	timer_clear = *timer_eoi;
+	(void)*timer_eoi;
 	
 	return TIMER_SET_OK;
 }
@@ -412,10 +411,9 @@ int dw_timer_current_value(timer_name timer_num )
 *******************************************************************************/
 int dw_timer_gate_set(timer_name timer_num,bool on)
 {
-	volatile unsigned int *timer_gate = NULL;
 
 #if  (CONFIG_CPTOP_VERSION==0x1)	
-
+	volatile unsigned int *timer_gate = NULL;
 	if (timer_num >= MAX_TIMER_NAME)
 	{
 		return CLK_PARAM_ERROR;

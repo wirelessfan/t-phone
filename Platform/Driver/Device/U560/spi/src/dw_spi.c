@@ -29,6 +29,7 @@
    --------------------------------------------- */
 
 #include <string.h>
+#include "basic_io.h"
 #include "basic_state.h"
 #include "dw_spi_hal.h"
 #include "dw_spi_dev.h"
@@ -51,9 +52,6 @@ extern volatile int g_u560_qspi_flash_init_status;
  */
 /** check expressions used in DesignWare SPI driver implementation */
 #define DW_SPI_CHECK_EXP(EXPR, ERROR_CODE)              CHECK_EXP(EXPR, ercd, ERROR_CODE, error_exit)
-
-/** convert DesignWare frequence to divisor */
-#define DW_SPI_FREQ2DV(perifreq, spifreq)               ((perifreq) / (spifreq))
 
 #ifndef DISABLE_DEVICE_OBJECT_VALID_CHECK
 /** valid check of spi info object */
@@ -216,13 +214,11 @@ static INLINE void dw_spi_mask_interrupt(DW_SPI_REG *spi_reg_ptr, uint32_t mask)
 /** Set designware spi device frequency */
 static INLINE void dw_spi_set_freq(DW_SPI_CTRL *spi_ctrl_ptr, uint32_t freq)
 {
-	uint32_t sck_divisor;
 	DW_SPI_REG *spi_reg_ptr = spi_ctrl_ptr->dw_spi_regs;
 
 	dw_spi_disable(spi_reg_ptr);
 
-	// sck_divisor = DW_SPI_FREQ2DV(spi_ctrl_ptr->dw_apb_bus_freq, freq);
-	if(freq & 1 == 1){
+	if ((freq & 1U) != 0U) {
 		freq += 1;
 	}
 	spi_reg_ptr->BAUDR = freq;
@@ -329,7 +325,6 @@ static void dw_spi_dma_disable(DW_SPI_CTRL *spi_ctrl_ptr)
 /** DMA config and xfer */
 static uint32_t dw_spi_dma_write(DEV_SPI_INFO *spi_info_ptr, DEV_DMA_CONFIG_PTR config)
 {
-    uint32_t ctrl0_reg = 0;
     uint32_t count = 0;
     uint32_t isr_status = 0;
 	DW_SPI_CTRL *spi_ctrl_ptr = (DW_SPI_CTRL_PTR)(spi_info_ptr->spi_ctrl);
@@ -338,7 +333,7 @@ static uint32_t dw_spi_dma_write(DEV_SPI_INFO *spi_info_ptr, DEV_DMA_CONFIG_PTR 
     dw_spi_disable(spi_reg_ptr);
 
     /* Clear interrupts */
-    ctrl0_reg = spi_reg_ptr->ICR;
+    (void)spi_reg_ptr->ICR;
     // /* Mask all interrupts except DMA done*/
     spi_reg_ptr->IMR |= DW_SPI_IMR_DMADONEIM;
 
@@ -412,7 +407,6 @@ static uint32_t dw_spi_dma_write(DEV_SPI_INFO *spi_info_ptr, DEV_DMA_CONFIG_PTR 
 /** DMA config and xfer */
 static uint32_t dw_spi_dma_xfer(DEV_SPI_INFO *spi_info_ptr, DEV_DMA_CONFIG_PTR config)
 {
-    uint32_t ctrl0_reg = 0;
     uint32_t count = 0;
     uint32_t isr_status = 0;
 	DW_SPI_CTRL *spi_ctrl_ptr = (DW_SPI_CTRL_PTR)(spi_info_ptr->spi_ctrl);
@@ -427,7 +421,7 @@ static uint32_t dw_spi_dma_xfer(DEV_SPI_INFO *spi_info_ptr, DEV_DMA_CONFIG_PTR c
     dw_spi_disable(spi_reg_ptr);
 
     /* Clear interrupts */
-    ctrl0_reg = spi_reg_ptr->ICR;
+    (void)spi_reg_ptr->ICR;
     // /* Mask all interrupts except DMA done*/
     spi_reg_ptr->IMR |= DW_SPI_IMR_DMADONEIM;
 
@@ -1189,7 +1183,6 @@ static uint32_t dw_spi_quad_transfer(DEV_SPI_INFO *spi_info_ptr, DEV_SPI_PAK_PTR
 static uint32_t dw_spi_flash_read(DEV_SPI_INFO *spi_info_ptr, DEV_SPI_READ_PAK_PTR pak)
 {
 	uint32_t len = 0;
-	uint32_t i = 0;
     uint32_t old_time = 0;
     uint32_t new_time = 0;
 	DW_SPI_CTRL *spi_ctrl_ptr = (DW_SPI_CTRL_PTR)(spi_info_ptr->spi_ctrl);
@@ -1281,6 +1274,7 @@ static uint32_t dw_spi_xip_enable(DW_SPI_REG *spi_reg_ptr)
 
     // io_out32(BASE_QSPI_RF+0x08 , 0x01);
     dw_spi_enable(spi_reg_ptr);
+    return E_OK;
 }
 
 /**
@@ -1299,7 +1293,6 @@ static uint32_t dw_spi_xip_enable(DW_SPI_REG *spi_reg_ptr)
 int32_t dw_spi_open(DEV_SPI *spi_obj, uint32_t mode, uint32_t param)
 {
 	int32_t ercd = E_OK;
-	uint32_t param2check;
 	uint32_t clk_mode, dfs_val;
 	uint32_t support_modes;
 	DEV_SPI_INFO *spi_info_ptr = &(spi_obj->spi_info);
@@ -1324,6 +1317,7 @@ int32_t dw_spi_open(DEV_SPI *spi_obj, uint32_t mode, uint32_t param)
 	/** Check opened before use case */
 #if 0
 	if (spi_info_ptr->opn_cnt > 0) {
+		uint32_t param2check;
 		if (mode != spi_info_ptr->mode) {
 			/* current working mode is different from passing mode */
 			return E_SYS;
@@ -1804,12 +1798,11 @@ error_exit:
  */
 void dw_spi_isr(DEV_SPI *spi_obj, void *ptr)
 {
-	int32_t ercd = E_OK;
-	DEV_SPI_INFO *spi_info_ptr = &(spi_obj->spi_info);
+	if ((spi_obj == NULL) || (spi_obj->spi_info.spi_ctrl == NULL)) {
+		return;
+	}
+	DEV_SPI_INFO *spi_info_ptr = &spi_obj->spi_info;
 
-	/* START ERROR CHECK */
-	VALID_CHK_SPI_INFO_OBJECT(spi_info_ptr);
-	/* END OF ERROR CHECK */
 
 	DW_SPI_CTRL *spi_ctrl_ptr = (DW_SPI_CTRL_PTR)(spi_info_ptr->spi_ctrl);
 	DW_SPI_REG *spi_reg_ptr = (DW_SPI_REG *)(spi_ctrl_ptr->dw_spi_regs);
@@ -1869,6 +1862,5 @@ void dw_spi_isr(DEV_SPI *spi_obj, void *ptr)
 		}
 	}
 
-error_exit:
 	return;
 }

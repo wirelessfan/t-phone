@@ -23,7 +23,7 @@ set(CMAKE_TRY_COMPILE_TARGET_TYPE STATIC_LIBRARY)
 separate_arguments(cpu_options NATIVE_COMMAND "${MCPU_FLAGS} ${VFP_FLAGS} ${FLOAT_ABI}")
 add_compile_options(${cpu_options})
 add_link_options(${cpu_options})
-set(CFCOMMON "--specs=nano.specs --specs=nosys.specs -Wall -fmessage-length=0 -ffunction-sections -fdata-sections")
+set(CFCOMMON "--specs=nano.specs --specs=nosys.specs -Wall -Wno-unused-function -fmessage-length=0 -ffunction-sections -fdata-sections")
 set(CFRELEASE "-O2")
 set(CFDEBUG "-O2 -g")
 

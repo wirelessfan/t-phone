@@ -32,7 +32,6 @@
 #include "basic_types.h"
 
 #if (USE_DW_SPI_0)
-static void dw_spi_0_isr(void *ptr);
 #define DW_SPI_0_BASE           (CHIP_SPI_0_BASE)                /*!< designware spi 0 relative baseaddr */
 #define DW_SPI_0_INTNO          (CHIP_SPI_0_INTID)        /*!< designware spi 0 interrupt number  */
 #define DW_SPI_0_RX_SAMPLEDLY   0                               /*!< designware spi 0 RXD Sample Delay  */
@@ -44,7 +43,6 @@ static void dw_spi_0_isr(void *ptr);
 
 static DEV_SPI dw_spi_0;                                        /*!< designware spi object */
 static DW_SPI_CTRL dw_spi_0_ctrl;                               /*!< designware spi 0 ctrl */
-static uint32_t dw_spi_0_cs_status;
 
 static int32_t dw_spi_0_open(uint32_t mode, uint32_t param)
 {
@@ -83,9 +81,9 @@ static int32_t dw_spi_0_read(void *data, uint32_t len)
 	return dw_spi_read(&dw_spi_0, data, len);
 }
 
-static void dw_spi_0_isr(void *ptr)
+static void dw_spi_0_isr(void)
 {
-	dw_spi_isr(&dw_spi_0, ptr);
+	dw_spi_isr(&dw_spi_0, NULL);
 }
 #endif
 
@@ -143,7 +141,6 @@ static void dw_spi_0_install(void)
 #endif /* USE_DW_SPI_0 */
 
 #if (USE_DW_SPI_1)
-static void dw_spi_1_isr(void *ptr);
 #define DW_SPI_1_BASE           (CHIP_SPI_1_BASE)      /*!< designware spi 1 relative baseaddr */
 #define DW_SPI_1_INTNO          (CHIP_SPI_1_INTID)       /*!< designware spi 1 interrupt number  */
 #define DW_SPI_1_RX_SAMPLEDLY   0                       /*!< designware spi 1 RXD Sample Delay  */
@@ -155,7 +152,6 @@ static void dw_spi_1_isr(void *ptr);
 
 static DEV_SPI dw_spi_1;                                        /*!< designware spi 1 object */
 static DW_SPI_CTRL dw_spi_1_ctrl;                               /*!< designware spi 1 ctrl */
-static uint32_t dw_spi_1_cs_status;
 
 static int32_t dw_spi_1_open(uint32_t mode, uint32_t param)
 {
@@ -187,9 +183,9 @@ static int32_t dw_spi_1_read(void *data, uint32_t len)
 	return dw_spi_read(&dw_spi_1, data, len);
 }
 
-static void dw_spi_1_isr(void *ptr)
+static void dw_spi_1_isr(void)
 {
-	dw_spi_isr(&dw_spi_1, ptr);
+	dw_spi_isr(&dw_spi_1, NULL);
 }
 #endif
 

@@ -54,7 +54,6 @@ s32 Usbd_IsSuperSpeed(struct dwc2_udc *InstancePtr)
 void Usbd_SetTestMode(void *InstancePtr, u32 testMode)
 {
 	u32	RegVal;
-	u32 regMask  = 0x70;
 
 	RegVal = USB_OTG_DEV->DCTL;
 

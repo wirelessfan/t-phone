@@ -312,8 +312,10 @@ void Cache_DCacheInvalidateRange(intptr_t adr, uint32_t len)
 	uint32_t tempadr = adr;
 	uint32_t tempend;
 	uint32_t currmask;
+#ifndef PL310_DISABLE
 	volatile uint32_t *L2CCOffset = (volatile uint32_t *)(PL310_L2CC_BASEADDR +
 				    PL310_L2CC_CACHE_INVLD_PA_OFFSET);
+#endif
 
 	currmask = mfcpsr();
 	mtcpsr(currmask | IRQ_FIQ_MASK);
@@ -453,8 +455,10 @@ void Cache_DCacheFlushRange(intptr_t adr, uint32_t len)
 	const uint32_t cacheline = 32U;
 	uint32_t end;
 	uint32_t currmask;
+#ifndef PL310_DISABLE
 	volatile uint32_t *L2CCOffset = (volatile uint32_t *)(PL310_L2CC_BASEADDR +
 				    PL310_L2CC_CACHE_INV_CLN_PA_OFFSET);
+#endif
 
 	currmask = mfcpsr();
 	mtcpsr(currmask | IRQ_FIQ_MASK);
@@ -622,8 +626,10 @@ void Cache_ICacheInvalidateRange(intptr_t adr, uint32_t len)
 	uint32_t LocalAddr = adr;
 	const uint32_t cacheline = 32U;
 	uint32_t end;
+#ifndef PL310_DISABLE
 	volatile uint32_t *L2CCOffset = (volatile uint32_t *)(PL310_L2CC_BASEADDR +
 				    PL310_L2CC_CACHE_INVLD_PA_OFFSET);
+#endif
 
 	uint32_t currmask;
 

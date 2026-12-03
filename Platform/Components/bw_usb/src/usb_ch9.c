@@ -22,7 +22,6 @@
 /************************** Function Prototypes ******************************/
 static void Usb_StdDevReq(struct Usb_DevData *InstancePtr,
                                 SetupPacket *SetupData);
-void usbd_send_msg_to_admin(uint32_t ulEvent);
 
 /*****************************************************************************/
 /**

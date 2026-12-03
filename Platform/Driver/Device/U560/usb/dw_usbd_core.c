@@ -28,6 +28,7 @@ void usb_dc_set_profile(const struct usb_dc_profile *profile) { dc_profile=profi
  *       >> so TIMER must ensure PC usbrst will not happen when usb connecting stuck ;
  *       >> its ok to unplug and plug usb ，when usb working Once in a while;
  */
+#include <string.h>
 #include "dw_usbd_core.h"
 #include "dw_usb2_reg.h"
 #include "dw_usb2_hw.h"
@@ -123,7 +124,8 @@ static inline void usbd_debug_sp_record(uint32_t value)
 
 void  usbdResetIntrHandler(struct Usb_DevData * usbdInstance);
 void  Usbd_EnterSuspend_State(void);
-
+void Usbd_EnterActive_State(void);
+void usbd_vote_per1_sleep(uint8_t ucEnableSleep);
 
 
 /************************** Variable Definitions *****************************/
@@ -471,7 +473,7 @@ static inline void dwc2_ep0_start_read_setup_descdma(uint8_t *psetup)
     usb_xfer_desc_ptr->ctrl.ctrl32 = 0;
     usb_xfer_desc_ptr->ctrl.out.bs = 3;
 
-    usb_xfer_desc_ptr->buf_ptr = (uint8_t *)psetup;
+    usb_xfer_desc_ptr->buf_ptr = (uint32_t)(uintptr_t)psetup;
     usb_xfer_desc_ptr->ctrl.out.ioc = 1;
     usb_xfer_desc_ptr->ctrl.out.mtrf = 0;
     usb_xfer_desc_ptr->ctrl.out.xfer_size = 8;
@@ -500,7 +502,6 @@ static inline void dwc2_ep0_start_read_setup_descdma(uint8_t *psetup)
 
 static inline void dwc2_ep0_start_read_setup_bufferdma(uint8_t *psetup)
 {
-    uint32_t memaddr = (uint32_t)(psetup);
     USB_OTG_OUTEP(0U)->DOEPTSIZ = 0U;
     USB_OTG_OUTEP(0U)->DOEPTSIZ |= (USB_OTG_DOEPTSIZ_PKTCNT & (1U << 19));
     USB_OTG_OUTEP(0U)->DOEPTSIZ |= (3U * 8U);
@@ -509,7 +510,7 @@ static inline void dwc2_ep0_start_read_setup_bufferdma(uint8_t *psetup)
 #ifdef CONFIG_USB_DWC2_DMA_ENABLE
 
 #if  (CONFIG_CPTOP_VERSION==0x1)
-    if ((memaddr & 0xFFF00000) == DMA_MEM_LLRAM_REMAP_OFFSET) {
+    if (((uintptr_t)psetup & 0xFFF00000U) == DMA_MEM_LLRAM_REMAP_OFFSET) {
         USB_OTG_OUTEP(0U)->DOEPDMA = (uint32_t)(psetup - DMA_MEM_LLRAM_REMAP_OFFSET); // use llram need sub 0x80800000
     } else  {
         USB_OTG_OUTEP(0U)->DOEPDMA = (uint32_t)(psetup); // use llram need sub 0x80800000
@@ -809,8 +810,6 @@ void usb_dc_low_level_init(void)
 	 	*/
 	 	uint8_t inep_inx[8] = {0,1,4,5,7,8,10,11};
 		uint8_t outep_inx[5] = {0,3,6,9,12};
-		uint8_t total_ep = 13;
-		uint8_t offsetinx=0;
 
 		for (int i=0; i<8; i++)
 		{
@@ -878,16 +877,12 @@ int usb_dc_init(uint8_t ucIsFromTask)
     int recovering=dc_stop_failed;
     dc_stop_failed=1;
     int ret;
-    uint8_t fsphy_type;
-    uint8_t hsphy_type;
-    uint8_t dma_support;
-    uint8_t endpoints;
 
     //g_dwc2_udc.StartChck = 0;
     usbd_vote_per1_sleep(0);
 
     usb_dc_low_level_init();
-
+#if (CONFIG_USB_DBG_LEVEL >= USB_DBG_INFO)
     /*
         Full-Speed PHY Interface Type (FSPhyType)
         2'b00: Full-speed interface not supported
@@ -907,10 +902,11 @@ int usb_dc_init(uint8_t ucIsFromTask)
         2'b10: Internal DMA
         Others: Reserved
     */
-    fsphy_type = ((USB_OTG_GLB->GHWCFG2 & (0x03 << 8)) >> 8);
-    hsphy_type = ((USB_OTG_GLB->GHWCFG2 & (0x03 << 6)) >> 6);
-    dma_support = ((USB_OTG_GLB->GHWCFG2 & (0x03 << 3)) >> 3);
-    endpoints = ((USB_OTG_GLB->GHWCFG2 & (0x0f << 10)) >> 10) + 1;
+    uint32_t hwcfg2 = USB_OTG_GLB->GHWCFG2;
+    uint32_t fsphy_type = (hwcfg2 >> 8) & 3U;
+    uint32_t hsphy_type = (hwcfg2 >> 6) & 3U;
+    uint32_t dma_support = (hwcfg2 >> 3) & 3U;
+    uint32_t endpoints = ((hwcfg2 >> 10) & 15U) + 1U;
 
     USB_LOG_INFO("========== dwc2 udc params ==========\r\n");
     USB_LOG_INFO("CID:%08x\r\n", USB_OTG_GLB->CID);
@@ -923,6 +919,7 @@ int usb_dc_init(uint8_t ucIsFromTask)
     USB_LOG_INFO("dwc2 fsphy type:%d, hsphy type:%d, dma support:%d\r\n", fsphy_type, hsphy_type, dma_support);
     USB_LOG_INFO("dwc2 has %d endpoints, default config: %d endpoints\r\n", endpoints, USB_NUM_BIDIR_ENDPOINTS);
     USB_LOG_INFO("=================================\r\n");
+#endif
 
     if (g_dwc2_udc.ResetState == RST_START_REQ)
     {
@@ -1567,7 +1564,6 @@ int usbd_ep_start_write(const uint8_t ep, const uint8_t *data, uint32_t data_len
     if (dc_stop_failed) return -1;
     uint8_t ep_idx = USB_EP_GET_IDX(ep);
     uint32_t pktcnt = 0;
-    uint32_t memaddr = (uint32_t)data;
 
     uint32_t DIEPCTL,DIEPTSIZ;
 
@@ -1594,7 +1590,7 @@ int usbd_ep_start_write(const uint8_t ep, const uint8_t *data, uint32_t data_len
 
     DIEPTSIZ = USB_OTG_INEP(ep_idx)->DIEPTSIZ;
 
-    if (DIEPTSIZ & USB_OTG_DIEPTSIZ_XFRSIZ !=0)
+    if ((DIEPTSIZ & USB_OTG_DIEPTSIZ_XFRSIZ) != 0U)
     {
         return -5;
     }
@@ -1631,7 +1627,7 @@ int usbd_ep_start_write(const uint8_t ep, const uint8_t *data, uint32_t data_len
 
 #ifdef CONFIG_USB_DWC2_DMA_ENABLE
 #if  (CONFIG_CPTOP_VERSION==0x1)
-    if ((memaddr & 0xFFF00000) == DMA_MEM_LLRAM_REMAP_OFFSET) {
+    if (((uintptr_t)data & 0xFFF00000U) == DMA_MEM_LLRAM_REMAP_OFFSET) {
         USB_OTG_INEP(ep_idx)->DIEPDMA = (uint32_t)(data - DMA_MEM_LLRAM_REMAP_OFFSET);
     } else {
         USB_OTG_INEP(ep_idx)->DIEPDMA = (uint32_t)(data);
@@ -1662,7 +1658,6 @@ int usbd_ep_start_write_sg(const uint8_t ep, usb_request_cb * urb)
     uint8_t * data = urb->data;
     uint32_t data_len = urb->size;
     uint8_t last_request = urb->last_flag;
-    uint32_t memaddr = (uint32_t)data;
     uint32_t DIEPCTL;
 
     ep_sg_transfer_t * in_ep_ts_ptr = &g_dwc2_udc.in_ep[ep_idx].ep_sg_xfter;
@@ -1700,7 +1695,7 @@ int usbd_ep_start_write_sg(const uint8_t ep, usb_request_cb * urb)
 #ifndef WIN32
     COM_ASSERT(in_ep_ts_ptr->num_descs <= in_ep_ts_ptr->cfg_desc_num);
 #endif
-    usb_xfer_desc_ptr->buf_ptr = (uint8_t *)data;
+    usb_xfer_desc_ptr->buf_ptr = (uint32_t)(uintptr_t)data;
     usb_xfer_desc_ptr->ctrl.in.sp = 0;
     usb_xfer_desc_ptr->ctrl.in.xfer_size = data_len;
     usb_xfer_buf_ptr->xfer_buf = data;
@@ -1739,7 +1734,7 @@ int usbd_ep_start_write_sg(const uint8_t ep, usb_request_cb * urb)
 
 #ifdef CONFIG_USB_DWC2_DMA_ENABLE
 #if  (CONFIG_CPTOP_VERSION==0x1)
-    if ((memaddr & 0xFFF00000) == DMA_MEM_LLRAM_REMAP_OFFSET) {
+    if (((uintptr_t)data & 0xFFF00000U) == DMA_MEM_LLRAM_REMAP_OFFSET) {
         USB_OTG_INEP(ep_idx)->DIEPDMA = (uint32_t)(in_ep_ts_ptr->desc_list - DMA_MEM_LLRAM_REMAP_OFFSET);
     } else {
         USB_OTG_INEP(ep_idx)->DIEPDMA = (uint32_t)(in_ep_ts_ptr->desc_list);
@@ -1899,7 +1894,6 @@ int usbd_ep_start_read_sg(const uint8_t ep, usb_request_cb * urb)
     uint8_t * data = urb->data;
     uint32_t data_len = urb->size;
     uint8_t last_request = urb->last_flag;
-    uint32_t memaddr = (uint32_t)data;
     uint32_t DOEPCTL;
     ep_sg_transfer_t * out_ep_ts_ptr = &g_dwc2_udc.out_ep[ep_idx].ep_sg_xfter;
     usb_xfer_desc_t *usb_xfer_desc_ptr;
@@ -1930,7 +1924,7 @@ int usbd_ep_start_read_sg(const uint8_t ep, usb_request_cb * urb)
 #ifndef WIN32
     COM_ASSERT(out_ep_ts_ptr->num_descs <= out_ep_ts_ptr->cfg_desc_num);
 #endif
-    usb_xfer_desc_ptr->buf_ptr = (uint8_t *)data;
+    usb_xfer_desc_ptr->buf_ptr = (uint32_t)(uintptr_t)data;
     usb_xfer_desc_ptr->ctrl.out.mtrf = 0;
     usb_xfer_desc_ptr->ctrl.out.xfer_size = data_len;
     usb_xfer_buf_ptr->xfer_buf = (uint8_t *)data;
@@ -1965,7 +1959,7 @@ int usbd_ep_start_read_sg(const uint8_t ep, usb_request_cb * urb)
 
 #ifdef CONFIG_USB_DWC2_DMA_ENABLE
 #if  (CONFIG_CPTOP_VERSION==0x1)
-    if ((memaddr & 0xFFF00000) == DMA_MEM_LLRAM_REMAP_OFFSET) {
+    if (((uintptr_t)data & 0xFFF00000U) == DMA_MEM_LLRAM_REMAP_OFFSET) {
         USB_OTG_OUTEP(ep_idx)->DOEPDMA = (uint32_t)(out_ep_ts_ptr->desc_list - DMA_MEM_LLRAM_REMAP_OFFSET);
     } else {
         USB_OTG_OUTEP(ep_idx)->DOEPDMA = (uint32_t)(out_ep_ts_ptr->desc_list);
@@ -1988,7 +1982,6 @@ int usbd_ep_start_read(const uint8_t ep, uint8_t *data, uint32_t data_len)
     if (dc_stop_failed) return -1;
     uint8_t ep_idx = USB_EP_GET_IDX(ep);
     uint32_t pktcnt = 0;
-    uint32_t memaddr = (uint32_t)data;
 
     uint32_t DOEPCTL,DOEPTSIZ;
 
@@ -2044,7 +2037,7 @@ int usbd_ep_start_read(const uint8_t ep, uint8_t *data, uint32_t data_len)
 
 #ifdef CONFIG_USB_DWC2_DMA_ENABLE
 #if  (CONFIG_CPTOP_VERSION==0x1)
-    if ((memaddr & 0xFFF00000) == DMA_MEM_LLRAM_REMAP_OFFSET) {
+    if (((uintptr_t)data & 0xFFF00000U) == DMA_MEM_LLRAM_REMAP_OFFSET) {
         USB_OTG_OUTEP(ep_idx)->DOEPDMA = (uint32_t)(data - DMA_MEM_LLRAM_REMAP_OFFSET);
     } else {
         USB_OTG_OUTEP(ep_idx)->DOEPDMA = (uint32_t)(data);
@@ -2875,7 +2868,7 @@ void USBD_IRQHandler_IPC_Kick_Handler(void)
 void USBD_IRQHandler(void)
 {
     if (dc_stop_failed) return;
-    uint32_t gint_status, temp, ep_idx, ep_intr, epint, read_count, daintmask;
+    uint32_t gint_status, temp, ep_idx, ep_intr, epint;
     gint_status = dwc2_get_glb_intstatus();
 
 #ifdef  USBD_DRIVER_DEBUG
@@ -3038,7 +3031,7 @@ void USBD_IRQHandler(void)
 
 			if (u560_usbd_usb_custody_mode() == 1)
 			{
-				if ((USB_OTG_GLB->GINTSTS >> USB_OTG_GINTMSK_USBSUSPM_Pos )& 0x1 == 0x1)
+				if ((USB_OTG_GLB->GINTSTS & USB_OTG_GINTSTS_USBSUSP) != 0U)
 				{
 					USB_OTG_GLB->GINTSTS = USB_OTG_GINTMSK_USBSUSPM;
 				}
@@ -3525,7 +3518,7 @@ void Usbd_Resume_WakeUp_Handler(uint32_t mode)
 	/*wait for Restore Done - bit16*/
 	while(1)
 	{
-		if ((USB_OTG_GLB->GINTSTS >> 16) & 0x1 == 0x1)
+		if ((USB_OTG_GLB->GINTSTS & (1U << 16)) != 0U)
 		{
 			USB_OTG_GLB->GINTSTS = 0xFFFFFFFF;
 			break;

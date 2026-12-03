@@ -71,7 +71,7 @@ void ipv4_nat_debug_print(struct pbuf *p)
  * @param outp the netif on which this packet will be sent
  * @return ERR_OK if packet should be sent, or ERR_RTE if it should be dropped
  */
-err_t ip4_nat_forward(struct pbuf *p, struct ip_hdr *iphdr, struct netif *inp, struct netif *outp)
+err_t ip4_nat_forward(struct pbuf *p, struct ipv4_hdr_s *iphdr, struct netif *inp, struct netif *outp)
 {
   err_t ret;
 
@@ -104,7 +104,7 @@ err_t ip4_nat_forward(struct pbuf *p, struct ip_hdr *iphdr, struct netif *inp, s
  * @param iphdr the IP header of the input packet
  * @param inp the netif on which this packet was received
  */
-err_t ip4_nat_recv(struct netif *inp, struct pbuf *p, struct ip_hdr *iphdr)
+err_t ip4_nat_recv(struct netif *inp, struct pbuf *p, struct ipv4_hdr_s *iphdr)
 {
     err_t ret;
 

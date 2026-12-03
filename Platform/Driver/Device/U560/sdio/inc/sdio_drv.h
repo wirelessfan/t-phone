@@ -81,6 +81,7 @@ int32_t Sdio_Drv_SetupVoltageSwitch(SdioDrvIns *InstancePtr);
 int32_t Sdio_Drv_AutoTuning(SdioDrvIns *InstancePtr);
 int32_t Sdio_Drv_SetClock(SdioDrvIns *InstancePtr, uint32_t SelFreq);
 uint32_t Sdio_Drv_CalcClock(SdioDrvIns *InstancePtr, uint32_t SelFreq);
+int32_t Sdio_Drv_LogDisable(SdioDrvIns *InstancePtr, uint8_t on_off);
 int32_t Sdio_Drv_EnableClock(SdioDrvIns *InstancePtr, uint16_t ClockReg);
 void Sdio_Drv_changeInputClock(SdioDrvIns *InstancePtr, uint32_t inputClk);
 int32_t Sdio_Drv_CheckTransferDone(SdioDrvIns *InstancePtr);

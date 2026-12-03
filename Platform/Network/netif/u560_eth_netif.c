@@ -107,9 +107,7 @@ static void u560_log_icmp6_frame_bytes(const char *dir,
                                        uint8_t *budget)
 {
     uint8_t nh;
-    uint8_t hlim;
     uint8_t type;
-    uint16_t payload_len;
     uint16_t icmp_off;
     char src_ip[IP6ADDR_STRLEN_MAX];
     char dst_ip[IP6ADDR_STRLEN_MAX];
@@ -129,8 +127,6 @@ static void u560_log_icmp6_frame_bytes(const char *dir,
     }
 
     nh = frame[20];
-    hlim = frame[21];
-    payload_len = (uint16_t)(((uint16_t)frame[18] << 8) | frame[19]);
     if (nh != 58U) {
         return;
     }
@@ -153,8 +149,8 @@ static void u560_log_icmp6_frame_bytes(const char *dir,
               dir,
               u560_icmp6_type_name(type),
               (unsigned)length,
-              (unsigned)payload_len,
-              (unsigned)hlim,
+              (unsigned)(((uint16_t)frame[18] << 8) | frame[19]),
+              (unsigned)frame[21],
               (unsigned)frame[6], (unsigned)frame[7], (unsigned)frame[8],
               (unsigned)frame[9], (unsigned)frame[10], (unsigned)frame[11],
               (unsigned)frame[0], (unsigned)frame[1], (unsigned)frame[2],
@@ -338,13 +334,20 @@ void HAL_ETH_PHYCallback(void)
     }
 }
 
+static void u560_eth_phy_gpio_irq(uint32_t pin, void *context)
+{
+    (void)pin;
+    (void)context;
+    HAL_ETH_PHYCallback();
+}
+
 static void u560_eth_phy_irq_init(void)
 {
     gpio_mode_set(ETH_PHY_INT_PAD_NUM,GPIO_MODE_AF,GPIO_NO_PDPU,GPIO_LOW_SLEW_RATE);
     gpio_af_set(ETH_PHY_INT_PAD_NUM, GPIO_AF_7);
 
     GpioPs_SetDirectionPin(ETH_PHY_INT_GPIO_NUM, GPIOPS_INPUT_PIN);
-    GpioPs_RegisterIrq(ETH_PHY_INT_GPIO_NUM, HAL_ETH_PHYCallback, NULL);
+    GpioPs_RegisterIrq(ETH_PHY_INT_GPIO_NUM, u560_eth_phy_gpio_irq, NULL);
     GpioPs_IntrEnablePin(ETH_PHY_INT_GPIO_NUM, GPIOPS_INTR_LOW_LEVEL);
 }
 

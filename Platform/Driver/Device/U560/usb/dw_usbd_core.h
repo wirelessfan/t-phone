@@ -236,7 +236,7 @@ struct dwc2_udc {
 	u8 Ep0_zlp;
 	u8 Ep0_remainsize;
     u8 pp_setup_sel;
-    u8 * pp_setup[2];
+    SetupPacket *pp_setup[2];
     u32 Ep0_intflg;
 	u8 * Ep0_databuf;
 
@@ -539,7 +539,11 @@ void usbd_unplug_reconnect(void);
 void usbd_reconnect(void);
 int usbd_ep_status(const uint8_t ep);
 void USBD_IRQHandler_IPC_Kick_Handler(void);
-
+void usbd_link_connect(uint8_t ucIsFromTask);
+void usbd_link_disconnect(uint8_t ucIsFromTask);
+void usbd_send_msg_to_admin(uint32_t ulEvent);
+void dwc2_ep0_start_read_setup(uint8_t *psetup);
+void usbd_event_handler(uint8_t event);
 
 
 

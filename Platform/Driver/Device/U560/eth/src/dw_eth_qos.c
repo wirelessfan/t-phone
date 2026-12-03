@@ -9,7 +9,7 @@
   *           + Peripheral Control functions
   *           + Peripheral State and Errors functions
   *
-  ******************************************************************************
+  ******************************************************************************/
 
 /* Includes ------------------------------------------------------------------*/
 #include "dw_eth_dev.h"
@@ -939,7 +939,6 @@ HAL_StatusTypeDef HAL_ETH_ReadData(ETH_HandleTypeDef *heth, void **pAppBuff)
 static void ETH_UpdateDescriptor(ETH_HandleTypeDef *heth)
 {
   uint32_t descidx;
-  uint32_t tailidx;
   uint32_t desccount;
   ETH_DMADescTypeDef *dmarxdesc;
   uint8_t *buff = NULL;
@@ -997,7 +996,6 @@ static void ETH_UpdateDescriptor(ETH_HandleTypeDef *heth)
   if (heth->RxDescList.RxBuildDescCnt != desccount)
   {
     /* Set the tail pointer index */
-    tailidx = (descidx + 1U) % ETH_RX_DESC_CNT;
 
     /* DMB instruction to avoid race condition */
     __DMB();
@@ -1010,7 +1008,6 @@ static void ETH_UpdateDescriptor(ETH_HandleTypeDef *heth)
      *  这种做法能大大提升传输速度
     */
     WRITE_REG(heth->Instance->DMAC0RXDTPR, ((uint32_t)(heth->Init.RxDesc + (uint32_t)(ETH_RXBUFNB - 0U))));
-    // WRITE_REG(heth->Instance->DMAC0RXDTPR, (((uint32_t)(heth->Init.RxDesc + (tailidx)))));
     // WRITE_REG(heth->Instance->DMAC0RXDTPR, 0U);
     heth->RxDescList.RxBuildDescIdx = descidx;
     heth->RxDescList.RxBuildDescCnt = desccount;

@@ -6,6 +6,7 @@
  ****************************************************************************/
 
 #include <stdbool.h>
+#include <string.h>
 #include "hashtable.h"
 #include "lwip/netif.h"
 #include "lwip/prot/ip.h"
@@ -58,12 +59,7 @@ typedef uint32_t in_addr_t;
      } \
    while (0)
 #define net_ipv4addr_hdrcopy(dest, src) \
-   do \
-     { \
-       ((uint16_t *)(dest))[0] = ((uint16_t *)(src))[0]; \
-       ((uint16_t *)(dest))[1] = ((uint16_t *)(src))[1]; \
-     } \
-   while (0)
+   ((void)memcpy((dest), (src), sizeof(in_addr_t)))
 
 // litte endian
 #define net_ip4addr_conv32(addr) \
@@ -450,7 +446,7 @@ int ipv6_nat_outbound(struct netif *netif,
  * Input Parameters:
  *   domain        - The domain of the packet.
  *   protocol      - The L4 protocol of the packet.
- *   ip            - The IP bind with the port (in network byte order).
+ *   ip            - IPv4 address in network byte order or a pointer to an IPv6 address.
  *   port          - The port number to check (in network byte order).
  *
  * Returned Value:
@@ -459,7 +455,7 @@ int ipv6_nat_outbound(struct netif *netif,
  ****************************************************************************/
 
 bool nat_port_inuse(uint8_t domain, uint8_t protocol,
-                    in_addr_t ip, uint16_t port);
+                    uintptr_t ip, uint16_t port);
 
 /****************************************************************************
  * Name: nat_port_select
@@ -471,7 +467,7 @@ bool nat_port_inuse(uint8_t domain, uint8_t protocol,
  *   dev         - The device on which the packet will be sent.
  *   domain      - The domain of the packet.
  *   protocol    - The L4 protocol of the packet.
- *   external_ip - The external IP bind with the port.
+ *   external_ip - IPv4 address in network byte order or a pointer to an IPv6 address.
  *   local_port  - The local port of the packet, as reference.
  *   external_port -The External port number
  * Returned Value:
@@ -481,7 +477,7 @@ bool nat_port_inuse(uint8_t domain, uint8_t protocol,
 
 uint16_t nat_port_select(struct netif *netif,
                          uint8_t domain, uint8_t protocol,
-                         in_addr_t external_ip, uint16_t local_port, uint16_t* external_port);
+                         uintptr_t external_ip, uint16_t local_port, uint16_t* external_port);
 
 /****************************************************************************
  * Name: nat_expire_time
@@ -635,10 +631,16 @@ int ipv4_nat_inbound_lookup_fast(uint8_t protocol,
 
 #if LWIP_IPV6
 ipv6_nat_entry_t *
+ipv6_nat_entry_create(uint8_t protocol, const net_ipv6addr_t external_ip,
+                      uint16_t external_port, const net_ipv6addr_t local_ip,
+                      uint16_t local_port, const net_ipv6addr_t peer_ip,
+                      uint16_t peer_port);
+
+ipv6_nat_entry_t *
 ipv6_nat_inbound_entry_find(uint8_t protocol,
-                            net_ipv6addr_t external_ip,
+                            const net_ipv6addr_t external_ip,
                             uint16_t external_port,
-                            net_ipv6addr_t peer_ip,
+                            const net_ipv6addr_t peer_ip,
                             uint16_t peer_port, bool refresh);
 #endif
 

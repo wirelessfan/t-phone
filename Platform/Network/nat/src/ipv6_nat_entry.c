@@ -344,7 +344,7 @@ static void ipv6_nat_entry_clear_cb(ipv6_nat_entry_t *entry,
 {
   struct netif *netif = arg;
 
-  if (net_ipv6addr_cmp(entry->external_ip, netif->ip6_addr))
+  if (net_ipv6addr_cmp(entry->external_ip, IPV6_NETIF_IP_ADDR(netif)))
     {
       ipv6_nat_entry_delete(entry);
     }
@@ -422,9 +422,9 @@ void ipv6_nat_entry_foreach(ipv6_nat_entry_cb_t cb, void *arg)
 
 ipv6_nat_entry_t *
 ipv6_nat_inbound_entry_find(uint8_t protocol,
-                            net_ipv6addr_t external_ip,
+                            const net_ipv6addr_t external_ip,
                             uint16_t external_port,
-                            net_ipv6addr_t peer_ip,
+                            const net_ipv6addr_t peer_ip,
                             uint16_t peer_port, bool refresh)
 {
   hash_node_t *p;
@@ -515,8 +515,7 @@ ipv6_nat_outbound_entry_find(struct netif *netif, uint8_t protocol,
   hash_node_t *p;
   hash_node_t *tmp;
   uint16_t external_port;
-  // GTime tick;
-  // GTime_GetTime(&tick);
+  net_ipv6addr_t external_ip;
   uint64_t tick = nat_timer64_get();
   uint32_t current_time = TICK2SEC(tick);
 
@@ -537,7 +536,7 @@ ipv6_nat_outbound_entry_find(struct netif *netif, uint8_t protocol,
         }
 
       if (entry->protocol == protocol &&
-          net_ipv6addr_cmp(netif->ip6_addr, entry->external_ip) &&
+          net_ipv6addr_cmp(IPV6_NETIF_IP_ADDR(netif), entry->external_ip) &&
           net_ipv6addr_cmp(entry->local_ip, local_ip) &&
           entry->local_port == local_port
 #ifdef CONFIG_NET_NAT66_SYMMETRIC
@@ -581,15 +580,15 @@ ipv6_nat_outbound_entry_find(struct netif *netif, uint8_t protocol,
   //       protocol, local_ip[0], local_ip[1], local_ip[2], local_ip[3],
   //       local_ip[4], local_ip[5], local_ip[6], local_ip[7], local_port);
 
-  // external_ip = (union ip_addr_u *)netdev_ipv6_srcaddr(netif, peer_ip);
+  net_ipv6addr_copy(external_ip, IPV6_NETIF_IP_ADDR(netif));
   if (!nat_port_select(netif, PF_INET6, protocol,
-                       (uint32_t)(netif->ip6_addr), local_port, &external_port))
+                       (uintptr_t)external_ip, local_port, &external_port))
     {
       io_printf("WARNING: Failed to find an available port!\n");
       return NULL;
     }
 
-  return ipv6_nat_entry_create(protocol, netif->ip6_addr, external_port,
+  return ipv6_nat_entry_create(protocol, external_ip, external_port,
                                local_ip, local_port, peer_ip, peer_port);
 }
 

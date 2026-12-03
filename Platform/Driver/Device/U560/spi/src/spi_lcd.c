@@ -1,6 +1,7 @@
 #include "spi_lcd.h"
 #include "dev_spi.h"
 #include "dw_spi_dev.h"
+#include "dw_spi_thansfer.h"
 #include "dw_clk.h"
 #include "basic_state.h"
 #include "gpio_pad.h"
@@ -67,7 +68,6 @@ static void spi_lcd_bus_pinmux_init(void)
  */
 static int32_t spi_lcd_hw_init(SPI_LCD_DEF_PTR dev, struct spi_desc *desc, const struct spi_init_param *param)
 {
-    DEV_SPI_PTR spi_lcd;
     int32_t ret = 0;
 
     dev->spi_freq = param->max_speed_hz;
@@ -88,11 +88,6 @@ static int32_t spi_lcd_hw_init(SPI_LCD_DEF_PTR dev, struct spi_desc *desc, const
     }
 
     spi_lcd_bus_pinmux_init();
-
-    spi_lcd = dw_spi_get_dev(dev->spi_master);
-
-    DEV_SPI_INFO *spi_info_ptr = &(spi_lcd->spi_info);
-    DW_SPI_CTRL *spi_ctrl_ptr = (DW_SPI_CTRL_PTR)(spi_info_ptr->spi_ctrl);
 
     gpio_mode_set(LCD_RESET_GPIO, GPIO_MODE_AF, GPIO_PULL_UP, GPIO_HIGH_SLEW_RATE);
     gpio_af_set(LCD_RESET_GPIO, GPIO_PAD_0);
@@ -157,6 +152,7 @@ void spi_lcd_backlight(uint32_t brightness)
     gpio_write(LCD_BACKLIGHT_GPIO, brightness);
 }
 
+#if LCD_PANEL_TYPE == LCD_PANEL_ST7735S
 /* ST7735S */
 static const SPI_LCD_INIT_CMD st7735s_init_seq[] = {
     {0x11, {}, 0, 0, 120},                                   /* sleep out */
@@ -187,6 +183,19 @@ static const SPI_LCD_INIT_CMD st7735s_init_seq[] = {
     {0x29, {}, 0, 0, 0},                                     /* display on */
 };
 
+static const SPI_LCD_PANEL_DESC lcd_panel = {
+    .name = "ST7735S",
+    .width = ST7735S_LCD_WIDTH,
+    .height = ST7735S_LCD_HEIGHT,
+    .left_offset = ST7735S_LEFT_OFFSET,
+    .top_offset = ST7735S_TOP_OFFSET,
+    .rgb = 1,
+    .freq_div = SPI_LCD_FREQ_DIV_CR8_DEFAULT,        /* 20MHz */
+    .init_seq = st7735s_init_seq,
+    .init_seq_len = sizeof(st7735s_init_seq) / sizeof(st7735s_init_seq[0]),
+};
+
+#elif LCD_PANEL_TYPE == LCD_PANEL_JM
 /* JM LCD */
 static const SPI_LCD_INIT_CMD jm_init_seq[] = {
     {0xFE, {}, 0, 0, 0},
@@ -218,6 +227,19 @@ static const SPI_LCD_INIT_CMD jm_init_seq[] = {
     {0x2C, {}, 0, 0, 0},                                     /* write RAM */
 };
 
+static const SPI_LCD_PANEL_DESC lcd_panel = {
+    .name = "JM",
+    .width = 128,
+    .height = 160,
+    .left_offset = 0,
+    .top_offset = 0,
+    .rgb = 1,
+    .freq_div = 4,          /* 83.25MHz */
+    .init_seq = jm_init_seq,
+    .init_seq_len = sizeof(jm_init_seq) / sizeof(jm_init_seq[0]),
+};
+
+#elif LCD_PANEL_TYPE == LCD_PANEL_NV3023B
 /* NV3023B */
 static const SPI_LCD_INIT_CMD nv3023b_init_seq[] = {
     {0x11, {}, 0, 0, 120},                                   /* sleep out */
@@ -259,31 +281,7 @@ static const SPI_LCD_INIT_CMD nv3023b_init_seq[] = {
     {0x29, {}, 0, 0, 200},                                   /* display on */
 };
 
-static const SPI_LCD_PANEL_DESC lcd_panel_st7735s = {
-    .name = "ST7735S",
-    .width = ST7735S_LCD_WIDTH,
-    .height = ST7735S_LCD_HEIGHT,
-    .left_offset = ST7735S_LEFT_OFFSET,
-    .top_offset = ST7735S_TOP_OFFSET,
-    .rgb = 1,
-    .freq_div = SPI_LCD_FREQ_DIV_CR8_DEFAULT,        /* 20MHz */
-    .init_seq = st7735s_init_seq,
-    .init_seq_len = sizeof(st7735s_init_seq) / sizeof(st7735s_init_seq[0]),
-};
-
-static const SPI_LCD_PANEL_DESC lcd_panel_jm = {
-    .name = "JM",
-    .width = 128,
-    .height = 160,
-    .left_offset = 0,
-    .top_offset = 0,
-    .rgb = 1,
-    .freq_div = 4,          /* 83.25MHz */
-    .init_seq = jm_init_seq,
-    .init_seq_len = sizeof(jm_init_seq) / sizeof(jm_init_seq[0]),
-};
-
-static const SPI_LCD_PANEL_DESC lcd_panel_nv3023b = {
+static const SPI_LCD_PANEL_DESC lcd_panel = {
     .name = "NV3023B",
     .width = 128,
     .height = 128,
@@ -295,17 +293,13 @@ static const SPI_LCD_PANEL_DESC lcd_panel_nv3023b = {
     .init_seq_len = sizeof(nv3023b_init_seq) / sizeof(nv3023b_init_seq[0]),
 };
 
-const SPI_LCD_PANEL_DESC *lcd_get_panel(void)
-{
-#if LCD_PANEL_TYPE == LCD_PANEL_ST7735S
-    return &lcd_panel_st7735s;
-#elif LCD_PANEL_TYPE == LCD_PANEL_JM
-    return &lcd_panel_jm;
-#elif LCD_PANEL_TYPE == LCD_PANEL_NV3023B
-    return &lcd_panel_nv3023b;
 #else
 #error "Unsupported LCD_PANEL_TYPE"
 #endif
+
+const SPI_LCD_PANEL_DESC *lcd_get_panel(void)
+{
+    return &lcd_panel;
 }
 
 static const SPI_LCD_PANEL_DESC *g_lcd_panel;

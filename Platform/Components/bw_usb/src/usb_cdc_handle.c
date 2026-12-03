@@ -95,7 +95,7 @@ void usb_update_phy_tune()
 	
 	/*update phy tune*/
 	regcu = io_in32(U560_SOC_GLOBAL_ADDR + 0x118);
-    regcu = regcu & 0xFFFE0000 | phyt.val;
+    regcu = (regcu & 0xFFFE0000U) | phyt.val;
     io_out32(U560_SOC_GLOBAL_ADDR + 0x118, regcu);
 
 

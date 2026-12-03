@@ -340,7 +340,7 @@ ip4_forward(struct pbuf *p, struct ip_hdr *iphdr, struct netif *inp)
     return;
   }
 #if defined(CONFIG_NET_NAT)
-  if (ip4_nat_forward(p, iphdr, inp, netif) != ERR_OK) {
+  if (ip4_nat_forward(p, p->payload, inp, netif) != ERR_OK) {
     u560_client_traffic_finish(&traffic_ticket, 0);
     return;
   }
@@ -538,7 +538,7 @@ ip4_input(struct pbuf *p, struct netif *inp)
   /* for unicast packet, check NAPT table and modify dest if needed */
   if (!netif_has_nat(inp) && ip4_addr_cmp(&iphdr->dest, netif_ip4_addr(inp)))
   {
-    if (ip4_nat_recv(inp, p, iphdr) == ERR_ABRT) {
+    if (ip4_nat_recv(inp, p, p->payload) == ERR_ABRT) {
       pbuf_free(p);
       IP_STATS_INC(ip.drop);
       return ERR_OK;

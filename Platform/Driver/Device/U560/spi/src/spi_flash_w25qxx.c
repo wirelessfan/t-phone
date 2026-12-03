@@ -32,6 +32,8 @@
 #include "dev_spi.h"
 #include "dw_spi_dev.h"
 #include "dw_clk.h"
+#include "dw_spi_thansfer.h"
+#include "basic_io.h"
 #include "basic_state.h"
 #include "mem_share.h"
 
@@ -141,11 +143,9 @@ static int32_t spi_send_cmd_32(W25QXX_DEF_PTR dev, DEV_SPI_TRANSFER *xfer)
 
 static int32_t spi_send_cmd_quad(W25QXX_DEF_PTR dev, DEV_SPI_PAK_PTR pak_ptr)
 {
-    uint32_t cpu_status;
     DEV_SPI_PTR spi_flash;
     int32_t ercd = 0;
     uint8_t spi_master = dev->spi_master;
-    uint32_t tmp0, tmp1, tmp2, tmp3;
 
     spi_flash = dw_spi_get_dev(spi_master);
 
@@ -168,11 +168,9 @@ static int32_t spi_send_cmd_quad(W25QXX_DEF_PTR dev, DEV_SPI_PAK_PTR pak_ptr)
 
 static int32_t spi_send_cmd_dma(W25QXX_DEF_PTR dev, DEV_DMA_CONFIG_PTR dma_ptr)
 {
-    uint32_t cpu_status;
     DEV_SPI_PTR spi_flash;
     int32_t ercd = 0;
     uint8_t spi_master = dev->spi_master;
-    uint32_t tmp0, tmp1, tmp2, tmp3;
 
     spi_flash = dw_spi_get_dev(spi_master);
 
@@ -239,7 +237,7 @@ int32_t w25qxx_quad_disable(W25QXX_DEF_PTR dev)
 
     /** qspi data paket */
     qspi_pak.cmd = QPIDI;
-    qspi_pak.addr32 = NULL;
+    qspi_pak.addr32 = 0U;
     qspi_pak.data_len = 0;
     qspi_pak.data_ptr = NULL;
     qspi_pak.config = &qspi_config;
@@ -309,7 +307,7 @@ uint32_t w25qxx_quad_read_status(W25QXX_DEF_PTR dev)
 
     /** qspi data paket */
     qspi_pak.cmd = RDSR;
-    qspi_pak.addr32 = NULL;
+    qspi_pak.addr32 = 0U;
     qspi_pak.data_len = 3;
     qspi_pak.data_ptr = local_buf;
     qspi_pak.config = &qspi_config;
@@ -377,7 +375,6 @@ uint32_t w25qxx_quad_write_enable(W25QXX_DEF_PTR dev)
 {
     uint32_t status = 0;
     uint32_t count = 0;
-    uint8_t local_buf[3];
     DEV_SPI_PAK qspi_pak;
     DEV_QSPI_CONFIG qspi_config;
 
@@ -396,8 +393,8 @@ uint32_t w25qxx_quad_write_enable(W25QXX_DEF_PTR dev)
 
         /** qspi data paket */
         qspi_pak.cmd = WREN;
-        qspi_pak.addr32 = NULL;
-        qspi_pak.data_len = NULL;
+        qspi_pak.addr32 = 0U;
+        qspi_pak.data_len = 0U;
         qspi_pak.data_ptr = NULL;
         qspi_pak.config = &qspi_config;
 
@@ -427,7 +424,7 @@ uint32_t w25qxx_quad_write_enable(W25QXX_DEF_PTR dev)
 
         //     /** qspi data paket */
         //     qspi_pak.cmd = WRSR;
-        //     qspi_pak.addr32 = NULL;
+        //     qspi_pak.addr32 = 0U;
         //     qspi_pak.data_len = 3;
         //     qspi_pak.data_ptr = local_buf;
         //     qspi_pak.config = &qspi_config;
@@ -663,7 +660,7 @@ uint32_t w25qxx_quad_read_id(W25QXX_DEF_PTR dev)
 
     /** qspi data paket */
     qspi_pak.cmd = RDID;
-    qspi_pak.addr32 = NULL;
+    qspi_pak.addr32 = 0U;
     qspi_pak.data_len = 3;
     qspi_pak.data_ptr = local_buf;
     qspi_pak.config = &qspi_config;
@@ -727,7 +724,7 @@ uint32_t w25qxx_set_read_para(W25QXX_DEF_PTR dev, uint8_t para)
 
     /** qspi data paket */
     qspi_pak.cmd = SRP;
-    qspi_pak.addr32 = NULL;
+    qspi_pak.addr32 = 0U;
     qspi_pak.data_len = 1;
     qspi_pak.data_ptr = para_temp;
     qspi_pak.config = &qspi_config;
@@ -831,7 +828,6 @@ int32_t w25qxx_read_32(W25QXX_DEF_PTR dev, uint32_t address, uint32_t size, void
  */
 int32_t w25qxx_quad_read(W25QXX_DEF_PTR dev, uint32_t address, uint32_t size, void *data)
 {
-    uint32_t ret = FAILURE;
     DEV_SPI_PAK qspi_pak;
     DEV_QSPI_CONFIG qspi_config;
 
@@ -952,8 +948,6 @@ int32_t w25qxx_flash_read(W25QXX_DEF_PTR dev, uint32_t address, uint32_t size, v
 int32_t w25qxx_quad_dma_read(W25QXX_DEF_PTR dev, uint32_t address, uint32_t size, void *data)
 {
     uint32_t len = 0;
-    uint32_t first = 0;
-    uint32_t orig_size = size;
     uint32_t align_size = align_up(size, 4);
     DEV_DMA_CONFIG dma_config;
 
@@ -1361,7 +1355,6 @@ int32_t w25qxx_write_32(W25QXX_DEF_PTR dev, uint32_t address, uint32_t size, con
  */
 int32_t w25qxx_quad_write(W25QXX_DEF_PTR dev, uint32_t address, uint32_t size, const void *data)
 {
-    uint32_t ret = FAILURE;
     DEV_SPI_PAK qspi_pak;
     DEV_QSPI_CONFIG qspi_config;
 
@@ -1436,7 +1429,6 @@ int32_t w25qxx_quad_write(W25QXX_DEF_PTR dev, uint32_t address, uint32_t size, c
  */
 int32_t w25qxx_quad_dma_write(W25QXX_DEF_PTR dev, uint32_t address, uint32_t size, const void *data)
 {
-    uint32_t ret = FAILURE;
     DEV_DMA_CONFIG dma_config;
 
     uint32_t first = 0;

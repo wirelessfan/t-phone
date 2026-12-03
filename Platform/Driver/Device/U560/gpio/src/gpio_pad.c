@@ -5,13 +5,7 @@
 
 uint32_t gpio_value_get(uint32_t pin)
 {
-	PINREG_TYPE *pinreg;
-	uint32_t tmp;
-	pinreg = (PINREG_TYPE *)&tmp;
-	
-	tmp = io_in32((uint32_t)(U560_GPIO_BASE + 0x4 *pin));
-
-	return tmp;
+	return io_in32(U560_GPIO_BASE + 0x4U * pin);
 }
 
 /*****************************************************************************
@@ -25,10 +19,7 @@ uint32_t gpio_value_get(uint32_t pin)
 *******************************************************************************/
 uint32_t gpio_drvstr_set(uint32_t pin, uint32_t drv_str)
 {
-	PINREG_TYPE *pinreg;
 	uint32_t tmp;
-	pinreg = (PINREG_TYPE *)&tmp;
-	
 	tmp = io_in32((uint32_t)(U560_GPIO_BASE + 0x4 *pin));
 
 	tmp &= 0xffff0fffU;
@@ -294,13 +285,13 @@ void GpioPs_IntrDisablePin(uint32_t Pin)
 
 	uint32_t Bank;
 	uint32_t PinNumber;
-	uint32_t value,tmp;
+	uint32_t value;
 
 	Bank = Pin / 4;
 	PinNumber = Pin % 4;
 
 	value = io_in32(U560_GPIO_CONTROLLER_BASE + GPIO_INTR_CTRLx + ((u32)(Bank) * GPIOPS_REG_MASK_OFFSET));
-	value = value & ( ~(0x1 << (PinNumber * 4))) | ((u32)1 << (PinNumber + 16U));
+	value = (value & ~(1U << (PinNumber * 4U))) | (1U << (PinNumber + 16U));
 	io_out32(U560_GPIO_CONTROLLER_BASE + GPIO_INTR_CTRLx + ((u32)(Bank) * GPIOPS_REG_MASK_OFFSET) , value);
 }
 

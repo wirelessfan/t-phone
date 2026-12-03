@@ -104,9 +104,6 @@ extern "C" {
 #include <string.h>
 
 /************************** Constant Definitions *****************************/
-#define XST_SUCCESS 0
-#define XST_FAILURE 1
-
 #define SDIO_SUCCESS XST_SUCCESS
 #define SDIO_FAILURE XST_FAILURE
 

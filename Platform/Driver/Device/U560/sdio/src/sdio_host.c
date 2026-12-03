@@ -1213,8 +1213,6 @@ RETURN_PATH:
 int32_t Sdio_Drv_Execute_Tuning(SdioDrvIns *InstancePtr)
 {
 	int32_t Status;
-	uint32_t tmpReg32;
-	uint32_t at_start_r_value;
 #if 0
 	/* Issue DLL Reset to load new SDHC tuned tap values */
 	Status = Sdio_Drv_DllReset(InstancePtr);
@@ -1225,7 +1223,7 @@ int32_t Sdio_Drv_Execute_Tuning(SdioDrvIns *InstancePtr)
 #endif
     io_printf("Sdio_Drv_Execute_Tuning\n");
 
-	tmpReg32 =Sdio_ReadReg(InstancePtr->Config.BaseAddress,0);
+	(void)Sdio_ReadReg(InstancePtr->Config.BaseAddress, 0);
 
     
     InstancePtr->current_ph_code=0;
@@ -1249,7 +1247,7 @@ int32_t Sdio_Drv_Execute_Tuning(SdioDrvIns *InstancePtr)
 	}
 
 #if 0	
-    at_start_r_value=Sdio_ReadReg(InstancePtr->Config.BaseAddress,SDIO_AT_START_R_OFFSET);
+    uint32_t at_start_r_value = Sdio_ReadReg(InstancePtr->Config.BaseAddress, SDIO_AT_START_R_OFFSET);
     at_start_r_value=(at_start_r_value & (~(uint32_t)0xff))+0x6e; 
     io_printf("Sdio_Drv_Execute_Tuning at_start_r_value1=0x%x\n",at_start_r_value);
     
@@ -1295,8 +1293,7 @@ int32_t Sdio_Drv_EnableClock(SdioDrvIns *InstancePtr, uint16_t ClockReg)
 	uint32_t Timeout = 150000U;
 	int32_t Status;
 	uint16_t ClkReg = ClockReg;
-    uint16_t tmpReg = 0;
-	tmpReg=Sdio_ReadReg16(InstancePtr->Config.BaseAddress ,SDIO_CLK_CTRL_OFFSET) ;
+	(void)Sdio_ReadReg16(InstancePtr->Config.BaseAddress, SDIO_CLK_CTRL_OFFSET);
     //io_printf("--Clock reg1=0x%x\n", ClockReg);
 
 
@@ -1318,8 +1315,7 @@ int32_t Sdio_Drv_EnableClock(SdioDrvIns *InstancePtr, uint16_t ClockReg)
 			SDIO_CLK_CTRL_OFFSET, ClkReg);
 	//io_printf("--Clock reg2=0x%x\n", ClkReg);
 
-	tmpReg=Sdio_ReadReg16(InstancePtr->Config.BaseAddress ,SDIO_CLK_CTRL_OFFSET) ;		
-    //io_printf("--Clock reg3=0x%x\n", tmpReg);
+	(void)Sdio_ReadReg16(InstancePtr->Config.BaseAddress, SDIO_CLK_CTRL_OFFSET);
 	Status = SDIO_SUCCESS;
 
 RETURN_PATH:
@@ -1851,7 +1847,6 @@ int32_t Sdio_Drv_SetVoltage18(SdioDrvIns *InstancePtr)
 {
 	int32_t Status;
 	uint16_t CtrlReg;
-	uint8_t PowerReg;
 
 	(void)sdio_Sleep(2000U);
 

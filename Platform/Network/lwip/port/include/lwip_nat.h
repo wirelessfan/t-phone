@@ -21,9 +21,11 @@
 #include "lwip/tcp.h"
 #include "lwip/udp.h"
 
+struct ipv4_hdr_s;
+
 void ipv4_nat_debug_print(struct pbuf *p);
 
-err_t ip4_nat_forward(struct pbuf *p, struct ip_hdr *iphdr, struct netif *inp, struct netif *outp);
-err_t ip4_nat_recv(struct netif *inp, struct pbuf *p, struct ip_hdr *iphdr);
+err_t ip4_nat_forward(struct pbuf *p, struct ipv4_hdr_s *iphdr, struct netif *inp, struct netif *outp);
+err_t ip4_nat_recv(struct netif *inp, struct pbuf *p, struct ipv4_hdr_s *iphdr);
 
 #endif

@@ -967,9 +967,7 @@ RETURN_PATH:
 
 void atdl_delay_dc(uint32_t value)
 {
-    ATDL_CFG *atdlreg;
     uint32_t tmp;
-    atdlreg = (ATDL_CFG *)&tmp;
 
     tmp = io_in32((uint32_t)(0x62012300 + 0x10));
     // io_printf("atdl_delay_dc1 atdlreg = %d\n",tmp);
@@ -990,9 +988,7 @@ void atdl_delay_dc(uint32_t value)
 }
 void smpldl_delay_dc(uint32_t value)
 {
-    SMPLDL_CFG *atdlreg;
     uint32_t tmp;
-    atdlreg = (SMPLDL_CFG *)&tmp;
 
     tmp = io_in32((uint32_t)(0x62012300 + 0x0C));
     // io_printf("smpldl_delay_dc1 smpdlreg = %d\n",tmp);
@@ -1014,9 +1010,7 @@ void smpldl_delay_dc(uint32_t value)
 
 void clkdl_delay_dc(uint32_t value)
 {
-    CLKDL_CFG *clkdlreg;
     uint32_t tmp;
-    clkdlreg = (CLKDL_CFG *)&tmp;
 
     tmp = io_in32((uint32_t)(0x62012300 + 0x4));
     // io_printf("clkdl_delay_dc1 clkdlreg = %d\n",tmp);
@@ -1086,7 +1080,6 @@ int32_t Sdio_Drv_SdioCardInitialize(SdioDrvIns *InstancePtr)
 		}
 	}
 
-INIT_MEM:
 	/* Do mem init */
 	// TODO: INIT_MEM, send ACMD41... according to spec
 
@@ -1505,8 +1498,6 @@ int32_t Sdio_Drv_GetCsd(SdioDrvIns *InstancePtr)
     
 
     uint32_t CsdStructVer;
-    uint32_t TranSpeed;
-    const char *SpeedStr = "Unknown";
 
 
 	Status = Sdio_Drv_CmdTransfer(InstancePtr, CMD9, (InstancePtr->RelCardAddr), 0U);
@@ -1544,16 +1535,6 @@ int32_t Sdio_Drv_GetCsd(SdioDrvIns *InstancePtr)
 	if (CsdStructVer == 0U) {
         // io_printf("CSD Version: 1.0 (Standard Capacity SD Card - SDSC)\n");
 
-
-        TranSpeed = CSD[3] & 0xFF; // TRAN_SPEED is in the first byte of the response
-        if (TranSpeed == 0x32) {
-            SpeedStr = "25 MHz (Default Speed)";
-        } else if (TranSpeed == 0x5A) {
-            SpeedStr = "50 MHz (High Speed)";
-        }
-        // io_printf("Max Transfer Speed: %s (0x%02X)\n", SpeedStr, TranSpeed);
-
-
 		BlkLen = (uint32_t)1U << ((uint32_t)(CSD[2] & READ_BLK_LEN_MASK) >> 8U);
 		Mult = (uint32_t)1U << ((uint32_t)((CSD[1] & C_SIZE_MULT_MASK) >> 7U) + (uint32_t)2U);
 		DeviceSize = (CSD[1] & C_SIZE_LOWER_MASK) >> 22U;
@@ -1570,24 +1551,7 @@ int32_t Sdio_Drv_GetCsd(SdioDrvIns *InstancePtr)
 	} else if (CsdStructVer == 1U) {
         io_printf("CSD Version: 2.0 (High Capacity/Extended Capacity SD Card - SDHC/SDXC)\n");
         
-        TranSpeed = CSD[3] & 0xFF;
-        if (TranSpeed == 0x32 || TranSpeed == 0x5A) {
-            SpeedStr = "Up to 50 MHz (High Speed capable, check CMD6 for UHS)";
-        }
-        // io_printf("Base Transfer Speed: %s (0x%02X)\n", SpeedStr, TranSpeed);
-
 		InstancePtr->SectorCount = (((CSD[1] & CSD_V2_C_SIZE_MASK) >> 8U) + 1U) * 1024U;
-        
-		uint64_t sector_count = (uint64_t)InstancePtr->SectorCount;
-		uint64_t capacity_mb = (sector_count * 512) / (1024 * 1024);
-
-		// io_printf("Calculated SectorCount (HEX): 0x%08X%08X\n", 
-		// 		(uint32_t)(sector_count >> 32), 
-		// 		(uint32_t)(sector_count & 0xFFFFFFFF));
-
-		// io_printf("Calculated Capacity (MB, HEX):  %u\n", (uint32_t)capacity_mb);
-
-
 	} else {
         // io_printf("Error: Unknown CSD Version (%u)!\n", CsdStructVer);
 		Status = SDIO_FAILURE;
@@ -2066,7 +2030,6 @@ int32_t Sdio_Drv_SoftTuning(SdioDrvIns *InstancePtr)
 
     int32_t Status;
     uint16_t BlkSize;
-    uint16_t BlkCount;
     uint8_t tmpReg8;
     uint16_t tmpReg;
     uint32_t tmpReg32;
@@ -2143,7 +2106,7 @@ int32_t Sdio_Drv_SoftTuning(SdioDrvIns *InstancePtr)
 
         (void)sdio_Sleep(1U);
 #if 0
-        BlkCount=Sdio_ReadReg16(InstancePtr->Config.BaseAddress,SDIO_BLK_CNT_OFFSET);
+        uint16_t BlkCount = Sdio_ReadReg16(InstancePtr->Config.BaseAddress,SDIO_BLK_CNT_OFFSET);
         BlkSize=Sdio_ReadReg16(InstancePtr->Config.BaseAddress,SDIO_BLK_SIZE_OFFSET);
         io_printf("BlkSize=%d,BlkCount=%d\n", BlkSize,BlkCount);
 
@@ -2216,12 +2179,8 @@ int32_t Sdio_Drv_AutoTuning(SdioDrvIns *InstancePtr)
 {
     int32_t Status;
     uint16_t BlkSize;
-    uint16_t BlkCount;
-    uint8_t TuningCount;
-    uint8_t tmpReg8;
     uint16_t tmpReg;
     uint32_t tmpReg32;
-    uint16_t tmpAddr;
     uint32_t at_start_r_value;
 #if 0   
     BlkSize = SDIO_TUNING_CMD_BLKSIZE;
@@ -2259,7 +2218,7 @@ int32_t Sdio_Drv_AutoTuning(SdioDrvIns *InstancePtr)
     Sdio_WriteReg16(InstancePtr->Config.BaseAddress,SDIO_NORM_INTR_SIG_EN_OFFSET, 0x0);
     Sdio_WriteReg16(InstancePtr->Config.BaseAddress,SDIO_ERR_INTR_SIG_EN_OFFSET, 0x0);
 #if 0
-    tmpReg8=Sdio_ReadReg8(InstancePtr->Config.BaseAddress,SDIO_HOST_CTRL1_OFFSET);
+    uint8_t tmpReg8 = Sdio_ReadReg8(InstancePtr->Config.BaseAddress,SDIO_HOST_CTRL1_OFFSET);
     io_printf("second HOST_CTRL1 OFFSET value=0x%x\n", tmpReg8);
 
     tmpReg=Sdio_ReadReg16(InstancePtr->Config.BaseAddress,SDIO_HOST_CTRL2_OFFSET);
@@ -2328,7 +2287,7 @@ int32_t Sdio_Drv_AutoTuning(SdioDrvIns *InstancePtr)
         }
         (void)sdio_Sleep(1U);
 #if 0
-        BlkCount=Sdio_ReadReg16(InstancePtr->Config.BaseAddress,SDIO_BLK_CNT_OFFSET);
+        uint16_t BlkCount = Sdio_ReadReg16(InstancePtr->Config.BaseAddress,SDIO_BLK_CNT_OFFSET);
         BlkSize=Sdio_ReadReg16(InstancePtr->Config.BaseAddress,SDIO_BLK_SIZE_OFFSET);
         io_printf("BlkSize=%d,BlkCount=%d\n", BlkSize,BlkCount);
 

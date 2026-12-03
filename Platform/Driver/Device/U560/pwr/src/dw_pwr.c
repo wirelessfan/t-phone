@@ -32,7 +32,7 @@
 int dw_pwr_on_req(pwr_name pwr_dev,bool on)
 {
 #if 1
-    uint32_t *pwr_reg = NULL;
+    volatile uint32_t *pwr_reg = NULL;
     uint32_t reg_val = 0;
     if (pwr_dev >= MAX_PWR_CTRL)
     {
@@ -40,7 +40,7 @@ int dw_pwr_on_req(pwr_name pwr_dev,bool on)
     }
 
 //  portENTER_CRITICAL();
-    pwr_reg = (volatile unsigned int *)(DW_PWR_CTRL_BASE+pwr_dev*8);
+    pwr_reg = (volatile uint32_t *)(DW_PWR_CTRL_BASE+pwr_dev*8);
     reg_val = *pwr_reg;
     if (on)
     {
@@ -66,7 +66,7 @@ int dw_pwr_on_req(pwr_name pwr_dev,bool on)
 int dw_pwr_on_req_cpss(pwr_name pwr_dev,bool on)
 {
 #if 1
-    uint32_t *pwr_reg = NULL;
+    volatile uint32_t *pwr_reg = NULL;
     uint32_t reg_val = 0;
     if (pwr_dev >= MAX_PWR_CTRL)
     {
@@ -74,7 +74,7 @@ int dw_pwr_on_req_cpss(pwr_name pwr_dev,bool on)
     }
 
     //  portENTER_CRITICAL();
-    pwr_reg = (volatile unsigned int *)(DW_PWR_CTRL_BASE+pwr_dev*8);
+    pwr_reg = (volatile uint32_t *)(DW_PWR_CTRL_BASE+pwr_dev*8);
     reg_val = *pwr_reg;
     if (on)
     {
@@ -106,9 +106,8 @@ int dw_pwr_on_req_cpss(pwr_name pwr_dev,bool on)
 int dw_pwr_on_req_with_csysreq_cd_clk(pwr_name pwr_dev,bool on)
 {
 #if 1
-    uint32_t *pwr_reg = NULL;
+    volatile uint32_t *pwr_reg = NULL;
     uint32_t reg_val = 0;
-    uint32_t csysreq_cd_clk_pos = 0;
 
     if (pwr_dev >= MAX_PWR_CTRL)
     {
@@ -117,7 +116,7 @@ int dw_pwr_on_req_with_csysreq_cd_clk(pwr_name pwr_dev,bool on)
 
 
     //  portENTER_CRITICAL();
-    pwr_reg = (volatile unsigned int *)(DW_PWR_CTRL_BASE+pwr_dev*8);
+    pwr_reg = (volatile uint32_t *)(DW_PWR_CTRL_BASE+pwr_dev*8);
     reg_val = *pwr_reg;
     if (on)
     {
@@ -162,13 +161,13 @@ int dw_pwr_on_req_with_csysreq_cd_clk(pwr_name pwr_dev,bool on)
 
 int dw_pwr_hw_autopg_en(pwr_name pwr_dev,bool on)
 {
-	uint32_t *pwr_reg = NULL;
+	volatile uint32_t *pwr_reg = NULL;
 	
 	if (pwr_dev >= MAX_PWR_CTRL)
 	{
 		return PWR_PARAM_ERROR;
 	}
-	pwr_reg = (volatile unsigned int *)(DW_PWR_CTRL_BASE+pwr_dev*8);
+	pwr_reg = (volatile uint32_t *)(DW_PWR_CTRL_BASE+pwr_dev*8);
 
 	if (on)
 	{
@@ -197,13 +196,13 @@ int dw_pwr_hw_autopg_en(pwr_name pwr_dev,bool on)
 
 int dw_pwr_cdmp_en(pwr_name pwr_dev,bool on)
 {
-	uint32_t *pwr_reg = NULL;
+	volatile uint32_t *pwr_reg = NULL;
 	
 	if (pwr_dev >= MAX_PWR_CTRL)
 	{
 		return PWR_PARAM_ERROR;
 	}
-	pwr_reg = (volatile unsigned int *)(DW_PWR_CTRL_BASE+pwr_dev*8);
+	pwr_reg = (volatile uint32_t *)(DW_PWR_CTRL_BASE+pwr_dev*8);
 
 	if (on)
 	{
@@ -232,13 +231,13 @@ int dw_pwr_cdmp_en(pwr_name pwr_dev,bool on)
 
 int dw_pwr_idle_dis(pwr_name pwr_dev,bool on)
 {
-	uint32_t *pwr_reg = NULL;
+	volatile uint32_t *pwr_reg = NULL;
 	
 	if (pwr_dev >= MAX_PWR_CTRL)
 	{
 		return PWR_PARAM_ERROR;
 	}
-	pwr_reg = (volatile unsigned int *)(DW_PWR_CTRL_BASE+pwr_dev*8);
+	pwr_reg = (volatile uint32_t *)(DW_PWR_CTRL_BASE+pwr_dev*8);
 
 	if (on)
 	{
@@ -267,13 +266,13 @@ int dw_pwr_idle_dis(pwr_name pwr_dev,bool on)
 
 int dw_pwr_to_dis(pwr_name pwr_dev,bool on)
 {
-	uint32_t *pwr_reg = NULL;
+	volatile uint32_t *pwr_reg = NULL;
 	
 	if (pwr_dev >= MAX_PWR_CTRL)
 	{
 		return PWR_PARAM_ERROR;
 	}
-	pwr_reg = (volatile unsigned int *)(DW_PWR_CTRL_BASE+pwr_dev*8);
+	pwr_reg = (volatile uint32_t *)(DW_PWR_CTRL_BASE+pwr_dev*8);
 
 	if (on)
 	{
@@ -301,14 +300,13 @@ int dw_pwr_to_dis(pwr_name pwr_dev,bool on)
 
 int dw_pwr_to(pwr_name pwr_dev,uint32_t to_val)
 {
-	uint32_t *pwr_reg = NULL;
-	uint32_t reg_clear_val = 0;
+	volatile uint32_t *pwr_reg = NULL;
 	
 	if (pwr_dev >= MAX_PWR_CTRL)
 	{
 		return PWR_PARAM_ERROR;
 	}
-	pwr_reg = (volatile unsigned int *)(DW_PWR_CTRL_BASE+pwr_dev*8);
+	pwr_reg = (volatile uint32_t *)(DW_PWR_CTRL_BASE+pwr_dev*8);
 
 	*pwr_reg &= ~(0xf << xPWR_TO_Pos);
 	
@@ -332,14 +330,13 @@ int dw_pwr_to(pwr_name pwr_dev,uint32_t to_val)
 
 int dw_pwr_sofr_reset(pwr_name pwr_dev,uint32_t reset)
 {
-	uint32_t *pwr_reg = NULL;
-	uint32_t reg_clear_val = 0;
+	volatile uint32_t *pwr_reg = NULL;
 	
 	if (pwr_dev >= MAX_PWR_CTRL)
 	{
 		return PWR_PARAM_ERROR;
 	}
-	pwr_reg = (volatile unsigned int *)(DW_PWR_CTRL_BASE+pwr_dev*8);
+	pwr_reg = (volatile uint32_t *)(DW_PWR_CTRL_BASE+pwr_dev*8);
 
 	*pwr_reg &= ~(0x3 << xPWR_PAD_SOFT_RESET_Pos);
 	
@@ -364,14 +361,13 @@ int dw_pwr_sofr_reset(pwr_name pwr_dev,uint32_t reset)
 
 int dw_pwr_pu_dly(pwr_name pwr_dev,uint32_t pu_dly)
 {
-	uint32_t *pwr_reg = NULL;
-	uint32_t reg_clear_val = 0;
+	volatile uint32_t *pwr_reg = NULL;
 	
 	if (pwr_dev >= MAX_PWR_CTRL)
 	{
 		return PWR_PARAM_ERROR;
 	}
-	pwr_reg = (volatile unsigned int *)(DW_PWR_CTRL_BASE+pwr_dev*8);
+	pwr_reg = (volatile uint32_t *)(DW_PWR_CTRL_BASE+pwr_dev*8);
 
 	*pwr_reg &= ~(0xff << xPWR_PU_DLY_Pos);
 	
@@ -396,14 +392,13 @@ int dw_pwr_pu_dly(pwr_name pwr_dev,uint32_t pu_dly)
 
 int dw_pwr_pd_l1y(pwr_name pwr_dev,uint32_t pd_l1y)
 {
-	uint32_t *pwr_reg = NULL;
-	uint32_t reg_clear_val = 0;
+	volatile uint32_t *pwr_reg = NULL;
 	
 	if (pwr_dev >= MAX_PWR_CTRL)
 	{
 		return PWR_PARAM_ERROR;
 	}
-	pwr_reg = (volatile unsigned int *)(DW_PWR_CTRL_BASE+pwr_dev*8);
+	pwr_reg = (volatile uint32_t *)(DW_PWR_CTRL_BASE+pwr_dev*8);
 
 	*pwr_reg &= ~(0xff << xPWR_PU_DLY_Pos);
 	
@@ -428,14 +423,14 @@ int dw_pwr_pd_l1y(pwr_name pwr_dev,uint32_t pd_l1y)
 
 int dw_pwr_dlsp_dis(pwr_name pwr_dev,bool on)
 {
-	uint32_t *pwr_reg = NULL;
+	volatile uint32_t *pwr_reg = NULL;
 
 	if ((pwr_dev >= MAX_PWR_CTRL)||(pwr_dev <PER1_PWR_CTRL))
 
 	{
 		return PWR_PARAM_ERROR;
 	}
-	pwr_reg = (volatile unsigned int *)(DW_PWR_CTRL_BASE+pwr_dev*8);
+	pwr_reg = (volatile uint32_t *)(DW_PWR_CTRL_BASE+pwr_dev*8);
 
 	if (on)
 	{
@@ -464,12 +459,12 @@ int dw_pwr_dlsp_dis(pwr_name pwr_dev,bool on)
 
 int dw_pwr_rst_release(pwr_name pwr_dev,bool on)
 {
-	uint32_t *pwr_reg = NULL;
+	volatile uint32_t *pwr_reg = NULL;
 	
 	if ((pwr_dev == CP_C0_PWR_CTRL)||(pwr_dev == CP_C1_PWR_CTRL))
 	{
 
-		pwr_reg = (volatile unsigned int *)(DW_PWR_CTRL_BASE+pwr_dev*8);
+		pwr_reg = (volatile uint32_t *)(DW_PWR_CTRL_BASE+pwr_dev*8);
 
 		if (on)
 		{
@@ -504,8 +499,8 @@ int dw_pwr_rst_release(pwr_name pwr_dev,bool on)
 
 PWR_STAT_Type dw_pwr_stat_get(pwr_stat_name pwr_dev)
 {
-	uint32_t *pwr_reg = NULL;
-	pwr_reg = (volatile unsigned int *)(DW_PWR_STAT_BASE+pwr_dev*8);
+	volatile uint32_t *pwr_reg = NULL;
+	pwr_reg = (volatile uint32_t *)(DW_PWR_STAT_BASE+pwr_dev*8);
 
 	return (PWR_STAT_Type)(*pwr_reg);
 }

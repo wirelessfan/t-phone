@@ -8,6 +8,7 @@
 #include "semphr.h"
 
 #include <ctype.h>
+#include <stdio.h>
 #include <string.h>
 
 /* AT line id used by this broker (kept local so the broker no longer depends
@@ -375,7 +376,7 @@ static void prvCompleteRequest(u560_broker_at_request_t **current, int result)
 
 
 
-static void prvProcess_mux_header(u560_broker_at_context_t *ctx,const char* data, size_t* idx, size_t data_len) {
+static void prvProcess_mux_header(u560_broker_at_context_t *ctx, const uint8_t *data, size_t *idx, size_t data_len) {
     if(0==ctx->at_rsp_head_idx)
     {
         // 过滤回车、换行和空格
@@ -433,7 +434,7 @@ static void prvProcess_mux_header(u560_broker_at_context_t *ctx,const char* data
     }
 }
 
-static void prvProcess_urc_data(u560_broker_at_context_t *ctx,const char* data, size_t idx) {
+static void prvProcess_urc_data(u560_broker_at_context_t *ctx, const uint8_t *data, size_t idx) {
     if (ctx->urc_len < U560_BROKER_AT_RSP_SIZE - 1) 
     {
         ctx->urc_buf[ctx->urc_len] = data[idx];
@@ -459,7 +460,7 @@ static void prvProcess_urc_data(u560_broker_at_context_t *ctx,const char* data, 
     }
 }
 
-static void prvProcess_normal_response(u560_broker_at_context_t *ctx,u560_broker_at_request_t **current,const char* data, size_t idx) {
+static void prvProcess_normal_response(u560_broker_at_context_t *ctx, u560_broker_at_request_t **current, const uint8_t *data, size_t idx) {
     if (ctx->response_len < U560_BROKER_AT_RSP_SIZE - 1) 
     {
         ctx->response_buf[ctx->response_len] = data[idx];
