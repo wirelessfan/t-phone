@@ -176,7 +176,7 @@ list(APPEND T4MOD_PRODUCT_APP_SOURCES ${T4MOD_PRODUCT_DIR}/services/vendor_servi
 | 主机 USB AT | 默认由 `bw_uart_at` 收发。产品自定义协议时，设置 `-DU560_ENABLE_UART_AT=OFF`，再用 `u560_usb_session`、`u560_usb_read`、`u560_usb_write` 收发。单次发送 1～512 字节，返回 0 表示忙，负值表示错误。 |
 | CP AT 命令 | 产品应用可用 `u560_at_command` 提交命令，超时单位为毫秒。用 `u560_at_on_urc` 接收异步通知，回调中仅复制所需数据。 |
 | FreeRTOS 任务 | 包含 `FreeRTOS.h` 和 `task.h`，用 `xTaskCreate` 创建任务。栈深度以 `StackType_t` 元素计，毫秒延时可使用 `vTaskDelay(pdMS_TO_TICKS(ms))`。 |
-| 日志和文件 | 日志默认等级为 WARN。用 `u560_log_set` 调整等级、`u560_log_save` 保存配置，消费任务可用 `u560_log_read` 读取日志、`u560_log_dropped` 查询丢弃数。用 `u560_data_read`、`u560_data_write` 读写 data 卷上的小文件，返回字节数或负错误码。 |
+| 日志和文件 | 日志默认等级为 INFO。用 `u560_log_set` 调整等级、`u560_log_save` 保存配置，消费任务可用 `u560_log_read` 读取日志、`u560_log_dropped` 查询丢弃数。用 `u560_data_read`、`u560_data_write` 读写 data 卷上的小文件，返回字节数或负错误码。 |
 | GPIO 和可选外设 | 用 `u560_gpio_config`、`u560_gpio_read`、`u560_gpio_write` 操作已分配的引脚。SDIO 支持 CMD52 字节访问，以太网支持网卡地址配置，SPI LCD 支持矩形刷新。调用前完成板级电源和引脚配置，同一驱动由应用串行访问。未启用的可选驱动返回 `-2`。 |
 
 参考产品的 `user_entry.c` 提供蜂窝自动拨号示例。任务仅在正常模式下启动。SIM 就绪并完成 LTE 或 5G 注册后，任务为 CID 1 建立 `IPV4V6` 上下文，将网络实际分配的地址应用到蜂窝网卡。可用 `ifconfig` 查看结果，拨号失败时可查看 MODEM 日志。`U560_BOARD_PDP_APN` 默认为空，使用 SIM 签约的默认 APN。使用专网 SIM 时，请填写运营商指定的 APN。

@@ -26,7 +26,8 @@ static const char * const pcLevelNames[] = {
 };
 static uint8_t ucThreshold[U560_LOG_GROUP_COUNT];
 static uint8_t ucOverride[U560_LOG_GROUP_COUNT];
-static u560_log_level_t xDefaultLevel = U560_LOG_WARN;
+#define U560_DEFAULT_LOG_LEVEL U560_LOG_INFO
+static u560_log_level_t xDefaultLevel = U560_DEFAULT_LOG_LEVEL;
 static char pcLog[LOG_SLOTS][LOG_BYTES];
 static unsigned int uxHead, uxCount;
 static uint32_t ulDropped;
@@ -64,7 +65,7 @@ void u560_log_reset(u560_log_group_t group)
         taskENTER_CRITICAL();
         ucOverride[group] = 0;
         if (group == U560_LOG_GLOBAL) {
-            xDefaultLevel = U560_LOG_WARN;
+            xDefaultLevel = U560_DEFAULT_LOG_LEVEL;
         }
         taskEXIT_CRITICAL();
     }

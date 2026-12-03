@@ -861,11 +861,12 @@ static void u560_5gnet_remove_ipv6_config(void)
     LOCK_TCPIP_CORE();
 
     /* Invalidate slot 1 (global unicast); keep slot 0 (link-local). */
-    if (ip6_addr_isvalid(netif_ip6_addr_state(&g_u560_5gnetif, 1)))
+    if (!ip6_addr_isinvalid(netif_ip6_addr_state(&g_u560_5gnetif, 1)))
     {
         netif_ip6_addr_set_state(&g_u560_5gnetif, 1, IP6_ADDR_INVALID);
         io_printf("u560 5gnet: IPv6 global addr removed (slot 1)\r\n");
     }
+    netif_ip6_addr_set(&g_u560_5gnetif, 1, IP6_ADDR_ANY6);
     nd6_cleanup_netif(&g_u560_5gnetif);
 
     /* Clear any IPv6 DNS entries. */
@@ -1089,6 +1090,29 @@ unsigned int u560_5gnet_apply_addresses(const char *ipv4, const char *ipv6)
     if (!g_u560_5gnet_ready || g_u560_5gnet_cp_crashed)
     {
         return 0U;
+    }
+
+    if (ipv4 != NULL && ipv6 != NULL)
+    {
+        ip4_addr_t addr4;
+        ip6_addr_t addr6;
+        ip4_addr_set_zero(&addr4);
+        if ((!*ipv4 || ip4addr_aton(ipv4, &addr4)) &&
+            (!*ipv6 || u560_5gnet_parse_ip6_str(ipv6, &addr6)))
+        {
+            LOCK_TCPIP_CORE();
+            u8_t state = netif_ip6_addr_state(&g_u560_5gnetif, 1);
+            int same = ip4_addr_cmp(&addr4, netif_ip4_addr(&g_u560_5gnetif)) &&
+                       (*ipv6 ? (ip6_addr_isvalid(state) &&
+                                 ip6_addr_cmp_zoneless(&addr6, netif_ip6_addr(&g_u560_5gnetif, 1))) :
+                                ip6_addr_isinvalid(state));
+            int up = netif_is_up(&g_u560_5gnetif) && !g_u560_5gnet_cp_crashed;
+            UNLOCK_TCPIP_CORE();
+            if (same)
+            {
+                return up ? ((*ipv4 ? U560_5GNET_IPV4 : 0U) | (*ipv6 ? U560_5GNET_IPV6 : 0U)) : 0U;
+            }
+        }
     }
 
     /* ---- IPv4 ---- */

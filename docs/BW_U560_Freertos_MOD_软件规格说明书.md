@@ -109,7 +109,7 @@ U560L 内部集成 AP、CM3、CP、射频模块以及 USB、UART、SDIO、SIM、
 | 板级初始化与多核启动 | AP | 进入 `main()` 后，AP 标记上线，初始化 UART、板级引脚、中断控制器和按键，检查开机原因。正常启动时依次释放两个 Cortex-R8 核，PS 与 PHY 开始运行。 |
 | Flash 交接与 USB 初始化 | AP、PS | AP 按配置启动 CLI。共享控制头有效时，AP 等待 PS 发布 `C_PS_STRUP_FLASH_USE_DONE`，再挂载 NOR 上的 LittleFS data 卷并处理待落盘的崩溃记录。随后 AP 检查 USB 所有权，归属 AP 时初始化复合设备。 |
 | 启动服务 | AP / FreeRTOS | AP 创建 `boot_cont` 任务后启动调度器。该任务恢复日志配置，初始化虚拟串口与 SYS 通道，按配置启动 CP 监控、AT Broker 和主机 AT 处理器。 |
-| 交付产品入口 | AP / 产品任务 | 建立 LAN 网桥，按配置启动以太网、蜂窝网卡、AMP 和 RNDIS，随后调用 `t4mod_product_user_entry()`。参考产品在该入口另建拨号任务。蜂窝联网完成的条件是网卡已取得协商地址。 |
+| 交付产品入口 | AP / 产品任务 | 建立 LAN 网桥，按配置启动以太网、蜂窝网卡、AMP 和 RNDIS，随后调用 `t4mod_product_user_entry()`。参考产品在该入口创建 CP 状态任务，负责注册监控和自动拨号。蜂窝联网完成的条件是网卡已取得协商地址。 |
 
 前级引导由型号配套底包提供。AP 公共启动顺序见 `main.c`，板级初始化见 `board_init.c`，产品业务入口见 `user_entry.c`。其中 `nand_lfs_mount()` 是沿用的函数名，MOD 实际挂载 NOR 上的 data 卷，原 AP RootFS 槽位为保留区。
 
@@ -141,8 +141,8 @@ U560L 内部集成 AP、CM3、CP、射频模块以及 USB、UART、SDIO、SIM、
 
 ### 3.3 蜂窝拨号与主机上网
 
-1. **协商蜂窝连接。** 控制面与蜂窝数据面均启用时，产品拨号任务通过 `u560_at_command()` 启用射频、等待 SIM READY，并检查 LTE 或 5G 注册状态。任务为 CID 1 配置和激活 `IPV4V6` 上下文，再用 `AT+CGPADDR=1` 读取地址。板级 APN 默认为空，使用签约 APN。
-2. **配置 WAN。** 产品将取得的地址交给 `u560_5gnet_apply_addresses()`。任务优先等待双栈地址，重试后可接受单栈。失败时记录停止阶段，结束本次拨号任务。
+1. **协商蜂窝连接。** 控制面与蜂窝数据面均启用时，CP 状态任务启用射频。SIM 就绪并首次注册或重新注册到 LTE 或 5G 网络后，任务查询 CID 1。若已激活，直接读取地址。若未激活，配置 `IPV4V6` 上下文并拨号。板级 APN 默认为空，使用签约 APN。
+2. **同步 WAN 地址。** CP 状态任务接收 PDP 通知，并定期查询 CID 1。激活后通过 `AT+CGPADDR=1` 获取地址，优先等待双栈，重试后可接受单栈。分配地址与网口当前地址不一致时更新网口。去激活时只清除先前由 PDP 配置到 `5gnet` 的地址族。
 3. **转发主机流量。** USB RNDIS 接入 `br-lan`。参考 LAN 地址为 `192.168.100.1/24`，DHCPv4 地址池为 `192.168.100.100–192.168.100.200`。主机的 IPv4 流量经 NAT 从蜂窝网卡 `5gnet` 发出。IPv6 使用 WAN 提供的地址及前缀，LAN 侧按配置通过 RA 和 DHCPv6 服务发布网络参数。
 4. **检查连接。** 主机能获得 LAN 地址说明 USB 和本地地址分配已工作。用 CLI 的 `ifconfig` 核对蜂窝网卡地址，再用 `ping` 验证端到端连通性。
 
@@ -194,7 +194,7 @@ AP 与 CM3 通过 SYS 虚拟串口传递电源、休眠、唤醒和复位消息�
 | 网络 CLI | `u560_netmgr_register_cli()` | 注册 `ifconfig`、`ping` 等网络命令。标准 CLI 启动流程已注册。 |
 | CP AT | `u560_at_command()`、`u560_at_on_urc()` | 在任务中提交同步命令，超时单位为毫秒，响应写入调用方缓冲区。检查函数返回码和响应末行，URC 回调应尽快复制所需数据并返回。 |
 | data 文件 | `u560_data_read()`、`u560_data_write()` | 路径相对于 data 卷根，例如 `/settings.bin`。写入时创建或截断，返回实际字节数或负错误码。应用检查实际长度。 |
-| 日志等级 | `u560_log_set()`、`u560_log_get()`、`u560_log_reset()` | 设置、查询或复位全局及各组阈值。全局默认 WARN，可按 UART、USB、AT、MODEM、OTA、DRIVER 单独覆盖。 |
+| 日志等级 | `u560_log_set()`、`u560_log_get()`、`u560_log_reset()` | 设置、查询或复位全局及各组阈值。全局默认 INFO，可按 UART、USB、AT、MODEM、OTA、DRIVER 单独覆盖。SIM 卡缺失和网络去注册使用 ERROR，SIM 就绪、注册成功和 PDP 状态变化使用 INFO。 |
 | 日志输出 | `u560_log_printf()`、`u560_log_read()`、`u560_log_dropped()` | 按组和等级输出，每次读取并消费一条缓存记录，队列满时累计丢弃数。 |
 | 日志持久化 | `u560_log_save()`、`u560_log_restore()` | 将全局及分组等级保存到 data 卷的 `/mod_log.cfg`，或从该文件恢复。 |
 | GPIO | `u560_gpio_config()`、`u560_gpio_read()`、`u560_gpio_write()` | 指定引脚，方向参数 0 为输入、1 为输出，电平值为 0 或 1。 |
