@@ -163,7 +163,7 @@
 
 ### 3.1 AP Log 抓取
 
-AP Log同时输出到 **AP Diag**和 **AP Uart**。
+USB 完成配置后，AP Log 通过 **AP Diag** 采集。USB 尚未就绪或断开时，可通过 **AP Uart** 查看日志。关闭 PC 上的 AP Diag 工具不会切回 UART。
 
 #### 3.1.1 AP Diag Log 抓取
 

@@ -462,6 +462,14 @@ uint32_t ap_diag_log_backend_fetch_active(void)
     return (s_aplog_fetch_active != 0U) ? 1U : 0U;
 }
 
+int io_printf_aplog_uart_fallback(void)
+{
+    /* Host attach and drain pauses do not change the physical route. */
+    return (U560_USB_PROFILE != U560_USB_PROFILE_FULL) ||
+           (u560_usb_transport_ready() == 0) ||
+           (UsbHandleInfo.xUsbInitState != USB_INIT_DONE);
+}
+
 int io_printf_aplog_enabled(void)
 {
     /* Capture now; only the USB sender needs an open host session. */

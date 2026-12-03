@@ -26,8 +26,8 @@ History:
 #define U560_BOARD_USB_VID 0x36F2U
 #define U560_BOARD_USB_PID 0xF561U
 #define U560_BOARD_USB_VENDOR "BlueWave INC"
-#define U560_BOARD_USB_PRODUCT "U560 MOD"
-#define U560_BOARD_USB_SERIAL "U560EVB0001"
+#define U560_BOARD_USB_PRODUCT "BlueWave Vitual ComPort"
+#define U560_BOARD_USB_SERIAL "0123456789ABCDEF"
 
 /* Set these for the manufacturer's OTA service, or use the packet API. */
 #define U560_BOARD_OTA_SERVER ""

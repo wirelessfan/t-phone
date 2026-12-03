@@ -44,6 +44,11 @@ __attribute__((weak)) int io_printf_aplog_enabled(void)
     return 0;
 }
 
+__attribute__((weak)) int io_printf_aplog_uart_fallback(void)
+{
+    return 0;
+}
+
 static volatile uint32_t s_io_output_enabled = 1U;
 
 void io_output_set_enabled(uint32_t enabled)
@@ -136,7 +141,7 @@ static int io_printf_uart_write(const char *fmt,
     return ret;
 }
 
-static void io_printf_aplog_write(const char *fmt,
+static int io_printf_aplog_write(const char *fmt,
                                  va_list args,
                                  uint32_t sec,
                                  uint32_t usec_part)
@@ -169,7 +174,7 @@ static void io_printf_aplog_write(const char *fmt,
     va_end(format_args);
     if (body_len < 0)
     {
-        return;
+        return 0;
     }
 
     total_len = prefix_len + body_len;
@@ -178,7 +183,11 @@ static void io_printf_aplog_write(const char *fmt,
         total_len = (int)(sizeof(buffer) - 1U);
     }
 
-    (void)io_printf_aplog_mirror(buffer, (uint32_t)total_len);
+    if ((total_len == 0) || (io_printf_aplog_mirror(buffer, (uint32_t)total_len) == 0))
+    {
+        return 0;
+    }
+    return body_len;
 }
 
 int rtos_vprintf(const char *fmt, va_list args)
@@ -194,7 +203,11 @@ int rtos_vprintf(const char *fmt, va_list args)
 
     if (io_printf_aplog_enabled() != 0)
     {
-        io_printf_aplog_write(fmt, args, sec, usec_part);
+        int written = io_printf_aplog_write(fmt, args, sec, usec_part);
+        if (io_printf_aplog_uart_fallback() == 0)
+        {
+            return written;
+        }
     }
     return io_printf_uart_write(fmt, args, sec, usec_part);
 }

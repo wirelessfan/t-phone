@@ -74,9 +74,9 @@ USB_STD_DEV_DESC __attribute__ ((aligned(16))) deviceDesc[] = {
         sizeof(USB_STD_DEV_DESC),   /* bLength */
         USB_TYPE_DEVICE_DESC,       /* bDescriptorType */
         0x0200,                     /* bcdUSB 2.0 */
-        0xEF,                       /* Composite device with IAD */
-        0x02,                       /* bDeviceSubClass */
-        0x01,                       /* bDeviceProtocol */
+        0x00,                       /* bDeviceClass */
+        0x00,                       /* bDeviceSubClass */
+        0x00,                       /* bDeviceProtocol */
         0x40,                       /* bMaxPackedSize0 */
         USB_VID_BLUEWAVE,           /* idVendor */
         USB_PID_FULL_RUNTIME,       /* idProduct */
@@ -1002,12 +1002,12 @@ static u8 s_VcpStringList[1][6][32] = {
 static u8 s_RndisOnlyStringList[1][7][32] = {
     {
         "BW",
-        U560_BOARD_USB_VENDOR,                 /* Manufacturer */
-        U560_BOARD_USB_PRODUCT,             /* Product */
-        U560_BOARD_USB_SERIAL,             /* Serial ID */
+        U560_BOARD_USB_VENDOR,          /* Manufacturer */
+        "BlueWave AP Diag",             /* Product */
+        U560_BOARD_USB_SERIAL,          /* Serial ID */
         "BlueWave Usb Config",          /* Config */
         "BlueWave Rndis Interface",     /* Interface */
-        "U560 AT"              /* Interface */
+        "BlueWave AP Diag"              /* Interface */
     }
 };
 

@@ -89,6 +89,7 @@ int ap_diag_log_backend_get_drop_history_record(uint32_t recent_index,
 
 /* io_printf route query. Nonzero means APLog captures text. */
 int io_printf_aplog_enabled(void);
+int io_printf_aplog_uart_fallback(void);
 int io_printf_aplog_mirror(const char *text, uint32_t len);
 
 #ifdef __cplusplus
