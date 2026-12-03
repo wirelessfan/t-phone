@@ -1,3 +1,10 @@
+/***************************************************************************
+@(#)Copyright(C)2026,BlueWave Technology Co,. LTD.
+File name   : u560_sleep_flags.h
+Description : Shared sleep coordination flags.
+History:
+***************************************************************************/
+
 /*
  * U560 TOPRAM sleep hand-off/debug ABI.
  *

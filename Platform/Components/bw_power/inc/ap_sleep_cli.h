@@ -1,4 +1,11 @@
-﻿#ifndef AP_SLEEP_CLI_H
+﻿/***************************************************************************
+@(#)Copyright(C)2026,BlueWave Technology Co,. LTD.
+File name   : ap_sleep_cli.h
+Description : CLI commands for AP sleep management.
+History:
+***************************************************************************/
+
+#ifndef AP_SLEEP_CLI_H
 #define AP_SLEEP_CLI_H
 
 #ifdef __cplusplus

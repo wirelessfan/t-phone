@@ -1,3 +1,10 @@
+/***************************************************************************
+@(#)Copyright(C)2026,BlueWave Technology Co,. LTD.
+File name   : uni_netbuf_cp_ext.h
+Description : Network buffer pool expansion using CP memory.
+History:
+***************************************************************************/
+
 #ifndef UNI_NETBUF_CP_EXT_H
 #define UNI_NETBUF_CP_EXT_H
 

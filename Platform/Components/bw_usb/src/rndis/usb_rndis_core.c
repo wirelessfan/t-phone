@@ -1,3 +1,10 @@
+/***************************************************************************
+@(#)Copyright(C)2026,BlueWave Technology Co,. LTD.
+File name   : usb_rndis_core.c
+Description : USB RNDIS device state and control requests.
+History:
+***************************************************************************/
+
 /*
  * The MIT License (MIT)
  *

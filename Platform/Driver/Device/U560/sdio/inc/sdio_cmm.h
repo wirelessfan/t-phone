@@ -1,3 +1,10 @@
+/***************************************************************************
+@(#)Copyright(C)2026,BlueWave Technology Co,. LTD.
+File name   : sdio_cmm.h
+Description : Common SDIO driver definitions.
+History:
+***************************************************************************/
+
 #ifndef SDIO_CMM_H_
 #define SDIO_CMM_H_
 

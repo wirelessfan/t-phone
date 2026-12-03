@@ -1,3 +1,10 @@
+/***************************************************************************
+@(#)Copyright(C)2026,BlueWave Technology Co,. LTD.
+File name   : ap_version.c
+Description : AP firmware version reporting.
+History:
+***************************************************************************/
+
 #include "ap_version.h"
 
 #include "ap_version_autogen.h"

@@ -1,3 +1,10 @@
+/***************************************************************************
+@(#)Copyright(C)2026,BlueWave Technology Co,. LTD.
+File name   : u560_memcpy.c
+Description : Optimized memory copy routines for the U560.
+History:
+***************************************************************************/
+
 #include "u560_memcpy.h"
 
 #include <stdint.h>

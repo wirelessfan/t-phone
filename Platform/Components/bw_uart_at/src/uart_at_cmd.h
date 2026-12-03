@@ -1,3 +1,10 @@
+/***************************************************************************
+@(#)Copyright(C)2026,BlueWave Technology Co,. LTD.
+File name   : uart_at_cmd.h
+Description : Local AT command handling and modem command forwarding.
+History:
+***************************************************************************/
+
 #ifndef UART_AT_CMD_H
 #define UART_AT_CMD_H
 

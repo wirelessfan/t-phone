@@ -1,3 +1,10 @@
+/***************************************************************************
+@(#)Copyright(C)2026,BlueWave Technology Co,. LTD.
+File name   : u560_cp_monitor.h
+Description : CP status monitoring and diagnostics.
+History:
+***************************************************************************/
+
 #ifndef U560_CP_MONITOR_H
 #define U560_CP_MONITOR_H
 

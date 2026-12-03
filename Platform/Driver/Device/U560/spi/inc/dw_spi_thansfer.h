@@ -1,3 +1,10 @@
+/***************************************************************************
+@(#)Copyright(C)2026,BlueWave Technology Co,. LTD.
+File name   : dw_spi_thansfer.h
+Description : DesignWare SPI transfer handling.
+History:
+***************************************************************************/
+
 #ifndef __DW_SPI_THANSFER_H__
 #define __DW_SPI_THANSFER_H__
 

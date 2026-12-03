@@ -1,3 +1,10 @@
+/***************************************************************************
+@(#)Copyright(C)2026,BlueWave Technology Co,. LTD.
+File name   : usb_rndis_tx_diag.h
+Description : RNDIS transmit diagnostics.
+History:
+***************************************************************************/
+
 #ifndef USB_RNDIS_TX_DIAG_H
 #define USB_RNDIS_TX_DIAG_H
 

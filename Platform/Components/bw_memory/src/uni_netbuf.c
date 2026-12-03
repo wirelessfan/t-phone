@@ -1,3 +1,10 @@
+/***************************************************************************
+@(#)Copyright(C)2026,BlueWave Technology Co,. LTD.
+File name   : uni_netbuf.c
+Description : Shared network packet buffer management.
+History:
+***************************************************************************/
+
 #include "uni_netbuf.h"
 #include "uni_netbuf_cp_ext.h"
 

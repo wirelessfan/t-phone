@@ -1,3 +1,10 @@
+/***************************************************************************
+@(#)Copyright(C)2026,BlueWave Technology Co,. LTD.
+File name   : ap_sleep_cli.c
+Description : CLI commands for AP sleep management.
+History:
+***************************************************************************/
+
 #include "ap_sleep_cli.h"
 
 #include <stdint.h>

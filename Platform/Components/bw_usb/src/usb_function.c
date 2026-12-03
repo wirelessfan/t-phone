@@ -1,3 +1,10 @@
+/***************************************************************************
+@(#)Copyright(C)2026,BlueWave Technology Co,. LTD.
+File name   : usb_function.c
+Description : USB device function registration and control transfers.
+History:
+***************************************************************************/
+
 #include "usb_function.h"
 #include "usb_cdc_handle.h"
 #include "usb_ch9_desc.h"

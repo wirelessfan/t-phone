@@ -1,3 +1,10 @@
+/***************************************************************************
+@(#)Copyright(C)2026,BlueWave Technology Co,. LTD.
+File name   : virtqueue.c
+Description : Virtio descriptor ring management.
+History:
+***************************************************************************/
+
 #include "virtio_transport.h"
 
 #include <string.h>

@@ -1,3 +1,10 @@
+/***************************************************************************
+@(#)Copyright(C)2026,BlueWave Technology Co,. LTD.
+File name   : usb_rndis_netif.c
+Description : RNDIS network interface and packet transfer.
+History:
+***************************************************************************/
+
 #include "usb_rndis_netif.h"
 
 #include <string.h>

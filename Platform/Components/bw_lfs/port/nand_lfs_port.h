@@ -1,3 +1,10 @@
+/***************************************************************************
+@(#)Copyright(C)2026,BlueWave Technology Co,. LTD.
+File name   : nand_lfs_port.h
+Description : LittleFS mount and partition access interfaces.
+History:
+***************************************************************************/
+
 #ifndef NAND_LFS_PORT_H
 #define NAND_LFS_PORT_H
 

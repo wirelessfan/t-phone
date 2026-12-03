@@ -1,3 +1,10 @@
+/***************************************************************************
+@(#)Copyright(C)2026,BlueWave Technology Co,. LTD.
+File name   : usb_diag.h
+Description : USB diagnostic channels and command handling.
+History:
+***************************************************************************/
+
 #ifndef __DIALOG_COM_H__
 #define __DIALOG_COM_H__
 

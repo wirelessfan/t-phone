@@ -1,3 +1,10 @@
+/***************************************************************************
+@(#)Copyright(C)2026,BlueWave Technology Co,. LTD.
+File name   : bsp_cache.c
+Description : Cortex-A7 cache maintenance.
+History:
+***************************************************************************/
+
 #include "core_ca.h"
 
 #include "bsp_cache.h"

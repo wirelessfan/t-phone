@@ -1,3 +1,10 @@
+/***************************************************************************
+@(#)Copyright(C)2026,BlueWave Technology Co,. LTD.
+File name   : u560_arch_counter_calibration.h
+Description : Calibration of the ARM architectural counter.
+History:
+***************************************************************************/
+
 #ifndef U560_ARCH_COUNTER_CALIBRATION_H
 #define U560_ARCH_COUNTER_CALIBRATION_H
 

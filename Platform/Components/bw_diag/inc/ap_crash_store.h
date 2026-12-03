@@ -1,3 +1,10 @@
+/***************************************************************************
+@(#)Copyright(C)2026,BlueWave Technology Co,. LTD.
+File name   : ap_crash_store.h
+Description : Persistent storage for AP crash records.
+History:
+***************************************************************************/
+
 #ifndef AP_CRASH_STORE_H
 #define AP_CRASH_STORE_H
 

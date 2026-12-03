@@ -1,3 +1,10 @@
+/***************************************************************************
+@(#)Copyright(C)2026,BlueWave Technology Co,. LTD.
+File name   : dw_spi_dev.h
+Description : DesignWare SPI device registration and configuration.
+History:
+***************************************************************************/
+
 /* ------------------------------------------
  * Copyright (c) 2018, Synopsys, Inc. All rights reserved.
 

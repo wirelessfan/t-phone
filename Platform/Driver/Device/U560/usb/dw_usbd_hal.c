@@ -1,3 +1,10 @@
+/***************************************************************************
+@(#)Copyright(C)2026,BlueWave Technology Co,. LTD.
+File name   : dw_usbd_hal.c
+Description : DesignWare USB device hardware abstraction.
+History:
+***************************************************************************/
+
 #include "dw_usbd_hal.h"
 #include "basic_state.h"
 #include "usb_def.h"

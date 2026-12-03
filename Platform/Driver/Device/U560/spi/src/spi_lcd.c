@@ -1,3 +1,10 @@
+/***************************************************************************
+@(#)Copyright(C)2026,BlueWave Technology Co,. LTD.
+File name   : spi_lcd.c
+Description : SPI LCD panel control.
+History:
+***************************************************************************/
+
 #include "spi_lcd.h"
 #include "dev_spi.h"
 #include "dw_spi_dev.h"

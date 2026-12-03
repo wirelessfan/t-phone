@@ -1,3 +1,10 @@
+/***************************************************************************
+@(#)Copyright(C)2026,BlueWave Technology Co,. LTD.
+File name   : crash_diag.h
+Description : AP assertion and exception diagnostics.
+History:
+***************************************************************************/
+
 #ifndef U560_CRASH_DIAG_H
 #define U560_CRASH_DIAG_H
 

@@ -1,3 +1,10 @@
+/***************************************************************************
+@(#)Copyright(C)2026,BlueWave Technology Co,. LTD.
+File name   : virtio_debug.h
+Description : Virtio driver debugging support.
+History:
+***************************************************************************/
+
 #ifndef VIRTIO_DEBUG_H
 #define VIRTIO_DEBUG_H
 

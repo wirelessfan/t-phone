@@ -1,3 +1,10 @@
+/***************************************************************************
+@(#)Copyright(C)2026,BlueWave Technology Co,. LTD.
+File name   : u560_cp_assert_store.c
+Description : Persistent storage for CP assertion reports.
+History:
+***************************************************************************/
+
 #include "u560_cp_assert_store.h"
 #include "nand_lfs_port.h"
 #include "basic_io.h"

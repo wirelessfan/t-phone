@@ -1,3 +1,10 @@
+/***************************************************************************
+@(#)Copyright(C)2026,BlueWave Technology Co,. LTD.
+File name   : sdio_prof.h
+Description : SDIO profiling modes and instrumentation.
+History:
+***************************************************************************/
+
 /**
  * @file sdio_prof.h
  * @brief Unified SDIO profile probes (NONE / FULL / LIGHT) ? v0.3.

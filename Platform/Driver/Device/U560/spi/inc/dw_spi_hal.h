@@ -1,3 +1,10 @@
+/***************************************************************************
+@(#)Copyright(C)2026,BlueWave Technology Co,. LTD.
+File name   : dw_spi_hal.h
+Description : DesignWare SPI hardware abstraction definitions.
+History:
+***************************************************************************/
+
 /* ------------------------------------------
  * Copyright (c) 2017, Synopsys, Inc. All rights reserved.
 

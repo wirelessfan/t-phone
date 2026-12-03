@@ -1,3 +1,10 @@
+/***************************************************************************
+@(#)Copyright(C)2026,BlueWave Technology Co,. LTD.
+File name   : u560_apdiag_bridge.c
+Description : AP diagnostic message forwarding over AMP.
+History:
+***************************************************************************/
+
 #include "u560_apdiag_bridge.h"
 
 #include <string.h>

@@ -1,3 +1,10 @@
+/***************************************************************************
+@(#)Copyright(C)2026,BlueWave Technology Co,. LTD.
+File name   : u560_mod.c
+Description : U560 module SDK interfaces.
+History:
+***************************************************************************/
+
 #include "u560_mod.h"
 #include "bsp_uart.h"
 #if ( ENABLE_U560_OTA == 1 )

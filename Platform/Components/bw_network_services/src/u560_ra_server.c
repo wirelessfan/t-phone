@@ -1,3 +1,10 @@
+/***************************************************************************
+@(#)Copyright(C)2026,BlueWave Technology Co,. LTD.
+File name   : u560_ra_server.c
+Description : IPv6 router advertisement service.
+History:
+***************************************************************************/
+
 #include "u560_ra_server.h"
 
 #include <string.h>

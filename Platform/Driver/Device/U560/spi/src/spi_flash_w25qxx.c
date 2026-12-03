@@ -1,3 +1,10 @@
+/***************************************************************************
+@(#)Copyright(C)2026,BlueWave Technology Co,. LTD.
+File name   : spi_flash_w25qxx.c
+Description : W25Qxx SPI NOR flash operations.
+History:
+***************************************************************************/
+
 /* ------------------------------------------
  * Copyright (c) 2017, Synopsys, Inc. All rights reserved.
 

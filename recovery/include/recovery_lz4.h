@@ -1,3 +1,10 @@
+/***************************************************************************
+@(#)Copyright(C)2026,BlueWave Technology Co,. LTD.
+File name   : recovery_lz4.h
+Description : LZ4 block compression and decompression for Recovery.
+History:
+***************************************************************************/
+
 #ifndef RECOVERY_LZ4_H
 #define RECOVERY_LZ4_H
 

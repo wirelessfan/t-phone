@@ -1,3 +1,10 @@
+/***************************************************************************
+@(#)Copyright(C)2026,BlueWave Technology Co,. LTD.
+File name   : mem_share.h
+Description : Shared memory layout and accessors for U560 cores.
+History:
+***************************************************************************/
+
 /* mem_share.h - AP view of CA7/CM3/CR8 shared memory control */
 #ifndef _MEM_SHARE_H_
 #define _MEM_SHARE_H_

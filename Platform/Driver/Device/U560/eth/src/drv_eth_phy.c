@@ -1,3 +1,10 @@
+/***************************************************************************
+@(#)Copyright(C)2026,BlueWave Technology Co,. LTD.
+File name   : drv_eth_phy.c
+Description : Ethernet PHY control and initialization.
+History:
+***************************************************************************/
+
 #include "dw_eth.h"
 #include "drv_eth_phy.h"
 #include "basic_io.h"

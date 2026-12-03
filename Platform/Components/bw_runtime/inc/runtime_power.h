@@ -1,3 +1,10 @@
+/***************************************************************************
+@(#)Copyright(C)2026,BlueWave Technology Co,. LTD.
+File name   : runtime_power.h
+Description : Runtime power status and change notifications.
+History:
+***************************************************************************/
+
 #ifndef RUNTIME_POWER_H
 #define RUNTIME_POWER_H
 

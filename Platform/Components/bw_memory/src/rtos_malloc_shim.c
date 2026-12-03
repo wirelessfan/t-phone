@@ -1,3 +1,10 @@
+/***************************************************************************
+@(#)Copyright(C)2026,BlueWave Technology Co,. LTD.
+File name   : rtos_malloc_shim.c
+Description : C library allocation wrappers for the RTOS heap.
+History:
+***************************************************************************/
+
 #include <errno.h>
 #include <stdint.h>
 #include <stdio.h>

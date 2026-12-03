@@ -1,3 +1,10 @@
+/***************************************************************************
+@(#)Copyright(C)2026,BlueWave Technology Co,. LTD.
+File name   : rtos_common_hooks.h
+Description : FreeRTOS runtime hooks.
+History:
+***************************************************************************/
+
 #ifndef U560_RTOS_COMMON_HOOKS_H
 #define U560_RTOS_COMMON_HOOKS_H
 

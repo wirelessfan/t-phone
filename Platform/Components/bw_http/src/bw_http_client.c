@@ -1,3 +1,10 @@
+/***************************************************************************
+@(#)Copyright(C)2026,BlueWave Technology Co,. LTD.
+File name   : bw_http_client.c
+Description : HTTP client requests and response handling.
+History:
+***************************************************************************/
+
 #include "bw_http_client.h"
 
 #include "basic_io.h"

@@ -1,3 +1,10 @@
+/***************************************************************************
+@(#)Copyright(C)2026,BlueWave Technology Co,. LTD.
+File name   : ap_light_sleep.h
+Description : AP light sleep control.
+History:
+***************************************************************************/
+
 #ifndef AP_LIGHT_SLEEP_H
 #define AP_LIGHT_SLEEP_H
 

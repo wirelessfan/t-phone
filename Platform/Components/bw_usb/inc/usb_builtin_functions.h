@@ -1,3 +1,10 @@
+/***************************************************************************
+@(#)Copyright(C)2026,BlueWave Technology Co,. LTD.
+File name   : usb_builtin_functions.h
+Description : Built-in USB device function registration.
+History:
+***************************************************************************/
+
 #ifndef USB_BUILTIN_FUNCTIONS_H
 #define USB_BUILTIN_FUNCTIONS_H
 #include "usb_function.h"

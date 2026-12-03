@@ -1,3 +1,10 @@
+/***************************************************************************
+@(#)Copyright(C)2026,BlueWave Technology Co,. LTD.
+File name   : tick_diag.h
+Description : RTOS tick and sleep timing diagnostics.
+History:
+***************************************************************************/
+
 #ifndef U560_TICK_DIAG_H
 #define U560_TICK_DIAG_H
 

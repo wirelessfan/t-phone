@@ -1,3 +1,10 @@
+/***************************************************************************
+@(#)Copyright(C)2026,BlueWave Technology Co,. LTD.
+File name   : dw_spi_hal_cfg.h
+Description : DesignWare SPI hardware configuration.
+History:
+***************************************************************************/
+
 /* ------------------------------------------
  * Copyright (c) 2017, Synopsys, Inc. All rights reserved.
 

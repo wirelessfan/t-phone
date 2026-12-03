@@ -1,3 +1,10 @@
+/***************************************************************************
+@(#)Copyright(C)2026,BlueWave Technology Co,. LTD.
+File name   : vsleep_state.h
+Description : Shared sleep state layout and accessors.
+History:
+***************************************************************************/
+
 /* Compact AP/CP low-power profile ABI in the reserved TopRAM window. */
 #ifndef VSLEEP_STATE_H
 #define VSLEEP_STATE_H

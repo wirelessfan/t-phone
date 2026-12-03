@@ -1,4 +1,11 @@
-﻿#ifndef U560_USB_DIAG_PROTOCOL_H
+﻿/***************************************************************************
+@(#)Copyright(C)2026,BlueWave Technology Co,. LTD.
+File name   : usb_diag_protocol.h
+Description : USB diagnostic protocol definitions.
+History:
+***************************************************************************/
+
+#ifndef U560_USB_DIAG_PROTOCOL_H
 #define U560_USB_DIAG_PROTOCOL_H
 
 #include <stddef.h>

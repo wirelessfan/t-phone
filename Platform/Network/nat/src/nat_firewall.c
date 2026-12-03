@@ -1,3 +1,10 @@
+/***************************************************************************
+@(#)Copyright(C)2026,BlueWave Technology Co,. LTD.
+File name   : nat_firewall.c
+Description : NAT firewall configuration and packet filtering.
+History:
+***************************************************************************/
+
 #include "nat_firewall.h"
 #include "nat.h"
 

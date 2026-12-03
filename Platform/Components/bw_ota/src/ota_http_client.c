@@ -1,3 +1,10 @@
+/***************************************************************************
+@(#)Copyright(C)2026,BlueWave Technology Co,. LTD.
+File name   : ota_http_client.c
+Description : Firmware update checks and downloads over HTTP.
+History:
+***************************************************************************/
+
 #include "ota_http_client.h"
 
 #include "ap_version_autogen.h"

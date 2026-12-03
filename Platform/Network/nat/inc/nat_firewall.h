@@ -1,3 +1,10 @@
+/***************************************************************************
+@(#)Copyright(C)2026,BlueWave Technology Co,. LTD.
+File name   : nat_firewall.h
+Description : NAT firewall configuration and packet filtering.
+History:
+***************************************************************************/
+
 #ifndef NAT_FIREWALL_H
 #define NAT_FIREWALL_H
 

@@ -1,3 +1,10 @@
+/***************************************************************************
+@(#)Copyright(C)2026,BlueWave Technology Co,. LTD.
+File name   : u560_5gnet.h
+Description : Cellular data network interface management.
+History:
+***************************************************************************/
+
 #ifndef U560_5GNET_H
 #define U560_5GNET_H
 

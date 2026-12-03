@@ -1,3 +1,10 @@
+/***************************************************************************
+@(#)Copyright(C)2026,BlueWave Technology Co,. LTD.
+File name   : gpio.c
+Description : Reference board GPIO initialization.
+History:
+***************************************************************************/
+
 #include "gpio.h"
 #include "gpio_pad.h"
 

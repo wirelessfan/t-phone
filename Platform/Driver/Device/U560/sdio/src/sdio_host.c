@@ -1,3 +1,10 @@
+/***************************************************************************
+@(#)Copyright(C)2026,BlueWave Technology Co,. LTD.
+File name   : sdio_host.c
+Description : SDIO host controller and transfer handling.
+History:
+***************************************************************************/
+
 /***************************** Include Files *********************************/
 #include "sdio_drv.h"
 #include "u560_addr.h"

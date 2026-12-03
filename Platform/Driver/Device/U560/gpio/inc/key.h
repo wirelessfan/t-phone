@@ -1,3 +1,10 @@
+/***************************************************************************
+@(#)Copyright(C)2026,BlueWave Technology Co,. LTD.
+File name   : key.h
+Description : Hardware key input handling.
+History:
+***************************************************************************/
+
 #ifndef U560_KEY_H
 #define U560_KEY_H
 

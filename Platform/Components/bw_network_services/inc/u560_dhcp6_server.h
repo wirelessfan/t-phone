@@ -1,3 +1,10 @@
+/***************************************************************************
+@(#)Copyright(C)2026,BlueWave Technology Co,. LTD.
+File name   : u560_dhcp6_server.h
+Description : DHCPv6 server for lwIP network interfaces.
+History:
+***************************************************************************/
+
 #ifndef U560_DHCP6_SERVER_H
 #define U560_DHCP6_SERVER_H
 

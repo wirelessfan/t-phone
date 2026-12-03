@@ -1,3 +1,10 @@
+/***************************************************************************
+@(#)Copyright(C)2026,BlueWave Technology Co,. LTD.
+File name   : ndis.h
+Description : NDIS definitions for USB networking.
+History:
+***************************************************************************/
+
 #ifndef U560_USB_RNDIS_NDIS_H
 #define U560_USB_RNDIS_NDIS_H
 

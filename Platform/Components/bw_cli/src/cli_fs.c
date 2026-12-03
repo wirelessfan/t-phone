@@ -1,3 +1,10 @@
+/***************************************************************************
+@(#)Copyright(C)2026,BlueWave Technology Co,. LTD.
+File name   : cli_fs.c
+Description : File system commands for the FreeRTOS CLI.
+History:
+***************************************************************************/
+
 /* LittleFS CLI for the module's /data volume. */
 #include "FreeRTOS.h"
 #include "FreeRTOS_CLI.h"

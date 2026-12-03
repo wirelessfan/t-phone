@@ -1,3 +1,10 @@
+/***************************************************************************
+@(#)Copyright(C)2026,BlueWave Technology Co,. LTD.
+File name   : usb_dc_profile.h
+Description : USB device controller profile selection.
+History:
+***************************************************************************/
+
 #ifndef USB_DC_PROFILE_H
 #define USB_DC_PROFILE_H
 #include <stdint.h>

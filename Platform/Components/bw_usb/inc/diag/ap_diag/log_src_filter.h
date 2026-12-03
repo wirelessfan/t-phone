@@ -1,3 +1,10 @@
+/***************************************************************************
+@(#)Copyright(C)2026,BlueWave Technology Co,. LTD.
+File name   : log_src_filter.h
+Description : Source filtering for AP diagnostic logs.
+History:
+***************************************************************************/
+
 #ifndef U560_AP_DIAG_LOG_SRC_FILTER_H
 #define U560_AP_DIAG_LOG_SRC_FILTER_H
 

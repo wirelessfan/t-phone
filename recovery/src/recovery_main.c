@@ -1,3 +1,10 @@
+/***************************************************************************
+@(#)Copyright(C)2026,BlueWave Technology Co,. LTD.
+File name   : recovery_main.c
+Description : Recovery startup and firmware update processing.
+History:
+***************************************************************************/
+
 #include "recovery_ota.h"
 #include "recovery_crypto.h"
 #include "recovery_flash.h"

@@ -1,3 +1,10 @@
+/***************************************************************************
+@(#)Copyright(C)2026,BlueWave Technology Co,. LTD.
+File name   : u560_cplog_trace_relay.c
+Description : CP log capture and trace forwarding.
+History:
+***************************************************************************/
+
 #include "u560_cplog_trace_relay.h"
 
 #if ENABLE_U560_CONTROL_PLANE

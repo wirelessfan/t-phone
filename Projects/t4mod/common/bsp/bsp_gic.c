@@ -1,3 +1,10 @@
+/***************************************************************************
+@(#)Copyright(C)2026,BlueWave Technology Co,. LTD.
+File name   : bsp_gic.c
+Description : Board support for the ARM Generic Interrupt Controller.
+History:
+***************************************************************************/
+
 #include "bsp_gic.h"
 
 #include "FreeRTOS.h"

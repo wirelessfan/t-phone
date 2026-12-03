@@ -1,3 +1,10 @@
+/***************************************************************************
+@(#)Copyright(C)2026,BlueWave Technology Co,. LTD.
+File name   : ap2syscore_comm.c
+Description : Communication between the AP and system core.
+History:
+***************************************************************************/
+
 #include "ap2syscore_comm.h"
 
 #include <string.h>

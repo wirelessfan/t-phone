@@ -1,3 +1,10 @@
+/***************************************************************************
+@(#)Copyright(C)2026,BlueWave Technology Co,. LTD.
+File name   : msg_wifi_sdio.h
+Description : Wi-Fi SDIO diagnostic messages.
+History:
+***************************************************************************/
+
 #ifndef U560_AP_DIAG_MSG_WIFI_SDIO_H
 #define U560_AP_DIAG_MSG_WIFI_SDIO_H
 

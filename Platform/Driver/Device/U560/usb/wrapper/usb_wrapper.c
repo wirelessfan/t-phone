@@ -1,3 +1,10 @@
+/***************************************************************************
+@(#)Copyright(C)2026,BlueWave Technology Co,. LTD.
+File name   : usb_wrapper.c
+Description : U560 USB device controller adapter.
+History:
+***************************************************************************/
+
 /***************************** Include Files *********************************/
 #include <string.h>
 #include <usb_wrapper.h>

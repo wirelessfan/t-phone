@@ -1,3 +1,10 @@
+/***************************************************************************
+@(#)Copyright(C)2026,BlueWave Technology Co,. LTD.
+File name   : scheduler.h
+Description : Scheduling of AP diagnostic USB transfers.
+History:
+***************************************************************************/
+
 #ifndef U560_AP_DIAG_SCHEDULER_H
 #define U560_AP_DIAG_SCHEDULER_H
 

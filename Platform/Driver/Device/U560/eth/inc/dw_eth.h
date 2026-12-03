@@ -1,3 +1,10 @@
+/***************************************************************************
+@(#)Copyright(C)2026,BlueWave Technology Co,. LTD.
+File name   : dw_eth.h
+Description : DesignWare Ethernet controller definitions.
+History:
+***************************************************************************/
+
 #ifndef __DW_ETH_H__
 #define __DW_ETH_H__
 

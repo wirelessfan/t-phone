@@ -1,3 +1,10 @@
+/***************************************************************************
+@(#)Copyright(C)2026,BlueWave Technology Co,. LTD.
+File name   : msg_ctrl.h
+Description : AP diagnostic control messages.
+History:
+***************************************************************************/
+
 #ifndef U560_AP_DIAG_MSG_CTRL_H
 #define U560_AP_DIAG_MSG_CTRL_H
 

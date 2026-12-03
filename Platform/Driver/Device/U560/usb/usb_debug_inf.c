@@ -1,3 +1,10 @@
+/***************************************************************************
+@(#)Copyright(C)2026,BlueWave Technology Co,. LTD.
+File name   : usb_debug_inf.c
+Description : USB controller status and debug access.
+History:
+***************************************************************************/
+
 /* usb_debug_inf.h pulls in dw_usbd_core.h -> dw_usb2_hw.h, where USBD_DRIVER_DEBUG
  * is optionally defined; include it first so the gate below sees the toggle. */
 #include "usb_debug_inf.h"

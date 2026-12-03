@@ -1,3 +1,10 @@
+/***************************************************************************
+@(#)Copyright(C)2026,BlueWave Technology Co,. LTD.
+File name   : platform_config.h
+Description : U560 platform configuration for peripheral drivers.
+History:
+***************************************************************************/
+
 /* platform_config.h - U560 platform-specific configuration */
 #ifndef _PLATFORM_CONFIG_H_
 #define _PLATFORM_CONFIG_H_

@@ -1,3 +1,10 @@
+/***************************************************************************
+@(#)Copyright(C)2026,BlueWave Technology Co,. LTD.
+File name   : dw_clk.h
+Description : U560 peripheral clock control.
+History:
+***************************************************************************/
+
 #ifndef  _DW_CLK_H__
 #define  _DW_CLK_H__
 

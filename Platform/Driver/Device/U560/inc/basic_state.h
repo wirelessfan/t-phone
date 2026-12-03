@@ -1,3 +1,10 @@
+/***************************************************************************
+@(#)Copyright(C)2026,BlueWave Technology Co,. LTD.
+File name   : basic_state.h
+Description : Common driver states and return codes.
+History:
+***************************************************************************/
+
 #ifndef BASIC_STATE_H
 #define BASIC_STATE_H
 

@@ -1,3 +1,10 @@
+/***************************************************************************
+@(#)Copyright(C)2026,BlueWave Technology Co,. LTD.
+File name   : usb_ch9.h
+Description : USB Chapter 9 device request handling.
+History:
+***************************************************************************/
+
 #ifndef _USB_CH9_H
 #define _USB_CH9_H
 

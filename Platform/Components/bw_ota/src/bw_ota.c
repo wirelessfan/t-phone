@@ -1,3 +1,10 @@
+/***************************************************************************
+@(#)Copyright(C)2026,BlueWave Technology Co,. LTD.
+File name   : bw_ota.c
+Description : OTA package staging and installation requests.
+History:
+***************************************************************************/
+
 #include "recovery_crypto.h"
 #include "mod_updater_sha256.h"
 /* Shared OTA package, online upgrade and reboot implementation. */

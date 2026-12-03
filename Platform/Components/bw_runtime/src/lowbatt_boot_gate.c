@@ -1,3 +1,10 @@
+/***************************************************************************
+@(#)Copyright(C)2026,BlueWave Technology Co,. LTD.
+File name   : lowbatt_boot_gate.c
+Description : Battery checks before normal boot.
+History:
+***************************************************************************/
+
 #include <stdbool.h>
 #include <stddef.h>
 #include <stdint.h>

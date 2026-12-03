@@ -1,3 +1,10 @@
+/***************************************************************************
+@(#)Copyright(C)2026,BlueWave Technology Co,. LTD.
+File name   : msg_gnss.h
+Description : GNSS diagnostic messages.
+History:
+***************************************************************************/
+
 #ifndef U560_AP_DIAG_MSG_GNSS_H
 #define U560_AP_DIAG_MSG_GNSS_H
 

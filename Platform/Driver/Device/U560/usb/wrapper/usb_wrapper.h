@@ -1,3 +1,10 @@
+/***************************************************************************
+@(#)Copyright(C)2026,BlueWave Technology Co,. LTD.
+File name   : usb_wrapper.h
+Description : U560 USB device controller adapter.
+History:
+***************************************************************************/
+
 /******************************************************************************
 * Copyright (C) 2017 - 2020 Xilinx, Inc.  All rights reserved.
 * SPDX-License-Identifier: MIT

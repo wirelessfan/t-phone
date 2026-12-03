@@ -1,3 +1,10 @@
+/***************************************************************************
+@(#)Copyright(C)2026,BlueWave Technology Co,. LTD.
+File name   : amp_mainbuf_abi.h
+Description : Shared AMP main buffer layout.
+History:
+***************************************************************************/
+
 #ifndef AMP_MAINBUF_ABI_H
 #define AMP_MAINBUF_ABI_H
 

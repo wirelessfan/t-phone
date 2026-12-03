@@ -1,3 +1,10 @@
+/***************************************************************************
+@(#)Copyright(C)2026,BlueWave Technology Co,. LTD.
+File name   : recovery_patch.c
+Description : Application of binary firmware patches.
+History:
+***************************************************************************/
+
 #include "recovery_patch.h"
 #include "recovery_ota.h"
 

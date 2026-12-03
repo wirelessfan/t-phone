@@ -1,3 +1,10 @@
+/***************************************************************************
+@(#)Copyright(C)2026,BlueWave Technology Co,. LTD.
+File name   : u560_mod.h
+Description : U560 module SDK interfaces.
+History:
+***************************************************************************/
+
 #ifndef U560_MOD_H
 #define U560_MOD_H
 

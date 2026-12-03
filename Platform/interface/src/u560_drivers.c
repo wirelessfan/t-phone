@@ -1,3 +1,10 @@
+/***************************************************************************
+@(#)Copyright(C)2026,BlueWave Technology Co,. LTD.
+File name   : u560_drivers.c
+Description : SDK access to U560 peripheral drivers.
+History:
+***************************************************************************/
+
 #include "u560_mod.h"
 #include "gpio_pad.h"
 #if U560_MOD_SDIO

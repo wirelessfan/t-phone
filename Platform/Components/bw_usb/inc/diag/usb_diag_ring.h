@@ -1,3 +1,10 @@
+/***************************************************************************
+@(#)Copyright(C)2026,BlueWave Technology Co,. LTD.
+File name   : usb_diag_ring.h
+Description : Ring buffer for USB diagnostic records.
+History:
+***************************************************************************/
+
 #ifndef U560_USB_DIAG_RING_H
 #define U560_USB_DIAG_RING_H
 

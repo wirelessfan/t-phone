@@ -1,3 +1,10 @@
+/***************************************************************************
+@(#)Copyright(C)2026,BlueWave Technology Co,. LTD.
+File name   : basic_types.h
+Description : Basic platform data types.
+History:
+***************************************************************************/
+
 #ifndef BASIC_TYPES_H
 #define BASIC_TYPES_H
 

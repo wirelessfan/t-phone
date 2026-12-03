@@ -1,3 +1,10 @@
+/***************************************************************************
+@(#)Copyright(C)2026,BlueWave Technology Co,. LTD.
+File name   : dw_eth_qos_ex.h
+Description : Extended Ethernet QoS features and packet filtering.
+History:
+***************************************************************************/
+
 /* Define to prevent recursive inclusion -------------------------------------*/
 #ifndef DW_ETH_QOS_EX_H
 #define DW_ETH_QOS_EX_H

@@ -1,3 +1,10 @@
+/***************************************************************************
+@(#)Copyright(C)2026,BlueWave Technology Co,. LTD.
+File name   : gpio_pad.c
+Description : GPIO pad configuration and pin access.
+History:
+***************************************************************************/
+
 #include "basic_io.h"
 #include "armv7_system.h"
 #include "gpio_pad.h"

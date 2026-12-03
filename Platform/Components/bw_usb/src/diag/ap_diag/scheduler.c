@@ -1,3 +1,10 @@
+/***************************************************************************
+@(#)Copyright(C)2026,BlueWave Technology Co,. LTD.
+File name   : scheduler.c
+Description : Scheduling of AP diagnostic USB transfers.
+History:
+***************************************************************************/
+
 #include "ap_diag/scheduler.h"
 
 #include <string.h>

@@ -1,3 +1,10 @@
+/***************************************************************************
+@(#)Copyright(C)2026,BlueWave Technology Co,. LTD.
+File name   : poweroff_charge_internal.h
+Description : Internal helpers for battery and charging control.
+History:
+***************************************************************************/
+
 #ifndef POWEROFF_CHARGE_INTERNAL_H
 #define POWEROFF_CHARGE_INTERNAL_H
 

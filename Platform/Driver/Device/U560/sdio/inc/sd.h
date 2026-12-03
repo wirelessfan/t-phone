@@ -1,3 +1,10 @@
+/***************************************************************************
+@(#)Copyright(C)2026,BlueWave Technology Co,. LTD.
+File name   : sd.h
+Description : SD card initialization and power control.
+History:
+***************************************************************************/
+
 #ifndef SD_H_
 #define SD_H_
 

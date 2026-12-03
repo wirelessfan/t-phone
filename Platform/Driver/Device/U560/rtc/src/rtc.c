@@ -1,3 +1,10 @@
+/***************************************************************************
+@(#)Copyright(C)2026,BlueWave Technology Co,. LTD.
+File name   : rtc.c
+Description : Always-on real-time counter access.
+History:
+***************************************************************************/
+
 #include "rtc.h"
 // #include "basic_io.h"
 

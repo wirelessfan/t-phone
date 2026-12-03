@@ -1,3 +1,10 @@
+/***************************************************************************
+@(#)Copyright(C)2026,BlueWave Technology Co,. LTD.
+File name   : msg_wifi_sdio.c
+Description : Wi-Fi SDIO diagnostic messages.
+History:
+***************************************************************************/
+
 #include "ap_diag/msg_wifi_sdio.h"
 
 #include <string.h>

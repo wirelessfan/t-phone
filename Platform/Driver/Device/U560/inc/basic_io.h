@@ -1,3 +1,10 @@
+/***************************************************************************
+@(#)Copyright(C)2026,BlueWave Technology Co,. LTD.
+File name   : basic_io.h
+Description : Low-level register access, console output and delays.
+History:
+***************************************************************************/
+
 #ifndef BASIC_IO_H
 #define BASIC_IO_H
 

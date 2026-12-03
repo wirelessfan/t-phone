@@ -1,3 +1,10 @@
+/***************************************************************************
+@(#)Copyright(C)2026,BlueWave Technology Co,. LTD.
+File name   : dw_usb2_reg.h
+Description : DesignWare USB 2.0 controller register layout.
+History:
+***************************************************************************/
+
 #ifndef __USB_SYNOPSYS_REG_H__
 #define __USB_SYNOPSYS_REG_H__
 

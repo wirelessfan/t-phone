@@ -1,3 +1,10 @@
+/***************************************************************************
+@(#)Copyright(C)2026,BlueWave Technology Co,. LTD.
+File name   : i3c_pmic.h
+Description : PMIC power control over I3C.
+History:
+***************************************************************************/
+
 #ifndef I3C_PMIC_H_
 #define I3C_PMIC_H_
 

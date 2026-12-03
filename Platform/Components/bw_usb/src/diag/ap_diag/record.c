@@ -1,3 +1,10 @@
+/***************************************************************************
+@(#)Copyright(C)2026,BlueWave Technology Co,. LTD.
+File name   : record.c
+Description : AP diagnostic record formatting.
+History:
+***************************************************************************/
+
 #include "ap_diag/record.h"
 
 #include <string.h>

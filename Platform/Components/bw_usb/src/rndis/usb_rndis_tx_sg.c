@@ -1,3 +1,10 @@
+/***************************************************************************
+@(#)Copyright(C)2026,BlueWave Technology Co,. LTD.
+File name   : usb_rndis_tx_sg.c
+Description : Scatter-gather transmit buffers for USB RNDIS.
+History:
+***************************************************************************/
+
 #include "usb_rndis_tx_pipeline.h"
 #if U560_USB_RNDIS_TX_SG_ENABLE
 #include <stddef.h>

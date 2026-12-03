@@ -1,3 +1,10 @@
+/***************************************************************************
+@(#)Copyright(C)2026,BlueWave Technology Co,. LTD.
+File name   : u560_vserial.h
+Description : Virtual serial channels for interprocessor communication.
+History:
+***************************************************************************/
+
 #ifndef U560_VSERIAL_H
 #define U560_VSERIAL_H
 

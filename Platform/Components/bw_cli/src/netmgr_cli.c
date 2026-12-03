@@ -1,3 +1,10 @@
+/***************************************************************************
+@(#)Copyright(C)2026,BlueWave Technology Co,. LTD.
+File name   : netmgr_cli.c
+Description : Network interface and ping commands.
+History:
+***************************************************************************/
+
 #include "u560_netmgr.h"
 
 #include <stdio.h>

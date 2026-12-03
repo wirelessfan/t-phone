@@ -1,3 +1,10 @@
+/***************************************************************************
+@(#)Copyright(C)2026,BlueWave Technology Co,. LTD.
+File name   : rndis_protocol.h
+Description : Remote NDIS protocol definitions.
+History:
+***************************************************************************/
+
 #ifndef U560_USB_RNDIS_PROTOCOL_H
 #define U560_USB_RNDIS_PROTOCOL_H
 

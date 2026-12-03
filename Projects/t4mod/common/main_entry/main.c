@@ -1,3 +1,10 @@
+/***************************************************************************
+@(#)Copyright(C)2026,BlueWave Technology Co,. LTD.
+File name   : main.c
+Description : AP firmware initialization and scheduler startup.
+History:
+***************************************************************************/
+
 #include "FreeRTOS.h"
 #include "task.h"
 #include "portable.h"

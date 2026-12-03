@@ -1,3 +1,10 @@
+/***************************************************************************
+@(#)Copyright(C)2026,BlueWave Technology Co,. LTD.
+File name   : u560_task_profile_diag.c
+Description : FreeRTOS task profiling and diagnostics.
+History:
+***************************************************************************/
+
 #include "u560_task_profile_diag.h"
 
 #include <stdio.h>

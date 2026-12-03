@@ -1,3 +1,10 @@
+/***************************************************************************
+@(#)Copyright(C)2026,BlueWave Technology Co,. LTD.
+File name   : cherry_msc_port.h
+Description : CherryUSB mass storage class adapter.
+History:
+***************************************************************************/
+
 #ifndef U560_CHERRY_MSC_PORT_H
 #define U560_CHERRY_MSC_PORT_H
 #include <stdint.h>

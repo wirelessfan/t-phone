@@ -1,3 +1,10 @@
+/***************************************************************************
+@(#)Copyright(C)2026,BlueWave Technology Co,. LTD.
+File name   : ap_crash_store.c
+Description : Persistent storage for AP crash records.
+History:
+***************************************************************************/
+
 #include "ap_crash_store.h"
 #include "basic_io.h"
 #include "nand_lfs_port.h"

@@ -1,3 +1,10 @@
+/***************************************************************************
+@(#)Copyright(C)2026,BlueWave Technology Co,. LTD.
+File name   : recovery_ota.h
+Description : OTA package layout and Recovery update state.
+History:
+***************************************************************************/
+
 #ifndef RECOVERY_OTA_H
 #define RECOVERY_OTA_H
 

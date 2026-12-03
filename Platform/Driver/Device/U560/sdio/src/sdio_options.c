@@ -1,4 +1,11 @@
-﻿/******************************************************************************
+﻿/***************************************************************************
+@(#)Copyright(C)2026,BlueWave Technology Co,. LTD.
+File name   : sdio_options.c
+Description : SDIO clock, block size and bus options.
+History:
+***************************************************************************/
+
+/******************************************************************************
 * Copyright (C) 2013 - 2022 Xilinx, Inc.  All rights reserved.
 * Copyright (c) 2022 - 2023 Advanced Micro Devices, Inc. All Rights Reserved.
 * SPDX-License-Identifier: MIT

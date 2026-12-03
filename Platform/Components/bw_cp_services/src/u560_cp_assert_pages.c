@@ -1,3 +1,10 @@
+/***************************************************************************
+@(#)Copyright(C)2026,BlueWave Technology Co,. LTD.
+File name   : u560_cp_assert_pages.c
+Description : Ordering of pages in CP assertion reports.
+History:
+***************************************************************************/
+
 #include "u560_cp_assert_pages.h"
 #include <string.h>
 

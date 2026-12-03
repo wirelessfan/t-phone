@@ -1,3 +1,10 @@
+/***************************************************************************
+@(#)Copyright(C)2026,BlueWave Technology Co,. LTD.
+File name   : u560_vsleep_profile.h
+Description : Sleep profiling and wake event tracking.
+History:
+***************************************************************************/
+
 #ifndef U560_VSLEEP_PROFILE_H
 #define U560_VSLEEP_PROFILE_H
 

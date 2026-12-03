@@ -1,3 +1,10 @@
+/***************************************************************************
+@(#)Copyright(C)2026,BlueWave Technology Co,. LTD.
+File name   : usb_composite.h
+Description : Interface and endpoint assignments for the composite USB device.
+History:
+***************************************************************************/
+
 #ifndef USB_COMPOSITE_H
 #define USB_COMPOSITE_H
 /* Product allocation. MI_05 is reserved by the Windows Aux Log INF. */

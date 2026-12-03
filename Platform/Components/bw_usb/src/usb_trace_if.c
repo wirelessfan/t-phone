@@ -1,3 +1,10 @@
+/***************************************************************************
+@(#)Copyright(C)2026,BlueWave Technology Co,. LTD.
+File name   : usb_trace_if.c
+Description : USB trace channel ownership and transport.
+History:
+***************************************************************************/
+
 #include <string.h>
 
 #include "usb_trace_if.h"

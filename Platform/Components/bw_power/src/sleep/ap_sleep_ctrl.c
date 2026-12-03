@@ -1,3 +1,10 @@
+/***************************************************************************
+@(#)Copyright(C)2026,BlueWave Technology Co,. LTD.
+File name   : ap_sleep_ctrl.c
+Description : AP sleep state management.
+History:
+***************************************************************************/
+
 #include "ap_sleep_internal.h"
 
 #include <stdarg.h>

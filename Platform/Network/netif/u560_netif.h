@@ -1,3 +1,10 @@
+/***************************************************************************
+@(#)Copyright(C)2026,BlueWave Technology Co,. LTD.
+File name   : u560_netif.h
+Description : U560 network interface and bridge management.
+History:
+***************************************************************************/
+
 #ifndef U560_NETIF_H
 #define U560_NETIF_H
 

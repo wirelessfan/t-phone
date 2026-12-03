@@ -1,3 +1,10 @@
+/***************************************************************************
+@(#)Copyright(C)2026,BlueWave Technology Co,. LTD.
+File name   : irq_ctrl_adapter.c
+Description : CMSIS interrupt control adapter for the board GIC.
+History:
+***************************************************************************/
+
 /**
  * @file  irq_ctrl_adapter.c
  * @brief Maps CMSIS irq_ctrl.h API (IRQ_Enable / IRQ_Disable /

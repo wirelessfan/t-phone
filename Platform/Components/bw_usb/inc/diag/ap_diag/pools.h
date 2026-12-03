@@ -1,3 +1,10 @@
+/***************************************************************************
+@(#)Copyright(C)2026,BlueWave Technology Co,. LTD.
+File name   : pools.h
+Description : Buffer pools for AP diagnostic streams.
+History:
+***************************************************************************/
+
 #ifndef U560_AP_DIAG_POOLS_H
 #define U560_AP_DIAG_POOLS_H
 

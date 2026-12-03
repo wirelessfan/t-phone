@@ -1,3 +1,10 @@
+/***************************************************************************
+@(#)Copyright(C)2026,BlueWave Technology Co,. LTD.
+File name   : recovery_flash.c
+Description : Recovery access to NOR flash.
+History:
+***************************************************************************/
+
 #include "recovery_flash.h"
 
 #include "recovery_crypto.h"

@@ -1,3 +1,10 @@
+/***************************************************************************
+@(#)Copyright(C)2026,BlueWave Technology Co,. LTD.
+File name   : usb_rndis_dhcp_server.c
+Description : DHCP server for the USB RNDIS interface.
+History:
+***************************************************************************/
+
 #include "usb_cdc_handle.h"
 
 #if (U560_USB_RNDIS_MODE == U560_USB_RNDIS_MODE_STANDALONE)

@@ -1,3 +1,10 @@
+/***************************************************************************
+@(#)Copyright(C)2026,BlueWave Technology Co,. LTD.
+File name   : usb_msc.h
+Description : USB mass storage mode transitions.
+History:
+***************************************************************************/
+
 #ifndef U560_USB_MSC_H
 #define U560_USB_MSC_H
 #include "usb_wrapper.h"

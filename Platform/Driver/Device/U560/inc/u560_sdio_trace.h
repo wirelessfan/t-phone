@@ -1,3 +1,10 @@
+/***************************************************************************
+@(#)Copyright(C)2026,BlueWave Technology Co,. LTD.
+File name   : u560_sdio_trace.h
+Description : SDIO trace reporting over AP diagnostics.
+History:
+***************************************************************************/
+
 #ifndef U560_SDIO_TRACE_H
 #define U560_SDIO_TRACE_H
 

@@ -1,4 +1,11 @@
-﻿#include "u560_netbuf_budget.h"
+﻿/***************************************************************************
+@(#)Copyright(C)2026,BlueWave Technology Co,. LTD.
+File name   : u560_netbuf_budget.c
+Description : Network buffer pool sizing.
+History:
+***************************************************************************/
+
+#include "u560_netbuf_budget.h"
 
 static const u560_netbuf_budget_entry g_u560_netbuf_budget_table[UNI_NETBUF_CLASS_COUNT] =
 {

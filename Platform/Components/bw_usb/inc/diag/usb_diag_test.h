@@ -1,3 +1,10 @@
+/***************************************************************************
+@(#)Copyright(C)2026,BlueWave Technology Co,. LTD.
+File name   : usb_diag_test.h
+Description : USB diagnostic test commands.
+History:
+***************************************************************************/
+
 #ifndef U560_USB_DIAG_TEST_H
 #define U560_USB_DIAG_TEST_H
 

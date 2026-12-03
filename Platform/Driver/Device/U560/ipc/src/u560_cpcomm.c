@@ -1,3 +1,10 @@
+/***************************************************************************
+@(#)Copyright(C)2026,BlueWave Technology Co,. LTD.
+File name   : u560_cpcomm.c
+Description : AP to CP signaling and event handling.
+History:
+***************************************************************************/
+
 #include "u560_cpcomm.h"
 
 #include "bsp_gic.h"

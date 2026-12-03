@@ -1,3 +1,10 @@
+/***************************************************************************
+@(#)Copyright(C)2026,BlueWave Technology Co,. LTD.
+File name   : uart_at.h
+Description : AT command input from USB and AP diagnostics.
+History:
+***************************************************************************/
+
 #ifndef UART_AT_H
 #define UART_AT_H
 

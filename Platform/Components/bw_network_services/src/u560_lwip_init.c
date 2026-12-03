@@ -1,3 +1,10 @@
+/***************************************************************************
+@(#)Copyright(C)2026,BlueWave Technology Co,. LTD.
+File name   : u560_lwip_init.c
+Description : Initialization of the lwIP network stack.
+History:
+***************************************************************************/
+
 #include "u560_lwip_init.h"
 
 #include "FreeRTOS.h"

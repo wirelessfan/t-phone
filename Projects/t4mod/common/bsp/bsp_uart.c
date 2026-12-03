@@ -1,3 +1,10 @@
+/***************************************************************************
+@(#)Copyright(C)2026,BlueWave Technology Co,. LTD.
+File name   : bsp_uart.c
+Description : Board UART initialization and console I/O.
+History:
+***************************************************************************/
+
 #include <stdint.h>
 
 #include "FreeRTOS.h"

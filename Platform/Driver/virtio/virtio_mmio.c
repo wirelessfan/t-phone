@@ -1,3 +1,10 @@
+/***************************************************************************
+@(#)Copyright(C)2026,BlueWave Technology Co,. LTD.
+File name   : virtio_mmio.c
+Description : Memory-mapped virtio transport.
+History:
+***************************************************************************/
+
 #include "virtio_mmio.h"
 
 #include <string.h>

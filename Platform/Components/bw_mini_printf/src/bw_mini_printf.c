@@ -1,3 +1,10 @@
+/***************************************************************************
+@(#)Copyright(C)2026,BlueWave Technology Co,. LTD.
+File name   : bw_mini_printf.c
+Description : Lightweight formatted output for AP and Recovery.
+History:
+***************************************************************************/
+
 #include <stdarg.h>
 #include <stddef.h>
 #include <stdint.h>

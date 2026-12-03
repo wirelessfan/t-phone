@@ -1,3 +1,10 @@
+/***************************************************************************
+@(#)Copyright(C)2026,BlueWave Technology Co,. LTD.
+File name   : bg_log.c
+Description : Background log buffering.
+History:
+***************************************************************************/
+
 #include "bg_log.h"
 
 #if (U560_BG_LOG_ACTIVE == 1)

@@ -1,3 +1,10 @@
+/***************************************************************************
+@(#)Copyright(C)2026,BlueWave Technology Co,. LTD.
+File name   : gpio_pad.h
+Description : GPIO pad configuration and pin access.
+History:
+***************************************************************************/
+
 #ifndef  __GPIO_PAD_H__
 #define __GPIO_PAD_H__
 

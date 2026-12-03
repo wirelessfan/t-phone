@@ -1,3 +1,10 @@
+/***************************************************************************
+@(#)Copyright(C)2026,BlueWave Technology Co,. LTD.
+File name   : u560_crashdump.h
+Description : Crash dump collection and transfer.
+History:
+***************************************************************************/
+
 #ifndef U560_CRASHDUMP_H
 #define U560_CRASHDUMP_H
 

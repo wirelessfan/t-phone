@@ -1,3 +1,10 @@
+/***************************************************************************
+@(#)Copyright(C)2026,BlueWave Technology Co,. LTD.
+File name   : dw_usb2_hw.h
+Description : DesignWare USB 2.0 hardware definitions.
+History:
+***************************************************************************/
+
 #ifndef  __DW_USB_HW_H__
 #define __DW_USB_HW_H__
 

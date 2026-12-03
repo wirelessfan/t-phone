@@ -1,3 +1,10 @@
+/***************************************************************************
+@(#)Copyright(C)2026,BlueWave Technology Co,. LTD.
+File name   : u560_log.c
+Description : SDK logging controls and log access.
+History:
+***************************************************************************/
+
 #include "u560_mod.h"
 #include "basic_io.h"
 #include "FreeRTOS.h"

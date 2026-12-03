@@ -1,3 +1,10 @@
+/***************************************************************************
+@(#)Copyright(C)2026,BlueWave Technology Co,. LTD.
+File name   : u560_usb_trace_cli.h
+Description : CLI transport over the USB trace channel.
+History:
+***************************************************************************/
+
 #ifndef U560_USB_TRACE_CLI_H
 #define U560_USB_TRACE_CLI_H
 

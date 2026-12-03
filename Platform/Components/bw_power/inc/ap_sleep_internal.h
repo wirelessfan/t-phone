@@ -1,4 +1,11 @@
-﻿#ifndef AP_SLEEP_INTERNAL_H
+﻿/***************************************************************************
+@(#)Copyright(C)2026,BlueWave Technology Co,. LTD.
+File name   : ap_sleep_internal.h
+Description : Internal interfaces for AP sleep management.
+History:
+***************************************************************************/
+
+#ifndef AP_SLEEP_INTERNAL_H
 #define AP_SLEEP_INTERNAL_H
 
 #include <stdint.h>

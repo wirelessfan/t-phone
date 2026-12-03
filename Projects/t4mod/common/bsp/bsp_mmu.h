@@ -1,3 +1,10 @@
+/***************************************************************************
+@(#)Copyright(C)2026,BlueWave Technology Co,. LTD.
+File name   : bsp_mmu.h
+Description : Cortex-A7 memory mappings and MMU setup.
+History:
+***************************************************************************/
+
 #ifndef BSP_MMU_H
 #define BSP_MMU_H
 

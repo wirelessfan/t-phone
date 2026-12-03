@@ -1,3 +1,10 @@
+/***************************************************************************
+@(#)Copyright(C)2026,BlueWave Technology Co,. LTD.
+File name   : recovery_flash.h
+Description : Recovery access to NOR flash.
+History:
+***************************************************************************/
+
 #ifndef RECOVERY_FLASH_H
 #define RECOVERY_FLASH_H
 

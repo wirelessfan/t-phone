@@ -1,3 +1,10 @@
+/***************************************************************************
+@(#)Copyright(C)2026,BlueWave Technology Co,. LTD.
+File name   : crash_diag.c
+Description : AP assertion and exception diagnostics.
+History:
+***************************************************************************/
+
 #include <stdint.h>
 #include <stdlib.h>
 #include <stddef.h>

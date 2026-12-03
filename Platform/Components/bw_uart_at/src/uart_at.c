@@ -1,3 +1,10 @@
+/***************************************************************************
+@(#)Copyright(C)2026,BlueWave Technology Co,. LTD.
+File name   : uart_at.c
+Description : AT command input from USB and AP diagnostics.
+History:
+***************************************************************************/
+
 #include "uart_at.h"
 #include "uart_at_cmd.h"
 #include "FreeRTOS.h"

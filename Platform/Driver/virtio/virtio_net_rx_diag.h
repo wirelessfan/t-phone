@@ -1,3 +1,10 @@
+/***************************************************************************
+@(#)Copyright(C)2026,BlueWave Technology Co,. LTD.
+File name   : virtio_net_rx_diag.h
+Description : Virtio network receive diagnostics.
+History:
+***************************************************************************/
+
 #ifndef VIRTIO_NET_RX_DIAG_H
 #define VIRTIO_NET_RX_DIAG_H
 

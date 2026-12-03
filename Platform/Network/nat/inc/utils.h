@@ -1,3 +1,10 @@
+/***************************************************************************
+@(#)Copyright(C)2026,BlueWave Technology Co,. LTD.
+File name   : utils.h
+Description : Queue, timer and packet checksum helpers for NAT.
+History:
+***************************************************************************/
+
 #ifndef UTILS_H
 #define UTILS_H
 

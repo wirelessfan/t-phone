@@ -1,3 +1,10 @@
+/***************************************************************************
+@(#)Copyright(C)2026,BlueWave Technology Co,. LTD.
+File name   : nor_lfs_port.c
+Description : LittleFS block device operations for NOR flash.
+History:
+***************************************************************************/
+
 #include "nand_lfs_port.h"
 #include "spi_flash_w25qxx.h"
 #include "dw_spi_thansfer.h"

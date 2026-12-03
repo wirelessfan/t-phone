@@ -1,3 +1,10 @@
+/***************************************************************************
+@(#)Copyright(C)2026,BlueWave Technology Co,. LTD.
+File name   : dhcp_server.h
+Description : DHCPv4 server for lwIP network interfaces.
+History:
+***************************************************************************/
+
 #ifndef DHCP_SERVER_H
 #define DHCP_SERVER_H
 

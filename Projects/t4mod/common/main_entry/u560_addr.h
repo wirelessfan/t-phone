@@ -1,3 +1,10 @@
+/***************************************************************************
+@(#)Copyright(C)2026,BlueWave Technology Co,. LTD.
+File name   : u560_addr.h
+Description : U560 memory map and shared region addresses.
+History:
+***************************************************************************/
+
 #ifndef U560_ADDR_H
 #define U560_ADDR_H
 

@@ -1,3 +1,10 @@
+/***************************************************************************
+@(#)Copyright(C)2026,BlueWave Technology Co,. LTD.
+File name   : msg_gnss.c
+Description : GNSS diagnostic messages.
+History:
+***************************************************************************/
+
 #include "ap_diag/msg_gnss.h"
 
 #include <string.h>

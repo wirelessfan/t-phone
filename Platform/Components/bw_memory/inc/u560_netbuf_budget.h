@@ -1,4 +1,11 @@
-﻿#ifndef U560_NETBUF_BUDGET_H
+﻿/***************************************************************************
+@(#)Copyright(C)2026,BlueWave Technology Co,. LTD.
+File name   : u560_netbuf_budget.h
+Description : Network buffer pool sizing.
+History:
+***************************************************************************/
+
+#ifndef U560_NETBUF_BUDGET_H
 #define U560_NETBUF_BUDGET_H
 
 #include <stdint.h>

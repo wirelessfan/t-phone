@@ -1,3 +1,10 @@
+/***************************************************************************
+@(#)Copyright(C)2026,BlueWave Technology Co,. LTD.
+File name   : usb_diag_protocol.c
+Description : USB diagnostic protocol definitions.
+History:
+***************************************************************************/
+
 #include "usb_diag_protocol.h"
 
 #include <stddef.h>

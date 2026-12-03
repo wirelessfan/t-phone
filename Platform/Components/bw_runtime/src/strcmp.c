@@ -1,3 +1,10 @@
+/***************************************************************************
+@(#)Copyright(C)2026,BlueWave Technology Co,. LTD.
+File name   : strcmp.c
+Description : C library string comparison.
+History:
+***************************************************************************/
+
 #include <string.h>
 
 /* The bundled newlib-nano strcmp uses ARM instructions in its Thumb library. */

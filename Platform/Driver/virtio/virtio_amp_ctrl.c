@@ -1,4 +1,11 @@
-﻿#include <string.h>
+﻿/***************************************************************************
+@(#)Copyright(C)2026,BlueWave Technology Co,. LTD.
+File name   : virtio_amp_ctrl.c
+Description : AMP control messages and shared buffers.
+History:
+***************************************************************************/
+
+#include <string.h>
 #include "virtio_amp_ctrl.h"
 #include "virtio_amp.h"
 #include "virtio_debug.h"

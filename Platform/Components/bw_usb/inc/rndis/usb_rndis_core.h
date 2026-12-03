@@ -1,3 +1,10 @@
+/***************************************************************************
+@(#)Copyright(C)2026,BlueWave Technology Co,. LTD.
+File name   : usb_rndis_core.h
+Description : USB RNDIS device state and control requests.
+History:
+***************************************************************************/
+
 #ifndef __USB_CDC_CORE_H_
 #define __USB_CDC_CORE_H_
 

@@ -1,3 +1,10 @@
+/***************************************************************************
+@(#)Copyright(C)2026,BlueWave Technology Co,. LTD.
+File name   : usb_composite.c
+Description : Interface and endpoint assignments for the composite USB device.
+History:
+***************************************************************************/
+
 /* Product composition: stable interface/endpoint allocation, independent
  * of BOT/SCSI. Existing CDC/RNDIS interfaces keep their host bindings. */
 #include "usb_function.h"

@@ -1,3 +1,10 @@
+/***************************************************************************
+@(#)Copyright(C)2026,BlueWave Technology Co,. LTD.
+File name   : virtio_amp_ctrl.h
+Description : AMP control messages and shared buffers.
+History:
+***************************************************************************/
+
 #ifndef _AMP_CTRL_H_
 #define _AMP_CTRL_H_
 

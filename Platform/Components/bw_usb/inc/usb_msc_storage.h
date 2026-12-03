@@ -1,3 +1,10 @@
+/***************************************************************************
+@(#)Copyright(C)2026,BlueWave Technology Co,. LTD.
+File name   : usb_msc_storage.h
+Description : Storage callbacks for the USB mass storage device.
+History:
+***************************************************************************/
+
 #ifndef USB_MSC_STORAGE_H
 #define USB_MSC_STORAGE_H
 #include <stdint.h>

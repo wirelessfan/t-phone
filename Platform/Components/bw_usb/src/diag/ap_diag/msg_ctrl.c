@@ -1,3 +1,10 @@
+/***************************************************************************
+@(#)Copyright(C)2026,BlueWave Technology Co,. LTD.
+File name   : msg_ctrl.c
+Description : AP diagnostic control messages.
+History:
+***************************************************************************/
+
 #include "ap_diag/msg_ctrl.h"
 
 #include <string.h>

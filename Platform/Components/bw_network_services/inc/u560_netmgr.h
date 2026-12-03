@@ -1,3 +1,10 @@
+/***************************************************************************
+@(#)Copyright(C)2026,BlueWave Technology Co,. LTD.
+File name   : u560_netmgr.h
+Description : Network interface registration and default route selection.
+History:
+***************************************************************************/
+
 #ifndef U560_NETMGR_H
 #define U560_NETMGR_H
 

@@ -1,3 +1,10 @@
+/***************************************************************************
+@(#)Copyright(C)2026,BlueWave Technology Co,. LTD.
+File name   : recovery_hooks.c
+Description : FreeRTOS hooks and timer support for Recovery.
+History:
+***************************************************************************/
+
 #include "FreeRTOS.h"
 #include "task.h"
 #include "basic_io.h"

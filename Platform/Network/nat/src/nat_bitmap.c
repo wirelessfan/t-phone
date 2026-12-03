@@ -1,3 +1,10 @@
+/***************************************************************************
+@(#)Copyright(C)2026,BlueWave Technology Co,. LTD.
+File name   : nat_bitmap.c
+Description : Bitmap allocator for NAT resources.
+History:
+***************************************************************************/
+
 #include "nat_bitmap.h"
 #include "atomic_util.h"
 

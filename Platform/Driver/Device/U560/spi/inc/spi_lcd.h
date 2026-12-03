@@ -1,3 +1,10 @@
+/***************************************************************************
+@(#)Copyright(C)2026,BlueWave Technology Co,. LTD.
+File name   : spi_lcd.h
+Description : SPI LCD panel control.
+History:
+***************************************************************************/
+
 #ifndef SPI_LCD_H
 #define SPI_LCD_H
 

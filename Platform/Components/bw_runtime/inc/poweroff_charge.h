@@ -1,3 +1,10 @@
+/***************************************************************************
+@(#)Copyright(C)2026,BlueWave Technology Co,. LTD.
+File name   : poweroff_charge.h
+Description : Charging control while the system is powered off.
+History:
+***************************************************************************/
+
 #ifndef POWEROFF_CHARGE_H
 #define POWEROFF_CHARGE_H
 

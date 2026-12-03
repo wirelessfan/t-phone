@@ -1,3 +1,10 @@
+/***************************************************************************
+@(#)Copyright(C)2026,BlueWave Technology Co,. LTD.
+File name   : u560_at_broker.h
+Description : Modem AT command sessions and unsolicited response handling.
+History:
+***************************************************************************/
+
 #ifndef U560_AT_BROKER_H
 #define U560_AT_BROKER_H
 

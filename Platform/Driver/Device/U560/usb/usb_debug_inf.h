@@ -1,3 +1,10 @@
+/***************************************************************************
+@(#)Copyright(C)2026,BlueWave Technology Co,. LTD.
+File name   : usb_debug_inf.h
+Description : USB controller status and debug access.
+History:
+***************************************************************************/
+
 #ifndef USB_DEBUG_INF_
 #define USB_DEBUG_INF_
 

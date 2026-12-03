@@ -1,3 +1,10 @@
+/***************************************************************************
+@(#)Copyright(C)2026,BlueWave Technology Co,. LTD.
+File name   : nat.h
+Description : Network address translation for lwIP.
+History:
+***************************************************************************/
+
 #ifndef NAT_H
 #define NAT_H
 

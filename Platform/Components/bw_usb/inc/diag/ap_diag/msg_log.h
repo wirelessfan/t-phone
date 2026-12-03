@@ -1,3 +1,10 @@
+/***************************************************************************
+@(#)Copyright(C)2026,BlueWave Technology Co,. LTD.
+File name   : msg_log.h
+Description : AP diagnostic log messages.
+History:
+***************************************************************************/
+
 #ifndef U560_AP_DIAG_MSG_LOG_H
 #define U560_AP_DIAG_MSG_LOG_H
 

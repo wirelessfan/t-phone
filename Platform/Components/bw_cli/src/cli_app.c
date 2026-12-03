@@ -1,3 +1,10 @@
+/***************************************************************************
+@(#)Copyright(C)2026,BlueWave Technology Co,. LTD.
+File name   : cli_app.c
+Description : FreeRTOS command line startup and command registration.
+History:
+***************************************************************************/
+
 #include <ctype.h>
 #include <stdint.h>
 #include <stdio.h>

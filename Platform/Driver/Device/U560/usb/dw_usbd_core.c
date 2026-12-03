@@ -1,3 +1,10 @@
+/***************************************************************************
+@(#)Copyright(C)2026,BlueWave Technology Co,. LTD.
+File name   : dw_usbd_core.c
+Description : DesignWare USB device controller operations.
+History:
+***************************************************************************/
+
 #include "usb_dc_profile.h"
 static const struct usb_dc_profile *dc_profile;
 static volatile int dc_stop_failed;

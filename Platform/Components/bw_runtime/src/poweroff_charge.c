@@ -1,3 +1,10 @@
+/***************************************************************************
+@(#)Copyright(C)2026,BlueWave Technology Co,. LTD.
+File name   : poweroff_charge.c
+Description : Charging control while the system is powered off.
+History:
+***************************************************************************/
+
 #include "poweroff_charge.h"
 
 #include <stdbool.h>

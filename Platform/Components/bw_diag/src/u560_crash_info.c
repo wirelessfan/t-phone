@@ -1,3 +1,10 @@
+/***************************************************************************
+@(#)Copyright(C)2026,BlueWave Technology Co,. LTD.
+File name   : u560_crash_info.c
+Description : Capture and formatting of crash information.
+History:
+***************************************************************************/
+
 #include "u560_crash_info.h"
 
 #include "FreeRTOS.h"

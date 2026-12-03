@@ -1,3 +1,10 @@
+/***************************************************************************
+@(#)Copyright(C)2026,BlueWave Technology Co,. LTD.
+File name   : ap_sleep_common.h
+Description : Shared AP sleep context and timing definitions.
+History:
+***************************************************************************/
+
 #ifndef AP_SLEEP_COMMON_H
 #define AP_SLEEP_COMMON_H
 

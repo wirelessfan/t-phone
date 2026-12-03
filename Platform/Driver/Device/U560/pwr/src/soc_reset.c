@@ -1,3 +1,10 @@
+/***************************************************************************
+@(#)Copyright(C)2026,BlueWave Technology Co,. LTD.
+File name   : soc_reset.c
+Description : System reset and boot mode control.
+History:
+***************************************************************************/
+
 /***************************** Include Files *********************************/
 
 #include "basic_io.h"

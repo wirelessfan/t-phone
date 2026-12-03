@@ -1,3 +1,10 @@
+/***************************************************************************
+@(#)Copyright(C)2026,BlueWave Technology Co,. LTD.
+File name   : net_config.c
+Description : NAT and firewall configuration persistence.
+History:
+***************************************************************************/
+
 #include "net_config.h"
 #include "nat.h"
 #include "nat_firewall.h"

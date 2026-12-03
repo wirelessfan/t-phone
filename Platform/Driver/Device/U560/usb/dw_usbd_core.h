@@ -1,3 +1,10 @@
+/***************************************************************************
+@(#)Copyright(C)2026,BlueWave Technology Co,. LTD.
+File name   : dw_usbd_core.h
+Description : DesignWare USB device controller operations.
+History:
+***************************************************************************/
+
 #ifndef _DW_USBD_CORE_H__
 #define _DW_USBD_CORE_H__
 

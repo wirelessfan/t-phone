@@ -1,3 +1,10 @@
+/***************************************************************************
+@(#)Copyright(C)2026,BlueWave Technology Co,. LTD.
+File name   : dw_spi.h
+Description : DesignWare SPI controller operations.
+History:
+***************************************************************************/
+
 /* ------------------------------------------
  * Copyright (c) 2017, Synopsys, Inc. All rights reserved.
 

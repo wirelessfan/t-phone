@@ -1,3 +1,10 @@
+/***************************************************************************
+@(#)Copyright(C)2026,BlueWave Technology Co,. LTD.
+File name   : rtos_common_hooks.c
+Description : FreeRTOS runtime hooks.
+History:
+***************************************************************************/
+
 #include <stdint.h>
 #include <stdio.h>
 #include <string.h>

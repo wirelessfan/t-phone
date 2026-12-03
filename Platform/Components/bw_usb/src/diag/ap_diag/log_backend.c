@@ -1,3 +1,10 @@
+/***************************************************************************
+@(#)Copyright(C)2026,BlueWave Technology Co,. LTD.
+File name   : log_backend.c
+Description : AP diagnostic log capture and transport.
+History:
+***************************************************************************/
+
 #include "ap_diag/log_backend.h"
 
 #include <string.h>

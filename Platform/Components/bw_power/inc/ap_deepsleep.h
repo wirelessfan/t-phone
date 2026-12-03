@@ -1,3 +1,10 @@
+/***************************************************************************
+@(#)Copyright(C)2026,BlueWave Technology Co,. LTD.
+File name   : ap_deepsleep.h
+Description : AP deep sleep entry and wakeup handling.
+History:
+***************************************************************************/
+
 #ifndef AP_DEEPSLEEP_H
 #define AP_DEEPSLEEP_H
 

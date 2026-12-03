@@ -1,3 +1,10 @@
+/***************************************************************************
+@(#)Copyright(C)2026,BlueWave Technology Co,. LTD.
+File name   : sdio_prof_light.h
+Description : Lightweight SDIO transfer profiling.
+History:
+***************************************************************************/
+
 /**
  * @file sdio_prof_light.h
  * @brief SDIO WiFi LightEvent profile (v0.3 state machine, pull-only).

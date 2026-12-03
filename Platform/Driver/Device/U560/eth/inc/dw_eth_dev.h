@@ -1,3 +1,10 @@
+/***************************************************************************
+@(#)Copyright(C)2026,BlueWave Technology Co,. LTD.
+File name   : dw_eth_dev.h
+Description : U560 DesignWare Ethernet device configuration.
+History:
+***************************************************************************/
+
 
 #ifndef _DW_ETH_DEV_H_
 #define _DW_ETH_DEV_H_

@@ -1,3 +1,10 @@
+/***************************************************************************
+@(#)Copyright(C)2026,BlueWave Technology Co,. LTD.
+File name   : bsp_uart.h
+Description : Board UART initialization and console I/O.
+History:
+***************************************************************************/
+
 #ifndef BSP_UART_H
 #define BSP_UART_H
 #include <stdint.h>

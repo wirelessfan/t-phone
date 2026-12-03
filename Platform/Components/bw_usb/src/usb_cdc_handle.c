@@ -1,3 +1,10 @@
+/***************************************************************************
+@(#)Copyright(C)2026,BlueWave Technology Co,. LTD.
+File name   : usb_cdc_handle.c
+Description : USB serial channels and device mode control.
+History:
+***************************************************************************/
+
 #include "usb_function.h"
 #include <string.h>
 

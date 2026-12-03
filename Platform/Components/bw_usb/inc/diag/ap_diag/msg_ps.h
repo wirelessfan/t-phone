@@ -1,3 +1,10 @@
+/***************************************************************************
+@(#)Copyright(C)2026,BlueWave Technology Co,. LTD.
+File name   : msg_ps.h
+Description : Packet service diagnostic messages.
+History:
+***************************************************************************/
+
 #ifndef U560_AP_DIAG_MSG_PS_H
 #define U560_AP_DIAG_MSG_PS_H
 

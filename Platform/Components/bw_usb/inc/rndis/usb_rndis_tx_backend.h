@@ -1,3 +1,10 @@
+/***************************************************************************
+@(#)Copyright(C)2026,BlueWave Technology Co,. LTD.
+File name   : usb_rndis_tx_backend.h
+Description : RNDIS transmit buffer and transfer operations.
+History:
+***************************************************************************/
+
 #ifndef USB_RNDIS_TX_BACKEND_H
 #define USB_RNDIS_TX_BACKEND_H
 

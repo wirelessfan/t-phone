@@ -1,3 +1,10 @@
+/***************************************************************************
+@(#)Copyright(C)2026,BlueWave Technology Co,. LTD.
+File name   : u560_cp_idle_tx_diag.h
+Description : CP idle transmit diagnostics.
+History:
+***************************************************************************/
+
 #ifndef U560_CP_IDLE_TX_DIAG_H
 #define U560_CP_IDLE_TX_DIAG_H
 

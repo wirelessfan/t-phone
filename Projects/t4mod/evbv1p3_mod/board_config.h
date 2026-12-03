@@ -1,3 +1,10 @@
+/***************************************************************************
+@(#)Copyright(C)2026,BlueWave Technology Co,. LTD.
+File name   : board_config.h
+Description : Reference board configuration and peripheral settings.
+History:
+***************************************************************************/
+
 #ifndef U560_MOD_BOARD_CONFIG_H
 #define U560_MOD_BOARD_CONFIG_H
 

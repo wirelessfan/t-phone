@@ -1,3 +1,10 @@
+/***************************************************************************
+@(#)Copyright(C)2026,BlueWave Technology Co,. LTD.
+File name   : ap_deepsleep.c
+Description : AP deep sleep entry and wakeup handling.
+History:
+***************************************************************************/
+
 #include "ap_deepsleep.h"
 
 #include "FreeRTOS.h"

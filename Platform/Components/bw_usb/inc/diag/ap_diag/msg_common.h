@@ -1,3 +1,10 @@
+/***************************************************************************
+@(#)Copyright(C)2026,BlueWave Technology Co,. LTD.
+File name   : msg_common.h
+Description : Shared metadata for AP diagnostic messages.
+History:
+***************************************************************************/
+
 #ifndef U560_AP_DIAG_MSG_COMMON_H
 #define U560_AP_DIAG_MSG_COMMON_H
 

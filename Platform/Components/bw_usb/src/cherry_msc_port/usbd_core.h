@@ -1,3 +1,10 @@
+/***************************************************************************
+@(#)Copyright(C)2026,BlueWave Technology Co,. LTD.
+File name   : usbd_core.h
+Description : USB device core compatibility definitions for CherryUSB.
+History:
+***************************************************************************/
+
 #ifndef U560_CHERRY_CORE_COMPAT_H
 #define U560_CHERRY_CORE_COMPAT_H
 #include "cherry_msc_port.h"

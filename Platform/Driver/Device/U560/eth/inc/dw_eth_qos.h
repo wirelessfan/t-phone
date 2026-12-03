@@ -1,3 +1,10 @@
+/***************************************************************************
+@(#)Copyright(C)2026,BlueWave Technology Co,. LTD.
+File name   : dw_eth_qos.h
+Description : DesignWare Ethernet QoS controller driver.
+History:
+***************************************************************************/
+
 #ifndef DW_ETH_QOS_H
 #define DW_ETH_QOS_H
 

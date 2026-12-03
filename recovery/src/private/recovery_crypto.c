@@ -1,3 +1,10 @@
+/***************************************************************************
+@(#)Copyright(C)2026,BlueWave Technology Co,. LTD.
+File name   : recovery_crypto.c
+Description : Firmware digest calculation and signature verification.
+History:
+***************************************************************************/
+
 #include "recovery_crypto.h"
 
 #include "mbedtls/bignum.h"

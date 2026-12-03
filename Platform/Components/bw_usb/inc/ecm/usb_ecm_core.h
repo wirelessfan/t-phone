@@ -1,3 +1,10 @@
+/***************************************************************************
+@(#)Copyright(C)2026,BlueWave Technology Co,. LTD.
+File name   : usb_ecm_core.h
+Description : USB Ethernet Control Model class handling.
+History:
+***************************************************************************/
+
 #ifndef USB_ECM_CORE_H
 #define USB_ECM_CORE_H
 

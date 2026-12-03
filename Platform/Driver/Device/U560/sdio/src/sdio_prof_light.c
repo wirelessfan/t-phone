@@ -1,3 +1,10 @@
+/***************************************************************************
+@(#)Copyright(C)2026,BlueWave Technology Co,. LTD.
+File name   : sdio_prof_light.c
+Description : Lightweight SDIO transfer profiling.
+History:
+***************************************************************************/
+
 /**
  * @file sdio_prof_light.c
  * @brief LightEvent v0.3: state machine, irq_save pending publish, stop-settle.

@@ -1,3 +1,10 @@
+/***************************************************************************
+@(#)Copyright(C)2026,BlueWave Technology Co,. LTD.
+File name   : usb_rndis_tx_pipeline.h
+Description : RNDIS transmit queue management.
+History:
+***************************************************************************/
+
 #ifndef USB_RNDIS_TX_PIPELINE_H
 #define USB_RNDIS_TX_PIPELINE_H
 

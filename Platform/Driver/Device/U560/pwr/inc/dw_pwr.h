@@ -1,3 +1,10 @@
+/***************************************************************************
+@(#)Copyright(C)2026,BlueWave Technology Co,. LTD.
+File name   : dw_pwr.h
+Description : U560 power domain control.
+History:
+***************************************************************************/
+
 #ifndef  _DW_PWR_H__
 #define  _DW_PWR_H__
 

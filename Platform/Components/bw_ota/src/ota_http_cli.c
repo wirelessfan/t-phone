@@ -1,3 +1,10 @@
+/***************************************************************************
+@(#)Copyright(C)2026,BlueWave Technology Co,. LTD.
+File name   : ota_http_cli.c
+Description : CLI commands for HTTP firmware updates.
+History:
+***************************************************************************/
+
 #include "ota_http_cli.h"
 
 #include "bw_ota.h"

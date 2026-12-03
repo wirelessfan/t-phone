@@ -1,3 +1,10 @@
+/***************************************************************************
+@(#)Copyright(C)2026,BlueWave Technology Co,. LTD.
+File name   : u560_eth_netif.c
+Description : U560 Ethernet interface for lwIP.
+History:
+***************************************************************************/
+
 #include "u560_eth_netif.h"
 #include "u560_netif.h"
 #include "dhcp_server.h"

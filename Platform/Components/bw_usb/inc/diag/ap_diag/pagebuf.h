@@ -1,3 +1,10 @@
+/***************************************************************************
+@(#)Copyright(C)2026,BlueWave Technology Co,. LTD.
+File name   : pagebuf.h
+Description : Page buffering for AP diagnostic data.
+History:
+***************************************************************************/
+
 #ifndef U560_AP_DIAG_PAGEBUF_H
 #define U560_AP_DIAG_PAGEBUF_H
 

@@ -1,3 +1,10 @@
+/***************************************************************************
+@(#)Copyright(C)2026,BlueWave Technology Co,. LTD.
+File name   : virtio_net.c
+Description : Virtio network device and packet queues.
+History:
+***************************************************************************/
+
 #include "virtio_net.h"
 #include "uni_netbuf_cp_ext.h"
 

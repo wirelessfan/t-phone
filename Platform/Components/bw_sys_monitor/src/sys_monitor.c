@@ -1,3 +1,10 @@
+/***************************************************************************
+@(#)Copyright(C)2026,BlueWave Technology Co,. LTD.
+File name   : sys_monitor.c
+Description : Processor heartbeat monitoring and recovery.
+History:
+***************************************************************************/
+
 #include "sys_monitor.h"
 
 #include <stddef.h>

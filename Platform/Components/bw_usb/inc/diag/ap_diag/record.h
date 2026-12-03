@@ -1,3 +1,10 @@
+/***************************************************************************
+@(#)Copyright(C)2026,BlueWave Technology Co,. LTD.
+File name   : record.h
+Description : AP diagnostic record formatting.
+History:
+***************************************************************************/
+
 #ifndef U560_AP_DIAG_RECORD_H
 #define U560_AP_DIAG_RECORD_H
 

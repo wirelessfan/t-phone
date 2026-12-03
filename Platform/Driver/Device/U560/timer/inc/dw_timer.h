@@ -1,3 +1,10 @@
+/***************************************************************************
+@(#)Copyright(C)2026,BlueWave Technology Co,. LTD.
+File name   : dw_timer.h
+Description : DesignWare timer configuration and control.
+History:
+***************************************************************************/
+
 #ifndef  _DW_TIMER_H__
 #define  _DW_TIMER_H__
 

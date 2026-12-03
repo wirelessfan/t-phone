@@ -1,4 +1,11 @@
-﻿#include "ap_wakelock.h"
+﻿/***************************************************************************
+@(#)Copyright(C)2026,BlueWave Technology Co,. LTD.
+File name   : ap_wakelock.c
+Description : Wake locks for AP sleep control.
+History:
+***************************************************************************/
+
+#include "ap_wakelock.h"
 
 void ap_wakelock_init(void)
 {

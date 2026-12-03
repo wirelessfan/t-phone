@@ -1,3 +1,10 @@
+/***************************************************************************
+@(#)Copyright(C)2026,BlueWave Technology Co,. LTD.
+File name   : spi.h
+Description : U560 SPI bus access.
+History:
+***************************************************************************/
+
 #ifndef SPI_H_
 #define SPI_H_
 

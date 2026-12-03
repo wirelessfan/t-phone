@@ -1,3 +1,10 @@
+/***************************************************************************
+@(#)Copyright(C)2026,BlueWave Technology Co,. LTD.
+File name   : u560_crash_info.h
+Description : Capture and formatting of crash information.
+History:
+***************************************************************************/
+
 #ifndef U560_CRASH_INFO_H
 #define U560_CRASH_INFO_H
 

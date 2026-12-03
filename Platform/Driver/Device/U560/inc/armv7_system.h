@@ -1,3 +1,10 @@
+/***************************************************************************
+@(#)Copyright(C)2026,BlueWave Technology Co,. LTD.
+File name   : armv7_system.h
+Description : ARMv7 system definitions for U560 drivers.
+History:
+***************************************************************************/
+
 #ifndef ARMV7_SYSTEM_H
 #define ARMV7_SYSTEM_H
 

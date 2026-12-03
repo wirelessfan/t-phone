@@ -1,3 +1,10 @@
+/***************************************************************************
+@(#)Copyright(C)2026,BlueWave Technology Co,. LTD.
+File name   : usb_ch9_desc.c
+Description : Descriptor responses for USB Chapter 9 requests.
+History:
+***************************************************************************/
+
 #include "usb_function.h"
 #include "usb_builtin_functions.h"
 #include "usb_diag.h"

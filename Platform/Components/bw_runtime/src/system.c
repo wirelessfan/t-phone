@@ -1,3 +1,10 @@
+/***************************************************************************
+@(#)Copyright(C)2026,BlueWave Technology Co,. LTD.
+File name   : system.c
+Description : Cortex-A7 system initialization.
+History:
+***************************************************************************/
+
 #include <stdint.h>
 
 #include "core_ca.h"

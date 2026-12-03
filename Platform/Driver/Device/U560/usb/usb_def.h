@@ -1,3 +1,10 @@
+/***************************************************************************
+@(#)Copyright(C)2026,BlueWave Technology Co,. LTD.
+File name   : usb_def.h
+Description : USB device driver definitions.
+History:
+***************************************************************************/
+
 /*
  * Copyright (c) 2022, sakumisu
  *

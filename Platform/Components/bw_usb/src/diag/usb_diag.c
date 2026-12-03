@@ -1,3 +1,10 @@
+/***************************************************************************
+@(#)Copyright(C)2026,BlueWave Technology Co,. LTD.
+File name   : usb_diag.c
+Description : USB diagnostic channels and command handling.
+History:
+***************************************************************************/
+
 #include "usb_diag.h"
 #include "u560_mod.h"
 #if ENABLE_U560_UART_AT

@@ -1,3 +1,10 @@
+/***************************************************************************
+@(#)Copyright(C)2026,BlueWave Technology Co,. LTD.
+File name   : dev_common.h
+Description : Common device driver types and status codes.
+History:
+***************************************************************************/
+
 /* dev_common.h - Common device HAL framework definitions */
 #ifndef _DEVICE_HAL_COMMON_H_
 #define _DEVICE_HAL_COMMON_H_

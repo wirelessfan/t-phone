@@ -1,3 +1,10 @@
+/***************************************************************************
+@(#)Copyright(C)2026,BlueWave Technology Co,. LTD.
+File name   : msg_ps.c
+Description : Packet service diagnostic messages.
+History:
+***************************************************************************/
+
 #include "ap_diag/msg_ps.h"
 
 #include <string.h>

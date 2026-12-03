@@ -1,3 +1,10 @@
+/***************************************************************************
+@(#)Copyright(C)2026,BlueWave Technology Co,. LTD.
+File name   : bw_ota.h
+Description : OTA package staging and installation requests.
+History:
+***************************************************************************/
+
 #ifndef BW_OTA_H
 #define BW_OTA_H
 

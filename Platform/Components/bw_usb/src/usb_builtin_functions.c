@@ -1,3 +1,10 @@
+/***************************************************************************
+@(#)Copyright(C)2026,BlueWave Technology Co,. LTD.
+File name   : usb_builtin_functions.c
+Description : Built-in USB device function registration.
+History:
+***************************************************************************/
+
 /* Adapt existing CDC/RNDIS protocol handlers to the common function lifecycle.
  * Endpoint addresses and packet sizes are supplied by registered descriptors. */
 #include "usb_builtin_functions.h"

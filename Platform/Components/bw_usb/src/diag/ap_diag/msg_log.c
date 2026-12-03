@@ -1,3 +1,10 @@
+/***************************************************************************
+@(#)Copyright(C)2026,BlueWave Technology Co,. LTD.
+File name   : msg_log.c
+Description : AP diagnostic log messages.
+History:
+***************************************************************************/
+
 #include "ap_diag/msg_log.h"
 
 #include <string.h>

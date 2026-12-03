@@ -1,3 +1,10 @@
+/***************************************************************************
+@(#)Copyright(C)2026,BlueWave Technology Co,. LTD.
+File name   : u560_broker_at.c
+Description : Modem AT request serialization and response dispatch.
+History:
+***************************************************************************/
+
 #include "u560_at_broker.h"
 #include "u560_vserial.h"
 #include "basic_io.h"

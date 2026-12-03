@@ -1,3 +1,10 @@
+/***************************************************************************
+@(#)Copyright(C)2026,BlueWave Technology Co,. LTD.
+File name   : recovery_config.h
+Description : Mbed TLS configuration for Recovery.
+History:
+***************************************************************************/
+
 #ifndef MBEDTLS_RECOVERY_CONFIG_H
 #define MBEDTLS_RECOVERY_CONFIG_H
 

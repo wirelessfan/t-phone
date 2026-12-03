@@ -1,3 +1,10 @@
+/***************************************************************************
+@(#)Copyright(C)2026,BlueWave Technology Co,. LTD.
+File name   : virtio_amp.h
+Description : Virtio transport over the AMP interface.
+History:
+***************************************************************************/
+
 #ifndef VIRTIO_AMP_H
 #define VIRTIO_AMP_H
 

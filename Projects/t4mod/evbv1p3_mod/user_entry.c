@@ -1,3 +1,10 @@
+/***************************************************************************
+@(#)Copyright(C)2026,BlueWave Technology Co,. LTD.
+File name   : user_entry.c
+Description : Reference application startup and cellular connection management.
+History:
+***************************************************************************/
+
 #include "user_entry.h"
 #include "t4mod_product.h"
 #include "board_config.h"

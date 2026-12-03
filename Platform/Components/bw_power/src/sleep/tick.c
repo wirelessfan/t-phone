@@ -1,3 +1,10 @@
+/***************************************************************************
+@(#)Copyright(C)2026,BlueWave Technology Co,. LTD.
+File name   : tick.c
+Description : RTOS tick generation and tickless sleep timing.
+History:
+***************************************************************************/
+
 #include <stdint.h>
 
 #include "FreeRTOS.h"

@@ -1,3 +1,10 @@
+/***************************************************************************
+@(#)Copyright(C)2026,BlueWave Technology Co,. LTD.
+File name   : key.c
+Description : Hardware key input handling.
+History:
+***************************************************************************/
+
 #include <stdbool.h>
 #include "basic_io.h"
 #include "armv7_system.h"

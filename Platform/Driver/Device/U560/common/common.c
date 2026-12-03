@@ -1,3 +1,10 @@
+/***************************************************************************
+@(#)Copyright(C)2026,BlueWave Technology Co,. LTD.
+File name   : common.c
+Description : Low-level console output and timing routines.
+History:
+***************************************************************************/
+
 #include "basic_io.h"
 #include "glo_timer.h"
 

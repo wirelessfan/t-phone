@@ -1,3 +1,10 @@
+/***************************************************************************
+@(#)Copyright(C)2026,BlueWave Technology Co,. LTD.
+File name   : u560_apdiag_bridge.h
+Description : AP diagnostic message forwarding over AMP.
+History:
+***************************************************************************/
+
 #ifndef U560_APDIAG_BRIDGE_H
 #define U560_APDIAG_BRIDGE_H
 

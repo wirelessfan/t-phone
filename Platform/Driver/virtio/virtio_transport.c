@@ -1,3 +1,10 @@
+/***************************************************************************
+@(#)Copyright(C)2026,BlueWave Technology Co,. LTD.
+File name   : virtio_transport.c
+Description : Virtio transport selection and initialization.
+History:
+***************************************************************************/
+
 #include "virtio_transport.h"
 
 #include <string.h>

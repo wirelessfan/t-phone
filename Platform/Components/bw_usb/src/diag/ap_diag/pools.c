@@ -1,3 +1,10 @@
+/***************************************************************************
+@(#)Copyright(C)2026,BlueWave Technology Co,. LTD.
+File name   : pools.c
+Description : Buffer pools for AP diagnostic streams.
+History:
+***************************************************************************/
+
 #include "ap_diag/pools.h"
 
 #include <string.h>

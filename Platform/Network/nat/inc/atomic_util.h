@@ -1,3 +1,10 @@
+/***************************************************************************
+@(#)Copyright(C)2026,BlueWave Technology Co,. LTD.
+File name   : atomic_util.h
+Description : Atomic operations for the NAT module.
+History:
+***************************************************************************/
+
 /*
  * Atomic utility functions and macros for NAT module
  */

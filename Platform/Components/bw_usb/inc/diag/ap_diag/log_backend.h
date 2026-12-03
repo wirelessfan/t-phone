@@ -1,3 +1,10 @@
+/***************************************************************************
+@(#)Copyright(C)2026,BlueWave Technology Co,. LTD.
+File name   : log_backend.h
+Description : AP diagnostic log capture and transport.
+History:
+***************************************************************************/
+
 #ifndef U560_AP_DIAG_LOG_BACKEND_H
 #define U560_AP_DIAG_LOG_BACKEND_H
 

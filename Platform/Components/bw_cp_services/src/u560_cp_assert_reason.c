@@ -1,3 +1,10 @@
+/***************************************************************************
+@(#)Copyright(C)2026,BlueWave Technology Co,. LTD.
+File name   : u560_cp_assert_reason.c
+Description : Decoding of CP assertion reasons.
+History:
+***************************************************************************/
+
 #include "u560_cp_assert_reason.h"
 
 size_t u560_cp_assert_reason_text(char *dst, size_t capacity,

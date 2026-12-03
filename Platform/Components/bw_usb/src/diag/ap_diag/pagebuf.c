@@ -1,3 +1,10 @@
+/***************************************************************************
+@(#)Copyright(C)2026,BlueWave Technology Co,. LTD.
+File name   : pagebuf.c
+Description : Page buffering for AP diagnostic data.
+History:
+***************************************************************************/
+
 #include "ap_diag/pagebuf.h"
 
 #include <string.h>

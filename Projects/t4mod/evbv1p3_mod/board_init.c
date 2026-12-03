@@ -1,3 +1,10 @@
+/***************************************************************************
+@(#)Copyright(C)2026,BlueWave Technology Co,. LTD.
+File name   : board_init.c
+Description : Reference board hardware initialization.
+History:
+***************************************************************************/
+
 #include "t4mod_product.h"
 
 #include "board_config.h"

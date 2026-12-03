@@ -1,3 +1,10 @@
+/***************************************************************************
+@(#)Copyright(C)2026,BlueWave Technology Co,. LTD.
+File name   : mod_network_config.h
+Description : Default network configuration for the module.
+History:
+***************************************************************************/
+
 #ifndef MOD_NETWORK_CONFIG_H
 #define MOD_NETWORK_CONFIG_H
 
