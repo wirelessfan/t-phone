@@ -131,12 +131,8 @@ static int32_t spi_send_cmd_quad(NORFLASH_DEF_PTR dev, DEV_SPI_PAK_PTR pak_ptr)
 
     /* select device */
     spi_flash->spi_control(SPI_CMD_MST_SEL_DEV, CONV2VOID((uint32_t)dev->cs));
-    // spi_flash->spi_control(SPI_CMD_MST_SET_FREQ, CONV2VOID(dev->spi_freq));
-    // spi_flash->spi_control(SPI_CMD_SET_CLK_MODE, CONV2VOID(SPI_CLK_MODE_0));
-
     ercd = spi_flash->spi_control(SPI_CMD_QUAD_READ, CONV2VOID(pak_ptr));
     /* deselect device */
-    
     spi_flash->spi_control(SPI_CMD_MST_DSEL_DEV, CONV2VOID((uint32_t)dev->cs));
 
     qspi_pad_cfg(spi_master, FUNC_SPI);
@@ -293,7 +289,6 @@ uint32_t norflash_quad_read_status(NORFLASH_DEF_PTR dev)
     norflash_quad_enable(dev);
     if (spi_send_cmd_quad(dev, &qspi_pak) == 0)
     {
-        //status = (local_buf[0] << 16) | (local_buf[1] << 8) | local_buf[2];
         status = (uint32_t)local_buf[0];
     }
     else
@@ -827,54 +822,22 @@ int32_t norflash_quad_dma_read(NORFLASH_DEF_PTR dev, uint32_t address, uint32_t 
     /** set wait cycles to 2*/
     //norflash_set_read_para(dev, 0x00);
 
-    /** qspi config */
+    /** qspi config, not use QPI */
     dma_config.transfer_mode = RX_ONLY;
     dma_config.wait_cycles = WAIT_CYCLES_4_CLOCK;
     dma_config.inst_len = INST_LEN_DEFAULT;
 
-    /**not use QPI*/
     dma_config.addr_len = ADDR_LEN_32;
     dma_config.transfer_type = INST_SPI_ADDR_QSPI;
     dma_config.spi_addr = address << 8;
-
-    // dma_config.addr_len = ADDR_LEN_DEFAULT;
-    // dma_config.transfer_type = INST_AND_ADDR_QSPI;
-
-    /** dma config */
-    // In SPI read operation, SPI device acts as source and internal memory acts as a destination device
     dma_config.inst = QPIRE;
-    
-    // do
-    // {
-        // first = size < 1024 ? size : 1024; // even 32K(0X8000) is ok
+    dma_config.data_len = align_size >> 2;
+    dma_config.axi_addr = (uint32_t)data;
 
-        // dma_config.spi_addr = address & 0x00ffffff;
-        dma_config.data_len = align_size >> 2;
-        dma_config.axi_addr = (uint32_t)data;
-
-        // norflash_quad_enable(dev); // QPI
-        len = spi_send_cmd_dma(dev, &dma_config);
-        // norflash_quad_disable(dev); // exit QPI
-
-        // if(len < (first >> 2)) {
-            
-        //     return -1;
-        // }
-
-    //     size -= first;
-    //     address += first;
-    //     data += first;
-
-    // }while(size);
-
-    // norflash_quad_disable(dev); // QPI
+    len = spi_send_cmd_dma(dev, &dma_config);
 
     return len<<2;
-
-    // return orig_size;
 }
-
-// In SPI write operation, the SPI device acts as destination and internal memory acts as a source
 
 /**
  * @brief     flash erase in sectors
@@ -929,7 +892,6 @@ int32_t norflash_erase(NORFLASH_DEF_PTR dev, uint32_t address, uint32_t size)
         address += dev->sector_sz;
         count++;
     } while (address <= last_address);
-    // } while (address < last_address); // we only consider sector aligned erase
 
     if (norflash_wait_ready(dev) != 0) {
         io_printf("[norflash] sector erase final wait timeout, last_addr=0x%08lx\r\n",
@@ -1045,9 +1007,6 @@ int32_t norflash_enable_qe(NORFLASH_DEF_PTR dev)
     int32_t status = 0;
     uint32_t count = 0;
 
-    // status  = norflash_read_status_all(dev);
-    // return 0;
-
     if (norflash_write_enable(dev) != 0) {
         io_printf("[norflash] WREN failed before QE enable\r\n");
         return -1;
@@ -1068,7 +1027,6 @@ int32_t norflash_enable_qe(NORFLASH_DEF_PTR dev)
         
         local_buf[0] = WRSR;              // write status
         local_buf[1] = (status >> 8) & 0xff;     // write status
-        // local_buf[2] = (status & 0xff) & 0x0;   // write status
         local_buf[2] = (status & 0xff) | 0x2;   // write status
 
         DEV_SPI_XFER_SET_TXBUF(&cmd_xfer, local_buf, 0, 3);
@@ -1136,10 +1094,6 @@ int32_t norflash_write(NORFLASH_DEF_PTR dev, uint32_t address, uint32_t size, co
         dev->write_buf[3] = address  & 0xff;
 
         memcpy(&(dev->write_buf[4]), data, first);
-
-        // DEV_SPI_XFER_SET_TXBUF(&data_xfer, data, 0, first);
-        // DEV_SPI_XFER_SET_RXBUF(&data_xfer, NULL, 0, 0);
-        // DEV_SPI_XFER_SET_NEXT(&data_xfer, NULL);
 
         DEV_SPI_XFER_SET_TXBUF(&cmd_xfer, dev->write_buf, 0, 4 + first);
         DEV_SPI_XFER_SET_RXBUF(&cmd_xfer, NULL, 0, 0);
@@ -1242,7 +1196,6 @@ int32_t norflash_quad_write(NORFLASH_DEF_PTR dev, uint32_t address, uint32_t siz
 
     do {
         // send write enable command to flash
-        // if (norflash_quad_write_enable(dev) != 0) {
         if (norflash_write_enable(dev) != 0) {
             return -1;
         }
@@ -1252,7 +1205,7 @@ int32_t norflash_quad_write(NORFLASH_DEF_PTR dev, uint32_t address, uint32_t siz
 
         first = first < size ? first : size;
 
-        /** dw qspi config */
+        /** qspi config */
         qspi_config.transfer_mode = TX_ONLY;
         qspi_config.wait_cycles = PARA_DEFAULT;
         qspi_config.inst_len = INST_LEN_DEFAULT;
@@ -1269,12 +1222,9 @@ int32_t norflash_quad_write(NORFLASH_DEF_PTR dev, uint32_t address, uint32_t siz
         qspi_pak.data_ptr = &(dev->write_buf[4]);
         qspi_pak.config = &qspi_config;
 
-        // norflash_quad_enable(dev);
-        /** norflash write page only supported in spi mode, not supported QPI, norflash_quad_enable*/
         if (spi_send_cmd_quad(dev, &qspi_pak) != 0){
             return FAILURE;
         }
-        // norflash_quad_disable(dev);
 
         size -= first;
         address += first;
@@ -1316,7 +1266,6 @@ int32_t norflash_quad_dma_write(NORFLASH_DEF_PTR dev, uint32_t address, uint32_t
 
     do {
         // send write enable command to flash
-        // if (norflash_quad_write_enable(dev) != 0) {
         if (norflash_write_enable(dev) != 0) {
             return -1;
         }
@@ -1326,19 +1275,16 @@ int32_t norflash_quad_dma_write(NORFLASH_DEF_PTR dev, uint32_t address, uint32_t
 
         first = first < align_size ? first : align_size;
 
-        /** dw qspi config */
+        /** qspi config */
         dma_config.transfer_mode = TX_ONLY;
         dma_config.wait_cycles = PARA_DEFAULT;
         dma_config.inst_len = INST_LEN_DEFAULT;
         dma_config.addr_len = ADDR_LEN_DEFAULT;
         dma_config.transfer_type = INST_AND_ADDR_SPI;
 
-        /**  The first 4 bytes is used for cmd and addr in spi mode*/
-        // memcpy(&(dev->write_buf[4]), data, first);
-
         dma_config.inst = QPIPP;
         dma_config.spi_addr = address & 0x00ffffff;
-        dma_config.data_len = first >> 2; //Convert Byte to word
+        dma_config.data_len = first >> 2; // Convert Byte to word
         dma_config.axi_addr = (uint32_t)data;
 
         spi_send_cmd_dma(dev, &dma_config);
@@ -1376,7 +1322,6 @@ uint32_t norflash_get_capacity_by_sfdp(NORFLASH_DEF_PTR dev)
     uint8_t param_id;
     uint8_t nph;
 
-    /* Step 1: Send SFDP command (0x5A) + 3-byte address + 1 dummy byte */
     local_buf[0] = SFDP_CMD;
     local_buf[1] = 0x00;    /* addr[23:16] */
     local_buf[2] = 0x00;    /* addr[15:8]  */
@@ -1391,24 +1336,11 @@ uint32_t norflash_get_capacity_by_sfdp(NORFLASH_DEF_PTR dev)
         return 0;
     }
 
-    /* Step 2: Verify SFDP header signature "SFDP" (0x53 0x46 0x44 0x50) */
     if (sfdp_buf[0] != 0x53 || sfdp_buf[1] != 0x46 ||
         sfdp_buf[2] != 0x44 || sfdp_buf[3] != 0x50) {
         return 0;
     }
 
-    /*
-     * Step 3: Iterate parameter headers to find JEDEC BFPT (ID = 0xFF00).
-     * SFDP header layout (JESD216B):
-     *   [0..3]  Signature "SFDP"
-     *   [4]     SFDP Minor Revision
-     *   [5]     SFDP Major Revision
-     *   [6]     NPH (Number of Parameter Headers minus 1)
-     *   [7]     Reserved
-     *   [8..]   Parameter Headers, each 8 bytes:
-     *             DW0: ID[15:0] | MinorRev[23:16] | MajorRev[31:24]
-     *             DW1: Table Pointer (DWORD-aligned byte address, 3 bytes LE)
-     */
     nph = sfdp_buf[6] + 1;
 
     for (i = 0; i < nph; i++) {
@@ -1441,17 +1373,10 @@ uint32_t norflash_get_capacity_by_sfdp(NORFLASH_DEF_PTR dev)
     }
 
     /*
-     * Fallback: JEDEC BFPT not found. Some vendors (e.g. GigaDevice GD25Qxx)
-     * use vendor-specific parameter IDs but follow the same density encoding
-     * at a different offset within the parameter table.
-     *
-     * Try density at offset +0x04 (GD25Qxx-like) and +0x10 (JEDEC BFPT-like)
-     * on the first two parameter tables.
+     * Fallback: JEDEC BFPT not found. Try to read Flash Memory Density from the first two parameter headers.
      */
     {
-        /* clang-format off */
         static const uint8_t try_offsets[] = { 0x04, 0x10 };
-        /* clang-format on */
         uint32_t hdr_idx, off_idx;
         uint32_t ptr, off, d;
 

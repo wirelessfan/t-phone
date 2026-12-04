@@ -29,13 +29,12 @@ History:
 volatile int g_u560_qspi_hw_sel = C_QSPI_FLASH_SEL;
 volatile int g_u560_qspi_flash_init_status = C_QPSI_FLASH_INIT_NONE;
 
-
-/** Set QSPI clk */
-static void qspi_clk_cfg(clk_name clk_dev, uint32_t mclk, uint32_t wclk, uint32_t clk_div);
-
 /******************************************************************************/
 /************************ Functions Definitions *******************************/
 /******************************************************************************/
+
+/** Set QSPI clk */
+static void qspi_clk_cfg(clk_name clk_dev, uint32_t mclk, uint32_t wclk, uint32_t clk_div);
 
 /**
  * @brief Initialize the SPI communication peripheral.
@@ -91,7 +90,6 @@ int32_t dw_spi_init(struct spi_desc *desc,
 
 }
 
-/** Set QSPI pimux reg, change to SPI mode */
 void qspi_pad_cfg(uint32_t id, uint32_t func)
 {
     uint32_t DIO_0 = 0;

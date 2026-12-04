@@ -38,8 +38,6 @@ History:
 #ifndef _DEVICE_DW_SPI_HAL_H_
 #define _DEVICE_DW_SPI_HAL_H_
 
-#include "dw_spi_hal_cfg.h"
-
 /* DW APB SPI bit definitions */
 
 /**
@@ -119,4 +117,17 @@ History:
 #define DW_SPI_SSI_SLAVE                        (0 << 31)
 
 #define DW_SPI_LOOPBACK_TEST                    (1 << 13)
+
+#ifndef DW_SPI_CALC_FIFO_LEN_ENABLE
+#define DW_SPI_CALC_FIFO_LEN_ENABLE             (1)     /*!< Defaultly enable calculate fifo length */
+#endif
+
+#ifndef DW_SPI_MAX_FIFO_LENGTH
+#define DW_SPI_MAX_FIFO_LENGTH                  (256)   /*!< Max FIFO depth for designware SPI device */
+#endif
+
+#ifndef DW_SPI_MIN_FIFO_LENGTH
+#define DW_SPI_MIN_FIFO_LENGTH                  (2)     /*!< Min FIFO depth for designware SPI device */
+#endif
+
 #endif /* _DEVICE_DW_SPI_HAL_H_ */

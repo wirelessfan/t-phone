@@ -8,7 +8,7 @@ History:
 #include "spi_lcd.h"
 #include "dev_spi.h"
 #include "dw_spi_dev.h"
-#include "dw_spi_thansfer.h"
+#include "dw_spi_xfer.h"
 #include "dw_clk.h"
 #include "basic_state.h"
 #include "gpio_pad.h"
