@@ -917,6 +917,10 @@ int usb_dc_init(uint8_t ucIsFromTask)
     usbd_vote_per1_sleep(0);
 
     usb_dc_low_level_init();
+#if (CONFIG_USB_DBG_LEVEL >= USB_DBG_INFO) || (defined(ENABLE_U560_SD) && ENABLE_U560_SD == 1)
+    uint32_t hwcfg2 = USB_OTG_GLB->GHWCFG2;
+    uint32_t endpoints = ((hwcfg2 >> 10) & 15U) + 1U;
+#endif
 #if (CONFIG_USB_DBG_LEVEL >= USB_DBG_INFO)
     /*
         Full-Speed PHY Interface Type (FSPhyType)
@@ -937,11 +941,9 @@ int usb_dc_init(uint8_t ucIsFromTask)
         2'b10: Internal DMA
         Others: Reserved
     */
-    uint32_t hwcfg2 = USB_OTG_GLB->GHWCFG2;
     uint32_t fsphy_type = (hwcfg2 >> 8) & 3U;
     uint32_t hsphy_type = (hwcfg2 >> 6) & 3U;
     uint32_t dma_support = (hwcfg2 >> 3) & 3U;
-    uint32_t endpoints = ((hwcfg2 >> 10) & 15U) + 1U;
 
     USB_LOG_INFO("========== dwc2 udc params ==========\r\n");
     USB_LOG_INFO("CID:%08x\r\n", USB_OTG_GLB->CID);
