@@ -88,11 +88,10 @@ int u560_gpio_config(unsigned int pin, int output)
     if (pin >= GPIO_PIN_MAX || (output != 0 && output != 1)) {
         return -1;
     }
+
     gpio_af_set(pin, GPIO_PAD_0);
     gpio_mode_set(pin, output ? GPIO_MODE_OUTPUT : GPIO_MODE_INPUT, GPIO_NO_PDPU, GPIO_LOW_SLEW_RATE);
-    if (output) {
-        gpio_output_options_set(pin, GPIO_OTYPE_PP);
-    }
+
     return 0;
 }
 

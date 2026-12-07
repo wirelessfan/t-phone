@@ -5,7 +5,7 @@ Description : GPIO pad configuration and pin access.
 History:
 ***************************************************************************/
 
-#ifndef  __GPIO_PAD_H__
+#ifndef __GPIO_PAD_H__
 #define __GPIO_PAD_H__
 
 #include "basic_types.h"
@@ -13,35 +13,22 @@ History:
 #include "irq_ctrl.h"
 
 typedef struct PINREG_TypeDef {
-
-#if (CONFIG_CPTOP_VERSION==0x1)
-	uint32_t is:3;  //input select
-	uint32_t os:3;  //output select
-	uint32_t idn:1;  //input disable  0:enable  1-disable
-#else
     uint32_t func_sel:3;
-    uint32_t reserved:4;
-
-#endif
-	uint32_t ie:1;   //pad input enable
-    uint32_t oen:1; // pad output enable
-	uint32_t ode:1; //open drain  - reserved in 2401
-    uint32_t pdpu:2;// pad output enable
-	uint32_t drv:4; //open drain
+    uint32_t reserved0:4;
+	uint32_t ie:1;              // input enable
+    uint32_t oen:1;             // output enable
+	uint32_t reserved1:1;
+    uint32_t pdpu:2;            // output enable
+	uint32_t drv:4;             // drv strength
 	
-    uint32_t pout:1; //pad output ctr by sw
-    uint32_t sl:1;   //slew rate control enable
-    uint32_t st:1;   //schmitt
-    uint32_t spu:1;  // 2401 add
-    uint32_t reserve:11;
-    uint32_t pad:1;  //pad value
-
+    uint32_t pout:1;            // output ctrl by sw
+    uint32_t sl:1;              // slew rate control enable
+    uint32_t st:1;              // schmitt
+    uint32_t spu:1;             // strong pull up
+    uint32_t reserved2:11;
+    uint32_t pad:1;             // pad value
 }PINREG_TYPE;
 
-
-/* GPIO output type */
-#define GPIO_OTYPE_PP              (0)        /*!< push pull mode */
-#define GPIO_OTYPE_OD              (1)        /*!< open drain mode */
 
 /* GPIO mode type */
 #define GPIO_MODE_INPUT            (0)        /*!< input mode */
@@ -57,18 +44,7 @@ typedef struct PINREG_TypeDef {
 #define GPIO_PULL_UP               (0x1)
 #define GPIO_NO_PDPU               (0x0)
 
-#if  (CONFIG_CPTOP_VERSION==0x1)
-/*MPW1  GPIO_PAD_0 - Gpio pin  - not exsit gpio controller*/
-#define GPIO_PAD_0                  (0)                    /*!< PINMUX IO selection*/
-#define GPIO_AF_1                   (1)                    /*!< alternate function 1 selected */
-#define GPIO_AF_2                   (2)                    /*!< alternate function 2 selected */
-#define GPIO_AF_3                   (3)                    /*!< alternate function 3 selected */
-#define GPIO_AF_4                   (4)                    /*!< alternate function 4 selected */
-#define GPIO_AF_5                   (5)                    /*!< alternate function 5 selected */
-#define GPIO_AF_6                   (6)                    /*!< alternate function 6 selected */
-#define GPIO_AF_7                   (7)                    /*!< alternate function 7 selected */
-#else
-/*V2  GPIO_AF_7 - GPIO controller ,GPIO_PAD_0 -GPIO pin */
+/* GPIO alternate function selection */
 #define GPIO_AF_1                   (0)                    /*!< alternate function 0 selected */
 #define GPIO_AF_2                   (1)                    /*!< alternate function 1 selected */
 #define GPIO_AF_3                   (2)                    /*!< alternate function 2 selected */
@@ -78,10 +54,7 @@ typedef struct PINREG_TypeDef {
 #define GPIO_AF_7                   (6)                    /*!< alternate function 6 selected */
 #define GPIO_PAD_0                  (7)                    /*!< PINMUX IO selection*/
 
-#endif
-
-
-
+/* GPIO drive strength */
 #define  DRV_STRENGTH_0_1P6MA    0
 #define  DRV_STRENGTH_1_3P1MA    1
 #define  DRV_STRENGTH_2_4P7MA    2
@@ -99,107 +72,71 @@ typedef struct PINREG_TypeDef {
 #define  DRV_STRENGTH_E_27P2MA    14
 #define  DRV_STRENGTH_F_28P6MA    15
 
-
-/* PCL_CTRL_REG */
-#define U560_PCL_CTRL_REG_OFFSET   (0x10D000)
-#define U560_PCL_CTRL_REG_BASE     (U560_SOC_TOP_BASE_ADDR + U560_PCL_CTRL_REG_OFFSET)
-
-#define PCL_CTRL_A7_INT0_REG    (U560_PCL_CTRL_REG_BASE + 0x00)
-#define PCL_CTRL_A7_INT1_REG    (U560_PCL_CTRL_REG_BASE + 0x04)
-#define PCL_CTRL_A7_INT2_REG    (U560_PCL_CTRL_REG_BASE + 0x08)
-#define PCL_CTRL_R8_INT0_REG    (U560_PCL_CTRL_REG_BASE + 0x0C)
-#define PCL_CTRL_R8_INT1_REG    (U560_PCL_CTRL_REG_BASE + 0x10)
-#define PCL_CTRL_M3_INT0_REG    (U560_PCL_CTRL_REG_BASE + 0x14)
-#define PCL_CTRL_M3_INT1_REG    (U560_PCL_CTRL_REG_BASE + 0x18)
-
-
-typedef struct PADINT_TypeDef {
-
-    uint32_t gpio_index;            // GPIO index num
-    uint32_t gpio_int_num;          // gpio_intxx
-    uint32_t func_num;              // GPIO_AF_1 ~ GPIO_AF_7
-    uint32_t pcl_reg;               // pcl_ctrl_reg base addr
-    uint32_t pcl_reg_offset;        // 0, 8, 16, 24
-
-    uint32_t int_num;               // pad interrupt num
-    IRQHandler_t pad_int_handler;   // pad interrupt handler
-
-}pad_int_setting;
-
 //====================GPIO IO PAD API===================
-
 void gpio_mode_set(uint32_t pin, uint32_t mode, uint32_t pdpu, uint32_t slew_rate);
-void gpio_output_options_set(uint32_t pin, uint32_t otype);
 void gpio_af_set(uint32_t pin, uint32_t alt_func_num);
 void gpio_write(uint32_t pin, uint32_t data);
 void gpio_read(uint32_t pin, uint32_t *data);
-void gpio_pad_interrupt_set(pad_int_setting* pad_setting);
+void gpio_drvstr_set(uint32_t pin, uint32_t drv_str);
 
-uint32_t gpio_drvstr_set(uint32_t pin, uint32_t drv_str);
+//====================GPIO CONTROLLER API===================
+// GPIO controller pin numbers start from 0
+#define GPIO_PIN_MAX                        121
 
+// Byte offset between banks of the same register type
+#define GPIO_CTRL_BANK_STRIDE               0x4
 
-#if (CONFIG_CPTOP_VERSION==0x2)
+// Register offsets, bank N is at offset + N * GPIO_CTRL_BANK_STRIDE
+#define GPIO_CTRL_REG_DR                    0x0
+#define GPIO_CTRL_REG_DDR_OE                0x40
+#define GPIO_CTRL_REG_DDR_IE                0x400
+#define GPIO_CTRL_REG_EXT_PORT              0x80
+#define GPIO_CTRL_REG_INTR_CTRL             0xA0
+#define GPIO_CTRL_REG_DEBOUNCE              0x1A0
+#define GPIO_CTRL_REG_INTR_RAW              0x1E0
+#define GPIO_CTRL_REG_INTR_CLR              0x200
+#define GPIO_CTRL_REG_INTR_MASK_CPU0        0x220
+#define GPIO_CTRL_REG_INTR_STATUS_CPU0      0x260
+#define GPIO_CTRL_REG_INTR_MASK_CPU1        0x280
+#define GPIO_CTRL_REG_INTR_STATUS_CPU1      0x2C0
+#define GPIO_CTRL_REG_INTR_MASK_CPU2        0x2E0
+#define GPIO_CTRL_REG_INTR_STATUS_CPU2      0x320
 
-//====================GPIO_PS_CONTROLLER API===================
-//Pin start from 0
-#define  GPIO_PIN_MAX           165
-#define  GPIO_MAX_NUM           70   //TBD
+/* Pin direction for gpio_ctrl_direction_set() */
+#define GPIO_CTRL_DIRECTION_INPUT           0
+#define GPIO_CTRL_DIRECTION_OUTPUT          1
 
-#define  GPIO_PORT_DRx    		0x0
-#define  GPIO_PORT_DDR_OEx   	0x40
-#define  GPIO_PORT_DDR_IEx   	0x400
-#define  GPIO_EXT_PORTx   		0x80
-#define  GPIO_INTR_CTRLx  		0xA0
-#define  GPIO_DEBOUNCEx   		0x1A0
-#define  GPIO_INTR_RAWx   		0x1E0
-#define  GPIO_INTR_CLRx   		0x200
-#define  GPIO_INTR_MASK_CPU0x 	0x220
-#define  GPIO_INTR_STATUS_CPU0x 0x260
-#define  GPIO_INTR_MASK_CPU1x 	0x280
-#define  GPIO_INTR_STATUS_CPU1x 0x2C0
-#define  GPIO_INTR_MASK_CPU2x 	0x2E0
-#define  GPIO_INTR_STATUS_CPU2x 0x320
+/* Interrupt trigger type for gpio_ctrl_intr_enable() */
+#define GPIO_CTRL_INTR_HIGH_LEVEL           0
+#define GPIO_CTRL_INTR_LOW_LEVEL            1
+#define GPIO_CTRL_INTR_RISING_EDGE          2
+#define GPIO_CTRL_INTR_FALLING_EDGE         3
+#define GPIO_CTRL_INTR_BOTH_EDGE            4
+#define GPIO_CTRL_INTR_P_CLK_RISING_EDGE    5
+#define GPIO_CTRL_INTR_P_CLK_FALLING_EDGE   6
+#define GPIO_CTRL_INTR_P_CLK_BOTH_EDGE      7
 
+typedef void (*gpio_irq_callback_t)(uint32_t gpio_num, void *data);
 
-#define  GPIOPS_REG_MASK_OFFSET 			0x4
-#define  GPIOPS_INPUT_PIN       			0
-#define  GPIOPS_OUTPUT_PIN      			1
+typedef struct gpio_irq_data {
+    uint32_t irq_num;
+    uint32_t registered;
+    void *private_data;
+    gpio_irq_callback_t callback;
+} gpio_irq_data_t;
 
-#define  GPIOPS_INTR_HIGH_LEVEL             0
-#define  GPIOPS_INTR_LOW_LEVEL				1
-#define  GPIOPS_INTR_GPIO_CLK_UP_EDGE		2
-#define  GPIOPS_INTR_GPIO_CLK_DOWN_EDGE	    3
-#define  GPIOPS_INTR_GPIO_CLK_EDGE			4
-#define  GPIOPS_INTR_P_CLK_UP_EDGE			5
-#define  GPIOPS_INTR_P_CLK_DOWN_EDGE		6
-#define  GPIOPS_INTR_P_CLK_EDGE			    7
+uint32_t gpio_ctrl_read(uint32_t pin);
+void gpio_ctrl_write(uint32_t pin, uint32_t level);
+void gpio_ctrl_direction_set(uint32_t pin, uint32_t direction);
 
-typedef void (*gpio_irq_callback_t)(uint32_t gpio_num, void * data);
+void gpio_ctrl_intr_enable(uint32_t pin, uint32_t intr_type);
+void gpio_ctrl_intr_disable(uint32_t pin);
+void gpio_ctrl_intr_clear(uint32_t pin);
+uint32_t gpio_ctrl_intr_status_get(uint32_t pin);
+void gpio_ctrl_debounce_enable(uint32_t pin);
 
-typedef struct gpio_irq_data{
-	uint32_t irq_num;
-	uint32_t registered;
-	void *private_data;
-	gpio_irq_callback_t callback;
+uint32_t gpio_ctrl_irq_register(uint32_t gpio_num, gpio_irq_callback_t callback, void *private_data);
+uint32_t gpio_ctrl_irq_unregister(uint32_t gpio_num);
+void gpio_ctrl_irq_handler(void);
 
-}GPIO_Irq_Pin_Data_t;
-
-
-uint32_t GpioPs_UnRegisterIrq(uint32_t gpio_num);
-uint32_t GpioPs_RegisterIrq(uint32_t gpio_num,gpio_irq_callback_t callback, void *private_data);
-uint32_t GpioPs_IntrGetStatusPin(uint32_t Pin);
-uint32_t GpioPs_ReadPin(uint32_t Pin);
-void GpioPs_WritePin(uint32_t Pin, uint32_t Data);
-void GpioPs_SetDirectionPin(uint32_t Pin, uint32_t Direction);
-void GpioPs_PinIntrClear(uint32_t Pin);
-void GpioPs_IntrEnablePin(uint32_t Pin ,uint32_t IntrType);
-void GpioPs_IntrDisablePin(uint32_t Pin);
-void GpioPs_DebouncePin(uint32_t Pin);
-void GpioPs_IntrHandler();
-
-
-#endif
-
-
-
-#endif
+#endif // __GPIO_PAD_H__

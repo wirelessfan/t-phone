@@ -353,9 +353,9 @@ static void u560_eth_phy_irq_init(void)
     gpio_mode_set(ETH_PHY_INT_PAD_NUM,GPIO_MODE_AF,GPIO_NO_PDPU,GPIO_LOW_SLEW_RATE);
     gpio_af_set(ETH_PHY_INT_PAD_NUM, GPIO_AF_7);
 
-    GpioPs_SetDirectionPin(ETH_PHY_INT_GPIO_NUM, GPIOPS_INPUT_PIN);
-    GpioPs_RegisterIrq(ETH_PHY_INT_GPIO_NUM, u560_eth_phy_gpio_irq, NULL);
-    GpioPs_IntrEnablePin(ETH_PHY_INT_GPIO_NUM, GPIOPS_INTR_LOW_LEVEL);
+    gpio_ctrl_direction_set(ETH_PHY_INT_GPIO_NUM, GPIO_CTRL_DIRECTION_INPUT);
+    gpio_ctrl_irq_register(ETH_PHY_INT_GPIO_NUM, u560_eth_phy_gpio_irq, NULL);
+    gpio_ctrl_intr_enable(ETH_PHY_INT_GPIO_NUM, GPIO_CTRL_INTR_LOW_LEVEL);
 }
 
 static void u560_eth_phy_link_mode_init(void)

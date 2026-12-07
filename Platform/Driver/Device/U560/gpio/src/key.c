@@ -37,18 +37,6 @@ History:
  *   to recover from a missed release edge.
  */
 /* #define KEY_USE_POLLING */
-
-/* ── Per-key hardware descriptors ──────────────────────────────────────
- * All keys share the same GPIO controller (and therefore the same GIC SPI),
- * but each has its own io_num (pad) / gpio_num (controller pin) pair and
- * its own electrical characteristics:
- *   - pull         : pad pull resistor to apply (GPIO_PULL_UP / _DOWN / _NONE)
- *   - active_level : pin level while the key is held down (0 = active-low,
- *                    1 = active-high).  ISR / polling / init all use this
- *                    field instead of hard-coding a polarity, so a new key
- *                    with the opposite polarity just fills in two numbers.
- * To add a new key, append a new entry here and bump KEY_ID_COUNT in
- * key.h — no other static state needs changing. */
 #ifndef KEY_POWER_IO
 #define KEY_POWER_IO                  26u
 #endif
@@ -61,8 +49,7 @@ History:
 #ifndef KEY_FACTORY_RESET_GPIO_NUM
 #define KEY_FACTORY_RESET_GPIO_NUM    52u
 #endif
-/* Electrical characteristics are overridable per product too: EVB has a
- * pull-down / active-high factory key, L818 uses pull-up / active-low. */
+/* Electrical characteristics are overridable per product */
 #ifndef KEY_FACTORY_RESET_PULL
 #define KEY_FACTORY_RESET_PULL        GPIO_PULL_DOWN
 #endif
@@ -97,13 +84,12 @@ static const key_hw_t s_key_hw[KEY_ID_COUNT] =
     [KEY_ID_POWER]         = { .io_num = KEY_POWER_IO,
                                .gpio_num = KEY_POWER_GPIO_NUM,
                                .pull = GPIO_PULL_UP,   .active_level = 0u },
-    /* Factory-reset key: EVB default low (pull-down), pressed = high;
-     * L818/QR803: pull-up, active-low. */
+    /* Factory-reset key: EVB default low (pull-down), pressed = high */
     [KEY_ID_FACTORY_RESET] = { .io_num = KEY_FACTORY_RESET_IO,
                                .gpio_num = KEY_FACTORY_RESET_GPIO_NUM,
                                .pull = KEY_FACTORY_RESET_PULL,
                                .active_level = KEY_FACTORY_RESET_ACTIVE_LEVEL },
-    /* WPS key: optional (io_num == 0 => not fitted on this board). */
+    /* WPS key */
     [KEY_ID_WPS]           = { .io_num = KEY_WPS_IO,
                                .gpio_num = KEY_WPS_GPIO_NUM,
                                .pull = KEY_WPS_PULL,
@@ -280,10 +266,7 @@ static void key_post_dispatch_event(uint32_t key_id, uint32_t event)
     }
 }
 
-/* ── ISR ───────────────────────────────────────────────────────────────
- * Registered once per key via GpioPs_RegisterIrq; the GPIO controller
- * dispatches to us with the gpio_num and the private_data we registered
- * (which we use to carry the key_id, avoiding a linear lookup). */
+/* ── ISR ─────────────────────────────────────────────────────────────── */
 static void key_irq_handler(uint32_t gpio_num, void *data)
 {
     uint32_t         key_id = (uint32_t)(uintptr_t)data;
@@ -301,7 +284,7 @@ static void key_irq_handler(uint32_t gpio_num, void *data)
     s_stats.raw_isr_count++;
     state = &s_isr[key_id];
 
-    level = GpioPs_ReadPin(s_key_hw[key_id].gpio_num);
+    level = gpio_ctrl_read(s_key_hw[key_id].gpio_num);
     raw_active = (level == s_key_hw[key_id].active_level) ? 1u : 0u;
 
     if (raw_active != state->raw_active)
@@ -518,7 +501,7 @@ static void key_task_reconcile_hw(void)
         s_stats.reconcile_sample_count++;
 
         taskENTER_CRITICAL();
-        level = GpioPs_ReadPin(s_key_hw[k].gpio_num);
+        level = gpio_ctrl_read(s_key_hw[k].gpio_num);
         active = (level == s_key_hw[k].active_level);
         now = xTaskGetTickCount();
         transition_tick = now;
@@ -594,27 +577,11 @@ static void key_task(void *arg)
         key_update_queue_high_watermarks();
         key_report_queue_drops();
 
-        /* Recover from a missed release edge (debounce / lost interrupt)
-         * before the long-press check below can fire on a stale state.
-         * In polling mode the poll block below already handles transitions
-         * (with debounce), so reconcile is skipped to avoid bypassing it. */
 #ifndef KEY_USE_POLLING
         key_task_reconcile_hw();
 #endif
 
 #ifdef KEY_USE_POLLING
-        /*
-         * Polling mode: detect key transitions by sampling every pin
-         * level every KEY_POLL_INTERVAL_MS (the queue receive timeout).
-         * active_level is per-key so both active-low and active-high keys
-         * are handled by the same comparison.
-         *
-         * Software debounce: a transition is only accepted after the pin
-         * has been stable in the new state for KEY_SW_DEBOUNCE_MS.  This
-         * filters out contact bounce and glitches without the ISR's edge
-         * debounce window.  With KEY_POLL_INTERVAL_MS=10 and
-         * KEY_SW_DEBOUNCE_MS=50, worst-case detection latency is ~60 ms.
-         */
         {
             uint32_t  k;
             TickType_t now = xTaskGetTickCount();
@@ -630,7 +597,7 @@ static void key_task(void *arg)
                     continue;
                 }
 
-                level       = GpioPs_ReadPin(s_key_hw[k].gpio_num);
+                level       = gpio_ctrl_read(s_key_hw[k].gpio_num);
                 active      = s_key_hw[k].active_level;
                 pressed_now = (level == active);
 
@@ -655,8 +622,6 @@ static void key_task(void *arg)
                 {
                     TickType_t transition_tick = st->debounce_tick;
 
-                    /* Pin has been stable in the new state for the debounce
-                     * window — accept the transition. */
                     s_stats.stable_commit_count++;
                     key_task_apply_stable_level(k, pressed_now, transition_tick);
                     st->debounce_tick = 0u;
@@ -688,22 +653,19 @@ static void key_register_pin(uint32_t key_id)
     gpio_mode_set(hw->io_num, GPIO_MODE_INPUT, hw->pull, GPIO_LOW_SLEW_RATE);
     gpio_af_set(hw->io_num, GPIO_AF_7);
 
-    GpioPs_SetDirectionPin(hw->gpio_num, GPIOPS_INPUT_PIN);
-    GpioPs_IntrDisablePin(hw->gpio_num);
-    GpioPs_DebouncePin(hw->gpio_num);
+    gpio_ctrl_direction_set(hw->gpio_num, GPIO_CTRL_DIRECTION_INPUT);
+    gpio_ctrl_intr_disable(hw->gpio_num);
+    gpio_ctrl_debounce_enable(hw->gpio_num);
 
-    GpioPs_PinIntrClear(hw->gpio_num);
-
-    /* Carry the key_id through private_data so the ISR doesn't have to
-     * do a gpio_num → key_id lookup. */
-    GpioPs_RegisterIrq(hw->gpio_num, key_irq_handler, (void *)(uintptr_t)key_id);
+    gpio_ctrl_intr_clear(hw->gpio_num);
+    gpio_ctrl_irq_register(hw->gpio_num, key_irq_handler, (void *)(uintptr_t)key_id);
 
 #ifndef KEY_USE_POLLING
-    GpioPs_IntrEnablePin(hw->gpio_num, GPIOPS_INTR_GPIO_CLK_EDGE);
+    gpio_ctrl_intr_enable(hw->gpio_num, GPIO_CTRL_INTR_BOTH_EDGE);
     /* GIC handler is shared across all GPIO pins; register it once. */
     if (!s_gic_registered)
     {
-        bsp_gic_register_handler(U560_GPIO_CONTROLLER_IRQn, GpioPs_IntrHandler);
+        bsp_gic_register_handler(U560_GPIO_CONTROLLER_IRQn, gpio_ctrl_irq_handler);
         bsp_gic_enable(U560_GPIO_CONTROLLER_IRQn);
         s_gic_registered = true;
     }
@@ -778,7 +740,7 @@ int key_init(void)
 
         key_register_pin(k);
 
-        level = GpioPs_ReadPin(s_key_hw[k].gpio_num);
+        level = gpio_ctrl_read(s_key_hw[k].gpio_num);
         s_isr[k].raw_active =
             (level == s_key_hw[k].active_level) ? 1u : 0u;
         s_task_state[k].debounce_pending = false;
@@ -818,8 +780,8 @@ void key_deinit(uint32_t key_id)
         return;
     }
 
-    GpioPs_IntrDisablePin(s_key_hw[key_id].gpio_num);
-    GpioPs_PinIntrClear(s_key_hw[key_id].gpio_num);
+    gpio_ctrl_intr_disable(s_key_hw[key_id].gpio_num);
+    gpio_ctrl_intr_clear(s_key_hw[key_id].gpio_num);
 
     io_printf("Key[%s]: deinit\r\n", key_id_name(key_id));
 }
@@ -833,9 +795,6 @@ void key_deinit_all(void)
         key_deinit(k);
     }
 
-    /* Disable the shared GIC IRQ line and clear its pending status so the
-     * next boot starts clean.  Only do this when tearing down all keys,
-     * not for a single-key deinit (the other keys still need interrupts). */
     bsp_gic_disable(KEY_GIC_IRQ);
     io_out32(KEY_GICD_ICPENDR_ADDR, KEY_GIC_IRQ_BIT);
     s_gic_registered = false;
@@ -937,7 +896,7 @@ int key_suppress_current_press(uint32_t key_id)
 
     st = &s_task_state[key_id];
     taskENTER_CRITICAL();
-    if (GpioPs_ReadPin(s_key_hw[key_id].gpio_num) ==
+    if (gpio_ctrl_read(s_key_hw[key_id].gpio_num) ==
         s_key_hw[key_id].active_level)
     {
         st->suppress_until_release = true;

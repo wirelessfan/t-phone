@@ -81,7 +81,6 @@ static int32_t spi_lcd_hw_init(SPI_LCD_DEF_PTR dev, struct spi_desc *desc, const
 
 #ifdef LCD_POWER_EN_GPIO
     gpio_mode_set(LCD_POWER_EN_GPIO, GPIO_MODE_AF, GPIO_NO_PDPU, GPIO_LOW_SLEW_RATE);
-    gpio_output_options_set(LCD_POWER_EN_GPIO, GPIO_OTYPE_PP);
     gpio_af_set(LCD_POWER_EN_GPIO, GPIO_PAD_0);
     gpio_write(LCD_POWER_EN_GPIO, 1u);
     usleep(10000);

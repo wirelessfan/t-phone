@@ -24,16 +24,16 @@ uint32_t gpio_value_get(uint32_t pin)
  *
  * @return reg value.
 *******************************************************************************/
-uint32_t gpio_drvstr_set(uint32_t pin, uint32_t drv_str)
+void gpio_drvstr_set(uint32_t pin, uint32_t drv_str)
 {
 	uint32_t tmp;
 	tmp = io_in32((uint32_t)(U560_GPIO_BASE + 0x4 *pin));
 
 	tmp &= 0xffff0fffU;
-	tmp |= drv_str<<12; 
+	tmp |= drv_str<<12;
+
 	io_out32((uint32_t)(U560_GPIO_BASE + 0x4 * pin), tmp);
 
-	return tmp;
 }
 
 
@@ -58,9 +58,6 @@ void gpio_mode_set(uint32_t pin, uint32_t mode, uint32_t pdpu, uint32_t slew_rat
 	pinreg->pdpu = pdpu;
 	pinreg->sl = slew_rate;
 
-
-#if (CONFIG_CPTOP_VERSION==0x2)
-
 	switch(mode)
 	{
 		case GPIO_MODE_INPUT:
@@ -82,52 +79,8 @@ void gpio_mode_set(uint32_t pin, uint32_t mode, uint32_t pdpu, uint32_t slew_rat
 
 	}
 
-#else
-	switch(mode)
-	{
-		case GPIO_MODE_INPUT:
-			pinreg->ie = 1;
-			pinreg->oen = 0;
-			pinreg->ode = 0;
-			break;
-		case GPIO_MODE_OUTPUT:
-			pinreg->ie = 0;
-            pinreg->oen = 1;
-			break;
-		case GPIO_MODE_AF:
-			pinreg->ie = pinreg->oen = 1;
-			break;
-		case GPIO_MODE_ANALOG:
-			break;
-		default:
-			break;
-
-	}
-#endif
 	io_out32((uint32_t)(U560_GPIO_BASE + 0x4 * pin), tmp);
 
-}
-
-/*****************************************************************************
- * @brief GPIO  output options set
- *
- * @param data .
- *      1，pin   -  pin number
- *      2. otype -  push pull or open drain
- *
- * @return None.
-*******************************************************************************/
-void gpio_output_options_set(uint32_t pin, uint32_t otype)
-{
-#if (CONFIG_CPTOP_VERSION==0x1)
-	PINREG_TYPE *pinreg;
-	uint32_t tmp;
-	pinreg = (PINREG_TYPE *)&tmp;
-
-	tmp = io_in32((uint32_t)(U560_GPIO_BASE + 0x4 *pin));
-	pinreg->ode = otype;
-	io_out32((uint32_t)(U560_GPIO_BASE + 0x4 * pin),tmp);
-#endif
 }
 
 
@@ -147,12 +100,9 @@ void gpio_af_set(uint32_t pin, uint32_t alt_func_num)
 	pinreg = (PINREG_TYPE *)&tmp;
 
 	tmp = io_in32((uint32_t)(U560_GPIO_BASE + 0x4 *pin));
-#if  (CONFIG_CPTOP_VERSION==0x1)
-	pinreg->os = alt_func_num;
-	pinreg->is = alt_func_num;	
-#else
+
     pinreg->func_sel = alt_func_num;
-#endif
+
 	io_out32((uint32_t)(U560_GPIO_BASE + 0x4 * pin), tmp);
 }
 
@@ -195,224 +145,167 @@ void gpio_read(uint32_t pin, uint32_t *data)
 	*data = tmp>>31;
 }
 
-/*****************************************************************************
- * @brief GPIO pad intrrupt setting
- *
- * @param data .
- *      1. *pad_setting -  pad info and settings
- *
- * @return None.
-*******************************************************************************/
-void gpio_pad_interrupt_set(pad_int_setting* pad_setting)
-{
-    uint32_t tmp;
-
-    /** example: RGMII_PHY_INT signal, GPIO_086, gpio_int72, F6, */
-    /** Set pad fucntion to FUNC6, use gpio_int72*/
-    gpio_af_set(pad_setting->gpio_index, pad_setting->func_num);
-
-    /** Set pcl_ctrl_reg, r8_int0, bit0~bit6 to 72*/
-    tmp = pad_setting->gpio_int_num << pad_setting->pcl_reg_offset;
-    io_out32((uint32_t)(pad_setting->pcl_reg), tmp);
-
-    /** r8_int0 and r8_int1, each core has one pcl_ctrl_reg, corresponds to 4 pad interrupt, int num is from (32+102) to (32 + 109)*/
-    IRQ_RegisterCallBack(pad_setting->int_num, pad_setting->pad_int_handler);
-
-}
-
-#if (CONFIG_CPTOP_VERSION==0x2)
-
-GPIO_Irq_Pin_Data_t  g_gpio_irq_pin_data[GPIO_MAX_NUM];
+static gpio_irq_data_t s_gpio_irq_data[GPIO_PIN_MAX];
 
 //=========================================================GPIO_CONTROLLER FUNC =============================================
 
-extern void HAL_ETH_PHYCallback(void);
-
-void GpioPs_WritePin(uint32_t Pin, uint32_t Data)
+void gpio_ctrl_write(uint32_t pin, uint32_t level)
 {
 
-	uint32_t Bank;
+	uint32_t bank;
 	uint32_t value;
-	uint32_t PinNumber;
+	uint32_t pin_number;
 
-	Bank = Pin / 16;
-	PinNumber = Pin % 16;
-	value = ((u32)1 << (PinNumber + 16U)) | (Data << PinNumber);
+	bank = pin / 16;
+	pin_number = pin % 16;
+	value = ((u32)1 << (pin_number + 16U)) | (level << pin_number);
 	
-	io_out32(U560_GPIO_CONTROLLER_BASE + GPIO_PORT_DRx + ((u32)(Bank) * GPIOPS_REG_MASK_OFFSET) , value);
+	io_out32(U560_GPIO_CONTROLLER_BASE + GPIO_CTRL_REG_DR + ((u32)(bank) * GPIO_CTRL_BANK_STRIDE) , value);
 }
 
-uint32_t GpioPs_ReadPin(uint32_t Pin)
+uint32_t gpio_ctrl_read(uint32_t pin)
 {
-	uint32_t Bank,RegVal;
-	uint32_t PinNumber;
+	uint32_t bank,reg_val;
+	uint32_t pin_number;
 
-	Bank = Pin / 32;
-	PinNumber = Pin % 32;
+	bank = pin / 32;
+	pin_number = pin % 32;
 
-	
-	RegVal = io_in32(U560_GPIO_CONTROLLER_BASE + GPIO_EXT_PORTx + ((u32)(Bank) * GPIOPS_REG_MASK_OFFSET));
+	reg_val = io_in32(U560_GPIO_CONTROLLER_BASE + GPIO_CTRL_REG_EXT_PORT + ((u32)(bank) * GPIO_CTRL_BANK_STRIDE));
 
-	return ((RegVal >> PinNumber) & 0x1);
+	return ((reg_val >> pin_number) & 0x1);
 }
 
-void GpioPs_SetDirectionPin(uint32_t Pin, uint32_t Direction)
+void gpio_ctrl_direction_set(uint32_t pin, uint32_t direction)
 {
-	uint32_t Bank;
-	uint32_t PinNumber;
+	uint32_t bank;
+	uint32_t pin_number;
 	uint32_t value;
 
-	Bank = Pin / 16;
-	PinNumber = Pin % 16;
+	bank = pin / 16;
+	pin_number = pin % 16;
 
 	/*oen - 1 out 0 in ; ien - 0 out 1 in*/
-	if (Direction == GPIOPS_INPUT_PIN)
+	if (direction == GPIO_CTRL_DIRECTION_INPUT)
 	{
-		value = ((u32)1 << (PinNumber + 16U));	
-		io_out32(U560_GPIO_CONTROLLER_BASE + GPIO_PORT_DDR_OEx + ((u32)(Bank) * GPIOPS_REG_MASK_OFFSET) , value);
-		value = ((u32)1 << (PinNumber + 16U)) | ((u32)1 << PinNumber);	
-		io_out32(U560_GPIO_CONTROLLER_BASE + GPIO_PORT_DDR_IEx + ((u32)(Bank) * GPIOPS_REG_MASK_OFFSET) , value);
+		value = ((u32)1 << (pin_number + 16U));	
+		io_out32(U560_GPIO_CONTROLLER_BASE + GPIO_CTRL_REG_DDR_OE + ((u32)(bank) * GPIO_CTRL_BANK_STRIDE) , value);
+		value = ((u32)1 << (pin_number + 16U)) | ((u32)1 << pin_number);	
+		io_out32(U560_GPIO_CONTROLLER_BASE + GPIO_CTRL_REG_DDR_IE + ((u32)(bank) * GPIO_CTRL_BANK_STRIDE) , value);
 
 	}
 	else
 	{
-		value = ((u32)1 << (PinNumber + 16U));	
-		io_out32(U560_GPIO_CONTROLLER_BASE + GPIO_PORT_DDR_IEx + ((u32)(Bank) * GPIOPS_REG_MASK_OFFSET) , value);
-		value = ((u32)1 << (PinNumber + 16U)) | ((u32)1 << PinNumber);	
-		io_out32(U560_GPIO_CONTROLLER_BASE + GPIO_PORT_DDR_OEx + ((u32)(Bank) * GPIOPS_REG_MASK_OFFSET) , value);
+		value = ((u32)1 << (pin_number + 16U));	
+		io_out32(U560_GPIO_CONTROLLER_BASE + GPIO_CTRL_REG_DDR_IE + ((u32)(bank) * GPIO_CTRL_BANK_STRIDE) , value);
+		value = ((u32)1 << (pin_number + 16U)) | ((u32)1 << pin_number);	
+		io_out32(U560_GPIO_CONTROLLER_BASE + GPIO_CTRL_REG_DDR_OE + ((u32)(bank) * GPIO_CTRL_BANK_STRIDE) , value);
 
 	}
-
-
 }
 
 
-void GpioPs_IntrDisablePin(uint32_t Pin)
+void gpio_ctrl_intr_disable(uint32_t pin)
 {
 
-	uint32_t Bank;
-	uint32_t PinNumber;
+	uint32_t bank;
+	uint32_t pin_number;
 	uint32_t value;
 
-	Bank = Pin / 4;
-	PinNumber = Pin % 4;
+	bank = pin / 4;
+	pin_number = pin % 4;
 
-	value = io_in32(U560_GPIO_CONTROLLER_BASE + GPIO_INTR_CTRLx + ((u32)(Bank) * GPIOPS_REG_MASK_OFFSET));
-	value = (value & ~(1U << (PinNumber * 4U))) | (1U << (PinNumber + 16U));
-	io_out32(U560_GPIO_CONTROLLER_BASE + GPIO_INTR_CTRLx + ((u32)(Bank) * GPIOPS_REG_MASK_OFFSET) , value);
+	value = io_in32(U560_GPIO_CONTROLLER_BASE + GPIO_CTRL_REG_INTR_CTRL + ((u32)(bank) * GPIO_CTRL_BANK_STRIDE));
+	value = (value & ~(1U << (pin_number * 4U))) | (1U << (pin_number + 16U));
+	io_out32(U560_GPIO_CONTROLLER_BASE + GPIO_CTRL_REG_INTR_CTRL + ((u32)(bank) * GPIO_CTRL_BANK_STRIDE) , value);
 }
 
-void GpioPs_IntrEnablePin(uint32_t Pin ,uint32_t IntrType)
+void gpio_ctrl_intr_enable(uint32_t pin ,uint32_t intr_type)
 {
 
-	uint32_t Bank;
-	uint32_t PinNumber;
+	uint32_t bank;
+	uint32_t pin_number;
 	uint32_t value,tmp;
 
-	Bank = Pin / 4;
-	PinNumber = Pin % 4;
+	bank = pin / 4;
+	pin_number = pin % 4;
 
-	tmp = ((IntrType << 1) | 0x1) << (PinNumber * 4);
+	tmp = ((intr_type << 1) | 0x1) << (pin_number * 4);
 
-	value = ((u32)1 << (PinNumber + 16U)) | tmp;	
-	io_out32(U560_GPIO_CONTROLLER_BASE + GPIO_INTR_CTRLx + ((u32)(Bank) * GPIOPS_REG_MASK_OFFSET) , value);
+	value = ((u32)1 << (pin_number + 16U)) | tmp;	
+	io_out32(U560_GPIO_CONTROLLER_BASE + GPIO_CTRL_REG_INTR_CTRL + ((u32)(bank) * GPIO_CTRL_BANK_STRIDE) , value);
 }
 
 
 
-void GpioPs_PinIntrClear(uint32_t Pin)
+void gpio_ctrl_intr_clear(uint32_t pin)
 {
-	uint32_t Bank;
-	uint32_t PinNumber;
+	uint32_t bank;
+	uint32_t pin_number;
 	uint32_t value;
 
-	Bank = Pin / 32;
-	PinNumber = Pin % 32;
+	bank = pin / 32;
+	pin_number = pin % 32;
 
-	value = io_in32(U560_GPIO_CONTROLLER_BASE + GPIO_INTR_CLRx + ((u32)(Bank) * GPIOPS_REG_MASK_OFFSET));
-	value = value | ( (u32)1 << PinNumber);
-	io_out32(U560_GPIO_CONTROLLER_BASE + GPIO_INTR_CLRx + ((u32)(Bank) * GPIOPS_REG_MASK_OFFSET) , value);
-
+	value = io_in32(U560_GPIO_CONTROLLER_BASE + GPIO_CTRL_REG_INTR_CLR + ((u32)(bank) * GPIO_CTRL_BANK_STRIDE));
+	value = value | ( (u32)1 << pin_number);
+	io_out32(U560_GPIO_CONTROLLER_BASE + GPIO_CTRL_REG_INTR_CLR + ((u32)(bank) * GPIO_CTRL_BANK_STRIDE) , value);
 }
 
-uint32_t GpioPs_IntrGetStatusPin(uint32_t Pin)
+uint32_t gpio_ctrl_intr_status_get(uint32_t pin)
 {
 
-	uint32_t Bank;
-	uint32_t PinNumber;
+	uint32_t bank;
+	uint32_t pin_number;
 	uint32_t value;
 
-	Bank = Pin / 32;
-	PinNumber = Pin % 32;
+	bank = pin / 32;
+	pin_number = pin % 32;
 
-	value = io_in32(U560_GPIO_CONTROLLER_BASE + GPIO_INTR_RAWx + ((u32)(Bank) * GPIOPS_REG_MASK_OFFSET));
+	value = io_in32(U560_GPIO_CONTROLLER_BASE + GPIO_CTRL_REG_INTR_RAW + ((u32)(bank) * GPIO_CTRL_BANK_STRIDE));
 
-	return ((value >> PinNumber) & 0x1);
+	return ((value >> pin_number) & 0x1);
 }
 
-void GpioPs_DebouncePin(uint32_t Pin)
+void gpio_ctrl_debounce_enable(uint32_t pin)
 {
-	uint32_t Bank;
-	uint32_t PinNumber;
+	uint32_t bank;
+	uint32_t pin_number;
 	uint32_t value;
 
-	Bank = Pin / 16;
-	PinNumber = Pin % 16;
+	bank = pin / 16;
+	pin_number = pin % 16;
 
-	value = ((u32)1 << (PinNumber + 16U)) | ((u32)0x1 << PinNumber);	
-	io_out32(U560_GPIO_CONTROLLER_BASE + GPIO_DEBOUNCEx + ((u32)(Bank) * GPIOPS_REG_MASK_OFFSET) , value);
+	value = ((u32)1 << (pin_number + 16U)) | ((u32)0x1 << pin_number);	
+	io_out32(U560_GPIO_CONTROLLER_BASE + GPIO_CTRL_REG_DEBOUNCE + ((u32)(bank) * GPIO_CTRL_BANK_STRIDE) , value);
+}
+
+static inline uint32_t gpio_ctrl_bank_intr_status_get(uint32_t bank)
+{
+	return io_in32(U560_GPIO_CONTROLLER_BASE +  GPIO_CTRL_REG_INTR_STATUS_CPU0 + ((u32)(bank) * GPIO_CTRL_BANK_STRIDE));
 
 }
 
-static inline void GpioPs_PinIntrHandler(uint32_t Pin)
+static inline void gpio_ctrl_bank_intr_clear(uint32_t bank, uint32_t intr_status)
 {
-	/*
-	 * for user
-	*/
-
-	// io_printf("GPIO %d Intr\n",Pin);
-	switch (Pin)
-	{
-		case 91:
-#ifdef ETH_ENABLE
-			HAL_ETH_PHYCallback();
-#endif
-			break;
-		
-		default:
-			break;
-	}
-
+	io_out32(U560_GPIO_CONTROLLER_BASE +  GPIO_CTRL_REG_INTR_CLR + ((u32)(bank) * GPIO_CTRL_BANK_STRIDE) ,intr_status);
 }
 
-static inline uint32_t GpioPs_IntrGetStatus(uint32_t Bank)
+uint32_t gpio_ctrl_irq_register(uint32_t gpio_num,gpio_irq_callback_t callback, void *private_data)
 {
-	return io_in32(U560_GPIO_CONTROLLER_BASE +  GPIO_INTR_STATUS_CPU0x + ((u32)(Bank) * GPIOPS_REG_MASK_OFFSET));
-
-}
-
-static inline void GpioPs_IntrClear(uint32_t Bank, uint32_t IntrStatus)
-{
-	io_out32(U560_GPIO_CONTROLLER_BASE +  GPIO_INTR_CLRx + ((u32)(Bank) * GPIOPS_REG_MASK_OFFSET) ,IntrStatus);
-}
-
-
-
-uint32_t GpioPs_RegisterIrq(uint32_t gpio_num,gpio_irq_callback_t callback, void *private_data)
-{
-	if (gpio_num < 0 || gpio_num >= GPIO_MAX_NUM)
+	if (gpio_num < 0 || gpio_num >= GPIO_PIN_MAX)
 	{
 		return 1;
 	}
 	
-	for (int i=0;i<GPIO_MAX_NUM;i++)
+	for (int i=0;i<GPIO_PIN_MAX;i++)
 	{
 		if (i == gpio_num)
 		{
-			g_gpio_irq_pin_data[i].callback = callback;
-			g_gpio_irq_pin_data[i].irq_num = gpio_num;
-			g_gpio_irq_pin_data[i].private_data = private_data;
-			g_gpio_irq_pin_data[i].registered = 1;
+			s_gpio_irq_data[i].callback = callback;
+			s_gpio_irq_data[i].irq_num = gpio_num;
+			s_gpio_irq_data[i].private_data = private_data;
+			s_gpio_irq_data[i].registered = 1;
 			
 			return 0;
 		}
@@ -422,21 +315,21 @@ uint32_t GpioPs_RegisterIrq(uint32_t gpio_num,gpio_irq_callback_t callback, void
 }
 
 
-uint32_t GpioPs_UnRegisterIrq(uint32_t gpio_num)
+uint32_t gpio_ctrl_irq_unregister(uint32_t gpio_num)
 {
 
-	if (gpio_num < 0 || gpio_num >= GPIO_MAX_NUM)
+	if (gpio_num < 0 || gpio_num >= GPIO_PIN_MAX)
 	{
 		return 1;
 	}
 
-	for (int i=0;i<GPIO_MAX_NUM;i++)
+	for (int i=0;i<GPIO_PIN_MAX;i++)
 	{
-		if ((g_gpio_irq_pin_data[i].irq_num == gpio_num) && (g_gpio_irq_pin_data[i].registered))
+		if ((s_gpio_irq_data[i].irq_num == gpio_num) && (s_gpio_irq_data[i].registered))
 		{
-			g_gpio_irq_pin_data[i].callback=NULL;
-			g_gpio_irq_pin_data[i].registered = 0;
-			g_gpio_irq_pin_data[i].private_data = NULL;
+			s_gpio_irq_data[i].callback=NULL;
+			s_gpio_irq_data[i].registered = 0;
+			s_gpio_irq_data[i].private_data = NULL;
 
 			return 0;
 		}
@@ -446,28 +339,27 @@ uint32_t GpioPs_UnRegisterIrq(uint32_t gpio_num)
 }
 
 
-void GpioPs_IntrHandler()
+void gpio_ctrl_irq_handler(void)
 {
-	uint32_t Bank,IntrStatus,Pin;
+	uint32_t bank,intr_status,pin;
 	
-	GPIO_Irq_Pin_Data_t * gpio_irq_pin_data_pointer;
+	gpio_irq_data_t * irq_data;
 
-	/*total 165 gpios*/
-	for (Bank = 0U; Bank < 6; Bank++) 
+	for (bank = 0U; bank < 6; bank++) 
 	{
-		IntrStatus = GpioPs_IntrGetStatus(Bank);
-		if (IntrStatus  != (u32)0) 
+		intr_status = gpio_ctrl_bank_intr_status_get(bank);
+		if (intr_status  != (u32)0) 
 		{
-			GpioPs_IntrClear(Bank,IntrStatus);
+			gpio_ctrl_bank_intr_clear(bank,intr_status);
 			for (int i=0; i<32; i++)
 			{
-				if ((IntrStatus >> i) & 0x1)
+				if ((intr_status >> i) & 0x1)
 				{
-					Pin = Bank * 32 + i;
-					gpio_irq_pin_data_pointer = &g_gpio_irq_pin_data[Pin];
-					if (gpio_irq_pin_data_pointer->registered)
+					pin = bank * 32 + i;
+					irq_data = &s_gpio_irq_data[pin];
+					if (irq_data->registered)
 					{
-						gpio_irq_pin_data_pointer->callback(gpio_irq_pin_data_pointer->irq_num,gpio_irq_pin_data_pointer->private_data);
+						irq_data->callback(irq_data->irq_num,irq_data->private_data);
 
 					}
 				}
@@ -475,6 +367,3 @@ void GpioPs_IntrHandler()
 		}
 	}
 }
-
-#endif
-
