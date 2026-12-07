@@ -156,7 +156,8 @@ add_library(u560_vendor_app OBJECT ${T4MOD_PRODUCT_USER_ENTRY} ${T4MOD_PRODUCT_A
 target_link_libraries(u560_vendor_app PRIVATE u560_interface)
 target_include_directories(u560_vendor_app PRIVATE
     ${FREERTOS_KERNEL_INCLUDES} ${FREERTOS_CONFIG_DIR} ${PORT_DIR}
-    ${BW_NETWORK_SERVICES_INCLUDE_DIRS})
+    ${BW_NETWORK_SERVICES_INCLUDE_DIRS}
+    ${BW_CMI_INCLUDE_DIRS})
 target_sources(${PROJECT_NAME}.elf PRIVATE $<TARGET_OBJECTS:u560_vendor_app>)
 target_link_libraries(${PROJECT_NAME}.elf PRIVATE u560_interface)
 include(${REPO_ROOT}/CMake/sdk_private.cmake)

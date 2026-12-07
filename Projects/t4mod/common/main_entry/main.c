@@ -73,6 +73,8 @@ History:
 #endif
 #endif
 
+#include "bwCmi.h"
+
 #include <stdio.h>
 
 #ifndef ENABLE_U560_BATTERY_POWER
@@ -381,6 +383,11 @@ static void prvBootContinueTask(void *pvParameters)
         io_printf("u560 boot: apdiag bridge init failed\r\n");
     }
 #endif
+
+	if(bwCmiInit() != 0)
+	{
+		io_printf("bw cmi init failed\r\n");
+	}
 
 
 #if defined(ENABLE_U560_USB) && (ENABLE_U560_USB == 1)

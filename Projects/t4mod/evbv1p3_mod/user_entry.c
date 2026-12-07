@@ -13,10 +13,14 @@ History:
 #include "task.h"
 #include "timers.h"
 #include "u560_5gnet.h"
+#include "AtcTafComm.h"
+#include "AtcTafGenIf.h"
+#include "bwCmiExt.h"
 
 #include <stdio.h>
 #include <string.h>
 #include <strings.h>
+
 
 #if ENABLE_U560_CONTROL_PLANE
 #define PDP_CID         1
@@ -344,6 +348,59 @@ static int prvActivatePdp( char * reply )
         return 0;
     }
     return 1;
+}
+
+
+static void demo_CmeeCnf(UCHAR *msg_ptr, UINT32 msg_len)
+{
+    // do nothing
+}
+
+static void demo_CfunCnf(UCHAR *msg_ptr, UINT32 msg_len)
+{
+    /* step 3: active PDP if CFUN1 success */
+}
+
+const AtCallBackFuncTable   atCallBackFuncTable[] = 
+{
+    {D_AT_EVENT_CMEE_CNF,      demo_CmeeCnf},
+    {D_AT_EVENT_CFUN_CNF,      demo_CfunCnf}
+};
+
+static void demo_sendCmee(int errMod)
+{
+    ST_ATC_CMEE_PARAMETER    req;
+
+    memset(&req, 0, sizeof(req));
+    req.ucValue = errMod;
+
+    bwCmiReq(1, D_AT_EVENT_CMEE, (UCHAR *)&req, sizeof(ST_ATC_CMEE_PARAMETER));
+
+    return;
+}
+
+static void demo_sendCfun(int funValue, int resetValue)
+{
+    ST_ATC_CFUN_PARAMETER    req;
+
+    memset(&req, 0, sizeof(req));
+    req.ucFun = funValue;
+    req.ucRst = resetValue;
+
+    bwCmiReq(2, D_AT_EVENT_CFUN, (UCHAR *)&req, sizeof(ST_ATC_CFUN_PARAMETER));
+
+    return;
+}
+
+static void prvConnect_mpc( void )
+{
+      /* step 1: send CMEE msg */
+      demo_sendCmee(1);
+
+      /* step 2: send CFUN1 */
+      demo_sendCfun(1, 0);
+
+      /* Note: PDP activation is in step 3. Step 3 is in CFUN1`s confirm msg handler function. */
 }
 
 #endif

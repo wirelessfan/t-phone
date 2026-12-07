@@ -1,0 +1,7 @@
+set(BW_CMI_SOURCES
+    ${CMAKE_CURRENT_LIST_DIR}/src/bwCmi.c
+)
+
+set(BW_CMI_INCLUDE_DIRS
+    ${CMAKE_CURRENT_LIST_DIR}/inc
+)
