@@ -10,7 +10,6 @@ History:
 #include "FreeRTOS.h"
 #include "task.h"
 #include "ap_version.h"
-#include "ap_version_autogen.h"
 
 #include <stdio.h>
 
@@ -37,8 +36,8 @@ void u560_crash_info_capture(u560_crash_info_t *info)
     info->tick_ms = portTICK_PERIOD_MS;
     prvCopyField(info->ap_version, sizeof(info->ap_version), ap_version_banner());
     prvCopyField(info->rtos_version, sizeof(info->rtos_version), tskKERNEL_VERSION_NUMBER);
-    prvCopyField(info->board, sizeof(info->board), AP_PRODUCT_NAME);
-    prvCopyField(info->model, sizeof(info->model), AP_MODEL_NAME);
+    prvCopyField(info->board, sizeof(info->board), g_ap_product_name);
+    prvCopyField(info->model, sizeof(info->model), g_ap_model_name);
     u560_crash_info_read_modem(&info->modem);
 }
 

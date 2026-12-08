@@ -1,0 +1,7 @@
+Platform\Driver\virtio
+Platform\Components\bw_cp_services\src
+Platform\Components\bw_diag\src
+Platform\Components\bw_power\src
+Platform\Components\bw_sys_monitor\src
+Platform\Components\bw_usb\src
+recovery\src\private

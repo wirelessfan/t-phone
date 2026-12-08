@@ -109,20 +109,34 @@ SRCS := \
 	$(ROOT)/Platform/ThirdParty/mbedtls/port/mbedtls_port_memory.c
 
 VPATH := $(sort $(dir $(SRCS)))
-PRIVATE_SRCS := $(filter src/private/%.c $(ROOT)/Platform/Components/%.c $(ROOT)/Platform/Driver/%.c,$(SRCS))
-PRIVATE_SRCS := $(filter-out $(ROOT)/Platform/Components/bw_mini_printf/%,$(PRIVATE_SRCS))
-PRIVATE_OBJS := $(addprefix $(BUILD_DIR)/,$(notdir $(PRIVATE_SRCS:.c=.o)))
-SRCS := $(filter-out $(PRIVATE_SRCS),$(SRCS))
+PRIVATE_LIST := $(ROOT)/sdk/private_lib_list.txt
+LIB_DIR := $(BUILD_DIR)
 ifneq ($(wildcard $(ROOT)/CMake/sdk_version.cmake),)
-  PRIVATE_LIB := lib/librecovery_private.a
-else
-  PRIVATE_LIB := $(BUILD_DIR)/librecovery_private.a
+  LIB_DIR := $(ROOT)/Projects/t4mod/$(PRODUCT)/lib
+  PRIVATE_LIST := $(LIB_DIR)/private_dirs.txt
 endif
+PRIVATE_DIRS := $(subst \,/,$(file <$(PRIVATE_LIST)))
+private_sources = $(filter $(patsubst recovery/%,%,$(1))/% $(ROOT)/$(1)/%,$(filter %.c,$(SRCS)))
+private_archive = $(LIB_DIR)/librecovery_$(subst /,_,$(1)).a
+objects = $(addprefix $(BUILD_DIR)/,$(notdir $(1:.c=.o)))
+PRIVATE_GROUPS := $(foreach d,$(PRIVATE_DIRS),$(if $(call private_sources,$(d)),$(d)))
+PRIVATE_LIBS := $(foreach d,$(PRIVATE_GROUPS),$(call private_archive,$(d)))
+PRIVATE_SRCS := $(foreach d,$(PRIVATE_GROUPS),$(call private_sources,$(d)))
+
+ifeq ($(wildcard $(ROOT)/CMake/sdk_version.cmake),)
+define private_rule
+$(call private_archive,$(1)): $(call objects,$(call private_sources,$(1))) Makefile $(PRIVATE_LIST)
+	$$(PYTHON) -c "from pathlib import Path; import sys; Path(sys.argv[1]).unlink(missing_ok=True)" "$$@"
+	$$(AR) rcs $$@ $$(filter %.o,$$^)
+endef
+$(foreach d,$(PRIVATE_GROUPS),$(eval $(call private_rule,$(d))))
+endif
+SRCS := $(filter-out $(PRIVATE_SRCS),$(SRCS))
 OBJS := $(addprefix $(BUILD_DIR)/,$(notdir $(SRCS)))
 OBJS := $(patsubst %.c,%.o,$(patsubst %.s,%.o,$(OBJS)))
 DEPS := $(OBJS:.o=.d)
 ifeq ($(wildcard $(ROOT)/CMake/sdk_version.cmake),)
-  DEPS += $(PRIVATE_OBJS:.o=.d)
+  DEPS += $(patsubst %.o,%.d,$(call objects,$(PRIVATE_SRCS)))
 endif
 
 ELF := $(BUILD_DIR)/$(TARGET).elf
@@ -131,6 +145,7 @@ IMAGE := $(BUILD_DIR)/$(TARGET)_image.bin
 MAP := $(BUILD_DIR)/$(TARGET).map
 
 .PHONY: all clean
+.DEFAULT_GOAL := all
 
 all: $(IMAGE)
 
@@ -145,16 +160,10 @@ $(BIN): $(ELF)
 	$(OBJCOPY) -O binary $< $@
 	$(SIZE) $<
 
-ifeq ($(wildcard $(ROOT)/CMake/sdk_version.cmake),)
-$(PRIVATE_LIB): $(PRIVATE_OBJS) Makefile
-	$(PYTHON) -c "from pathlib import Path; import sys; Path(sys.argv[1]).unlink(missing_ok=True)" "$@"
-	$(AR) rcs $@ $(PRIVATE_OBJS)
-endif
-
-$(ELF): $(OBJS) $(PRIVATE_LIB) recovery_hyperram.lds
+$(ELF): $(OBJS) $(PRIVATE_LIBS) recovery_hyperram.lds $(PRIVATE_LIST)
 	$(CC) $(THUMB_FLAGS) --specs=nano.specs --specs=nosys.specs -nostartfiles \
 		-Wl,--gc-sections -Wl,--build-id=none -Wl,-Map,$(MAP) \
-		-T recovery_hyperram.lds -o $@ $(OBJS) -Wl,--whole-archive $(PRIVATE_LIB) -Wl,--no-whole-archive
+		-T recovery_hyperram.lds -o $@ $(OBJS) -Wl,--whole-archive $(PRIVATE_LIBS) -Wl,--no-whole-archive
 
 $(BUILD_DIR)/%.o: %.c Makefile
 	@$(MKDIR_P) "$(dir $@)"

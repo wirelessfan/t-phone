@@ -13,6 +13,8 @@ extern "C" {
 #endif
 
 extern const char g_ap_version_banner[];
+extern const char g_ap_product_name[];
+extern const char g_ap_model_name[];
 
 const char *ap_version_banner(void);
 

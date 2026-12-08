@@ -10,6 +10,8 @@ if(NOT T4MOD_MODEL MATCHES "^t4modv[24]$")
     message(FATAL_ERROR "Unsupported t4mod model: ${T4MOD_MODEL}")
 endif()
 
+include("${CMAKE_CURRENT_SOURCE_DIR}/${PRODUCT}/lib/config.cmake" OPTIONAL)
+
 option(U560_ENABLE_SDIO "Build SDIO host" OFF)
 option(U560_ENABLE_ETHERNET "Build Ethernet driver and netif" OFF)
 option(U560_ENABLE_LCD "Build SPI LCD driver" OFF)

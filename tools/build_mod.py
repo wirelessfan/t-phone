@@ -89,7 +89,11 @@ def main():
     parser.add_argument("-p", "--product")
     parser.add_argument("-m", "--model", type=str.lower, choices=("t4modv2", "t4modv4"))
     parser.add_argument("-D", dest="options", action="append", default=[])
+    parser.add_argument("--build-root", type=Path, default=Path("build"),
+                        help="output directory for a separate build")
     args = parser.parse_args()
+    if args.action == "clean" and args.build_root != Path("build"):
+        parser.error("clean operates on the default build directory")
     if args.action == "clean" and args.product is None and args.model is None and not args.options:
         clean_build()
         return
@@ -125,14 +129,15 @@ def main():
         return
     if not str(ROOT).isascii() or " " in str(ROOT):
         sys.exit(build_through_junction())
-    out = ROOT / "build" / variant
+    out = ROOT / args.build_root / variant
     base = ROOT / "cpbin" / f"u560v2_{args.model}_ap_image.zip"
     if not base.is_file():
         parser.error(f"missing CP bundle: {base}")
     gcc = ROOT / "tools/gnu_gcc/arm_gcc/mingw/bin"
     env = dict(os.environ, PATH=str(gcc) + os.pathsep + os.environ["PATH"])
     make = gcc / "mingw32-make.exe"
-    subprocess.run([make, "-j8", f"PRODUCT={args.product}", f"BUILD_DIR=../build/{variant}/recovery"],
+    recovery_dir = Path(os.path.relpath(out / "recovery", ROOT / "recovery")).as_posix()
+    subprocess.run([make, "-j8", f"PRODUCT={args.product}", f"BUILD_DIR={recovery_dir}"],
                    cwd=ROOT / "recovery", env=env, check=True)
     digest = hashlib.sha256((out / "recovery/updater_image.bin").read_bytes()).digest()
     generated = out / "application/generated/mod_updater_sha256.h"
