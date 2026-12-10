@@ -19,8 +19,6 @@ History:
 /************************** Function Prototypes ******************************/
 #define AON_BASE_ADDR 0x60100000
 
-#define AON_RESET_SET AON_BASE_ADDR + 0x24
-
 #define AON_RESET_MODE AON_BASE_ADDR + 0x344
 
 

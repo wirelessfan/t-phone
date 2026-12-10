@@ -10,9 +10,7 @@ History:
 
 #include "stdint.h"
 
-#define AON_BASE_ADDR    0x60100000
-
-#define AON_RTC_CUR_CNT  (AON_BASE_ADDR + 0x1018)
+#define AON_RTC_CUR_CNT  (0x60100000 + 0x1018)
 
 
 uint32_t AON_rtcGetCurrCnt();

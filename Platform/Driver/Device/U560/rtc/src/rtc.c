@@ -7,8 +7,6 @@ History:
 
 #include "rtc.h"
 
-#define HW_REG32(addr) (*(volatile uint32_t*)(addr))
-
 uint32_t AON_rtcGetCurrCnt()
 {
     uint32_t cur_cnt = 0;
