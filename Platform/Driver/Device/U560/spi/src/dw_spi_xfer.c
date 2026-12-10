@@ -34,7 +34,7 @@ volatile int g_u560_qspi_flash_init_status = C_QPSI_FLASH_INIT_NONE;
 /******************************************************************************/
 
 /** Set QSPI clk */
-static void qspi_clk_cfg(clk_name clk_dev, uint32_t mclk, uint32_t wclk, uint32_t clk_div);
+static void qspi_clk_cfg(clk_name clk_dev, uint32_t wclk, uint32_t clk_div);
 
 /**
  * @brief Initialize the SPI communication peripheral.
@@ -65,13 +65,13 @@ int32_t dw_spi_init(struct spi_desc *desc,
             if (g_u560_qspi_flash_init_status == C_QPSI_FLASH_INIT_NONE)
             {
                 qspi_pad_cfg(QSPI_FLASH, FUNC_SPI);
-                qspi_clk_cfg(QSPI_FLASH_CLK_CTRL, QSPI_MCLK_250M, QSPI_CLK_200M, 0);
+                qspi_clk_cfg(QSPI_FLASH_CLK_CTRL, QSPI_CLK_200M, 0);
             }
             g_u560_qspi_hw_sel = C_QSPI_FLASH_SEL;
             break;
          case QSPI_SHARE:
              qspi_pad_cfg(QSPI_SHARE, FUNC_SPI);
-             qspi_clk_cfg(QSPI_SHARE_CLK_CTRL, QSPI_MCLK_200M, QSPI_CLK_333M, 0);
+             qspi_clk_cfg(QSPI_SHARE_CLK_CTRL, QSPI_CLK_333M, 0);
             g_u560_qspi_hw_sel = C_QSPI_SHARE_SEL;
             break;
          default:
@@ -127,7 +127,7 @@ void qspi_pad_cfg(uint32_t id, uint32_t func)
     }
 }
 
-static void qspi_clk_cfg(clk_name clk_dev, uint32_t mclk, uint32_t wclk, uint32_t clk_div)
+static void qspi_clk_cfg(clk_name clk_dev, uint32_t wclk, uint32_t clk_div)
 {
     dw_clk_set(clk_dev, wclk, clk_div);
     dw_clk_on(clk_dev, 1);
@@ -152,5 +152,5 @@ int32_t dw_spi_remove(struct spi_desc *desc)
 void spi_init_after_wakeup(void)
 {
     qspi_pad_cfg(QSPI_FLASH, FUNC_SPI);
-    qspi_clk_cfg(QSPI_FLASH_CLK_CTRL, QSPI_MCLK_200M, QSPI_CLK_26M, 0);
+    qspi_clk_cfg(QSPI_FLASH_CLK_CTRL, QSPI_CLK_26M, 0);
 }

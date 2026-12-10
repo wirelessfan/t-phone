@@ -136,7 +136,6 @@ if(U560_ENABLE_SDIO)
         ${REPO_ROOT}/Platform/Driver/Device/U560/sdio/src/sdio_dev_config.c
         ${REPO_ROOT}/Platform/Driver/Device/U560/sdio/src/sdio_card.c
         ${REPO_ROOT}/Platform/Driver/Device/U560/sdio/src/sdio_prof_light.c
-        ${REPO_ROOT}/Platform/Driver/Device/U560/i3c/src/i3c_pmic.c
     )
 endif()
 
@@ -176,7 +175,6 @@ target_include_directories(${PROJECT_NAME}.elf PRIVATE
     ${U560_SPI_DIR}/inc
     ${REPO_ROOT}/Platform/Driver/Device/U560/eth/inc
     ${REPO_ROOT}/Platform/Driver/Device/U560/sdio/inc
-    ${REPO_ROOT}/Platform/Driver/Device/U560/i3c/inc
     ${REPO_ROOT}/Platform/Driver/Device/U560/clk/inc
     ${U560_PWR_DIR}/inc
     ${LWIP_INCLUDE_DIRS}

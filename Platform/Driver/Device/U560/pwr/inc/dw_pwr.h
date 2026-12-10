@@ -12,13 +12,8 @@ History:
 #include <stdbool.h>
 #include  "armv7_system.h"
 
-
-
 #define xPWR_SW_PWR_OFF_Pos               	31U 
-/* only CP0_PWR_CTRL and CP0_PWR_CTRL*/
-
 #define xPWR_RST_RELEASE_Pos				27U 
-
 #define xPWR_DSLP_DIS_Pos					27U    
 #define xPWR_PD_DLY_Pos						19U    
 #define xPWR_PU_DLY_Pos						11U 
@@ -38,7 +33,6 @@ typedef enum
 	PWR_OK	   			= 0x00,
 	PWR_PARAM_ERROR    	= 0x01,
 
-	
 } PWR_status;
 
 
@@ -93,91 +87,6 @@ typedef union
 } PWR_STAT_Type;
 
 
-#if  (CONFIG_CPTOP_VERSION==0x1)
-
-#define  DW_PWR_CTRL_BASE      0x60104000
-#define  DW_PWR_STAT_BASE      0x60104004
-
-
-
-
-typedef enum
-{
-	DBG_PWR_CTRL		= 0x00,
-	CP_SS_PWR_CTRL    	= 0x01,
-	CP_C0_PWR_CTRL		= 0x02,
-	CP_C1_PWR_CTRL		= 0x03,
-	PER2_PWR_CTRL		= 0x04,
-	PER1_PWR_CTRL		= 0x05,
-	HB_PWR_CTRL			= 0x06,
-	LP4_PWR_CTRL		= 0x07,
-	AP_PWR_CTRL			= 0x08,
-
-
-	MAX_PWR_CTRL		= 0x09,
-	
-} pwr_name;
-	
-
-typedef enum
-{
-	DBG_PWR_STAT		= 0x00,
-	CP_SS_PWR_STAT    	= 0x01,
-	CP_C0_PWR_STAT		= 0x02,
-	CP_C1_PWR_STAT		= 0x03,
-	PER2_PWR_STAT		= 0x04,
-	PER1_PWR_STAT		= 0x05,
-	HB_PWR_STAT			= 0x06,
-	LP4_PWR_STAT		= 0x07,
-	AP_PWR_STAT			= 0x08,
-
-
-	MAX_PWR_STAT		= 0x09,
-
-	
-} pwr_stat_name;
-
-typedef enum
-{
-    SOC_CSYSREQ_CD_CLK_POS      = 0x00,
-    CP_CSYSREQ_CD_CLK_POS       = 0x01,
-    PER2_CSYSREQ_CD_CLK_POS     = 0x02,
-    PER1_CSYSREQ_CD_CLK_POS     = 0x03,
-    PER0_CSYSREQ_CD_CLK_POS     = 0x04
-}nic_csysreq_cd_clk_pos;
-
-typedef enum
-{
-    PERx_DISABLE_SLEEP          = 0x00,
-    PERx_ENABLE_SLEEP
-}perx_sleep_vote;
-
-typedef enum
-{
-    PER1_SLEEP_VOTE_USB_POS     = 0x00,
-    PER1_SLEEP_VOTE_ETH_POS,
-    PER1_SLEEP_VOTE_QSPI
-}per1_sleep_vote_pos;
-
-
-typedef enum
-{
-    PER1_MODULE_USB             = 0x00
-}per1_module_dev;
-
-typedef enum
-{
-    PER1_USB_VOTE_SET_OPS       = 0x00
-}per1_sw_vote_set_pos;
-
-typedef enum
-{
-    PER1_USB_VOTE_CLR_OPS       = 0x00
-}per1_sw_vote_clr_pos;
-
-
-
-#else
 #define  DW_PWR_CTRL_BASE      0x60118000
 #define  DW_PWR_STAT_BASE      0x60118004
 
@@ -193,16 +102,6 @@ typedef enum
 	PER0_PWR_CTRL		= 0x07,
 	LP4_PWR_CTRL		= PER0_PWR_CTRL,	
 	AP_PWR_CTRL			= 0x08,
-	MDM_TOP_PWR_CTRL	= 0x09,
-	MDM_BP_PWR_CTRL		= 0x0A,
-	MDM_CPT_PWR_CTRL	= 0x0B,
-	MDM_DEM_PWR_CTRL	= 0x0C,
-	MDM_PC_PWR_CTRL		= 0x0D,
-	MDM_PF_PWR_CTRL		= 0x0E,
-	MDM_UL_PWR_CTRL		= 0x0F,
-	RF_SS_PWR_CTRL		= 0x10,
-	
-
 
 	MAX_PWR_CTRL		= 0x11,
 	
@@ -220,14 +119,6 @@ typedef enum
 	HB_PWR_STAT			= 0x06,
 	PER0_PWR_STAT		= 0x07,
 	AP_PWR_STAT			= 0x08,
-	MDM_TOP_PWR_STAT	= 0x09,
-	MDM_BP_PWR_STAT 	= 0x0A,
-	MDM_CPT_PWR_STAT	= 0x0B,
-	MDM_DEM_PWR_STAT	= 0x0C,
-	MDM_PC_PWR_STAT 	= 0x0D,
-	MDM_PF_PWR_STAT 	= 0x0E,
-	MDM_UL_PWR_STAT 	= 0x0F,
-	RF_SS_PWR_STAT		= 0x10,
 
 
 	MAX_PWR_STAT		= 0x11,
@@ -235,7 +126,7 @@ typedef enum
 	
 } pwr_stat_name;
 
-#endif
+
 int dw_pwr_on_req(pwr_name pwr_dev,bool on);
 int dw_pwr_on_req_cpss(pwr_name pwr_dev,bool on);
 

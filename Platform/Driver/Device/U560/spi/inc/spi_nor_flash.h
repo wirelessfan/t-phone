@@ -1,7 +1,7 @@
 /***************************************************************************
 @(#)Copyright(C)2026,BlueWave Technology Co,. LTD.
-File name   : spi_flash_w25qxx.h
-Description : W25Qxx SPI NOR flash operations.
+File name   : spi_nor_flash.h
+Description : SPI NOR flash operations.
 History:
 ***************************************************************************/
 
@@ -47,14 +47,12 @@ extern "C" {
 
 extern int32_t norflash_read_status(NORFLASH_DEF_PTR dev);
 extern uint32_t norflash_read_id(NORFLASH_DEF_PTR dev);
-extern uint32_t norflash_quad_read_id(NORFLASH_DEF_PTR dev);
 extern int32_t norflash_read(NORFLASH_DEF_PTR dev, uint32_t address, uint32_t size, void *data);
 extern int32_t norflash_write_enable(NORFLASH_DEF_PTR dev);
 extern int32_t norflash_erase(NORFLASH_DEF_PTR dev, uint32_t address, uint32_t size);
 extern int32_t norflash_erase_block_64(NORFLASH_DEF_PTR dev, uint32_t address, uint32_t size);
 extern int32_t norflash_write(NORFLASH_DEF_PTR dev, uint32_t address, uint32_t size, const void *data);
 extern int32_t norflash_wait_ready(NORFLASH_DEF_PTR dev);
-extern int32_t norflash_dev_init(NORFLASH_DEF_PTR dev, struct spi_desc *desc, const struct spi_init_param *param);
 extern int32_t norflash_reset(NORFLASH_DEF_PTR dev);
 extern uint32_t norflash_get_capacity_by_sfdp(NORFLASH_DEF_PTR dev);
 extern int32_t norflash_quad_dma_read(NORFLASH_DEF_PTR dev, uint32_t address, uint32_t size, void *data);

@@ -9,8 +9,7 @@ History:
 
 #include "dw_pwr.h"
 #include "stddef.h"
-//#include "portmacro.h"
-//#include "cm3_sleep.h"
+
 #define HW_REG32(addr) (*(volatile uint32_t*)(addr))
 
 /************************** Constant Definitions *****************************/
