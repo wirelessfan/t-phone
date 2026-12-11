@@ -258,122 +258,6 @@ struct dwc2_udc {
 } ;
 
 
-/*
- *  USB Hibernation Defines
-*/
-
-#define  USB_PWR_RECORD_DEPTH   4
-typedef enum {
-
-	//GLOBAL
-	GINTMSK = 0,
-	GOTGCTL ,
-	GUSBCFG ,
-	GRXFSIZ ,
-	GNPTXFSIZ ,
-	//GREFCLK,
-	GAHBCFG ,
-	
-	PCGCCTL ,
-	DCFG ,
-	DCTL ,
-	DAINTMSK ,
-	DOEPMSK ,
-	DIEPMSK ,
-
-	//EP0
-	DIEPTSIZ0,
-	DIEPCTL0,
-	DIEPDMA0,
-	DIEPTXF0,
-	
-	DOEPTSIZ0,
-	DOEPCTL0,
-	DOEPDMA0,
-
-	//RNDIS EP2/3
-	DIEPTSIZ1,
-	DIEPCTL1,
-	DIEPDMA1,
-	DIEPTXF1,
-	DIEPTSIZ2,
-	DIEPCTL2,
-	DIEPDMA2,
-	DIEPTXF2,
-	DOEPTSIZ3,
-	DOEPCTL3,
-	DOEPDMA3,
-
-	//TRC EP5/6
-	DIEPTSIZ4,
-	DIEPCTL4,
-	DIEPDMA4,
-	DIEPTXF4,
-	DIEPTSIZ5,
-	DIEPCTL5,
-	DIEPDMA5,
-	DIEPTXF5,	
-	DOEPTSIZ6,
-	DOEPCTL6,
-	DOEPDMA6,
-
-	//DIAG EP8/9
-	DIEPTSIZ7,
-	DIEPCTL7,
-	DIEPDMA7,
-	DIEPTXF7,
-	DIEPTSIZ8,
-	DIEPCTL8,
-	DIEPDMA8,
-	DIEPTXF8,
-	DOEPTSIZ9,
-	DOEPCTL9,
-	DOEPDMA9,
-
-	//AT EP11/12
-	DIEPTSIZ10,
-	DIEPCTL10,
-	DIEPDMA10,
-	DIEPTXF10,
-	DIEPTSIZ11,
-	DIEPCTL11,
-	DIEPDMA11,
-	DIEPTXF11,
-	DOEPTSIZ12,
-	DOEPCTL12,
-	DOEPDMA12,
-	
-	SAVED_REGISTER_COUNT
-}usb_save_registers;
-
-typedef enum {
-    USB_POWER_STATE_ACTIVE = 0,
-    USB_POWER_STATE_SUSPEND,
-    USB_POWER_STATE_HIBERNATION,
-    USB_POWER_STATE_HIBERNATION_EXIT
-} usb_power_state_t;
-
-typedef enum {
-    USB_HOST_WAKEUP = 0,
-	USB_REMOTE_WAKEUP,
-} usb_wakeup_evt_t;
-
-typedef struct usb_pwr_record {
-
-	uint32_t recordCnt;
-	uint32_t pwrState[USB_PWR_RECORD_DEPTH];
-	uint32_t pwrReg0[USB_PWR_RECORD_DEPTH];
-	uint32_t pwrReg1[USB_PWR_RECORD_DEPTH];
-}usb_pwr_record_t;
-
-typedef struct usbPwrContext{
-    uint32_t power_state;
-    uint32_t remote_wakeup_enabled;
-    uint32_t saved_registers[SAVED_REGISTER_COUNT];
-	//usb_pwr_record_t pwrRecord;
-
-} usb_power_context_t;
-
 /**
  * @brief init device controller registers.
  * @return On success will return 0, and others indicate fail.
@@ -546,11 +430,36 @@ void usbd_unplug_reconnect(void);
 void usbd_reconnect(void);
 int usbd_ep_status(const uint8_t ep);
 void USBD_IRQHandler_IPC_Kick_Handler(void);
-void usbd_link_connect(uint8_t ucIsFromTask);
-void usbd_link_disconnect(uint8_t ucIsFromTask);
+void usbd_link_connect(uint32_t isInIsr);
+void usbd_link_disconnect(uint32_t isInIsr);
+void usbd_link_isr_handle(void);
+void usbdResetIntrHandler(struct Usb_DevData *usbdInstance);
 void usbd_send_msg_to_admin(uint32_t ulEvent);
 void dwc2_ep0_start_read_setup(uint8_t *psetup);
 void usbd_event_handler(uint8_t event);
+
+/* Controller state shared with the port layer (port/ca7/port_ca7.c). */
+extern struct dwc2_udc g_dwc2_udc;
+extern SetupPacket setupPacket;
+extern SetupPacket setupPacket0;
+extern volatile uint32_t g_usb_stop_timeout[4];
+
+/* Platform-neutral building blocks used by the port layer to implement
+ * board-specific reset / cable policies.  No OS or SoC header is involved. */
+void usbd_core_out_ep_transc(uint8_t ep_idx);
+void usbd_core_in_ep_transc(uint8_t ep_idx);
+void usbd_core_intr_mask_all(void);
+void usbd_core_link_disable(void);
+void usbd_core_link_enable(void);
+void usbd_core_ep_reset_all(void);
+void usbd_core_reset_dbg_block(void);
+void usbd_core_reset_service(uint32_t doepmsk, uint32_t diepmsk);
+int  usb_dc_notify_link_result(int success);
+void usb_dc_low_level_init(void);
+void usb_dc_low_level_deinit(void);
+void usbd_vote_per1_sleep(uint8_t ucEnableSleep);
+void usbd_vote_per1_sleep_for_ps(void);
+int  usb_is_plugstate(void);
 
 
 

@@ -40,9 +40,8 @@ set(U560_USB_INCLUDE_DIRS
 
 set(U560_USB_DRIVER_SOURCES
     ${REPO_ROOT}/Platform/Driver/Device/U560/usb/dw_usbd_core.c
-    ${REPO_ROOT}/Platform/Driver/Device/U560/usb/dw_usbd_hal.c
+    ${REPO_ROOT}/Platform/Driver/Device/U560/usb/port/ca7/port_ca7.c
     ${REPO_ROOT}/Platform/Driver/Device/U560/usb/wrapper/usb_wrapper.c
-    ${REPO_ROOT}/Platform/Driver/Device/U560/usb/usb_debug_inf.c
     ${REPO_ROOT}/Platform/Driver/Device/U560/timer/src/dw_timer.c
     ${REPO_ROOT}/Platform/Driver/Device/U560/pwr/src/dw_pwr.c
 )
@@ -50,6 +49,8 @@ set(U560_USB_DRIVER_SOURCES
 set(U560_USB_DRIVER_INCLUDE_DIRS
     ${REPO_ROOT}/Platform/Driver/Device/U560
     ${REPO_ROOT}/Platform/Driver/Device/U560/usb
+    ${REPO_ROOT}/Platform/Driver/Device/U560/usb/port
+    ${REPO_ROOT}/Platform/Driver/Device/U560/usb/port/ca7
     ${REPO_ROOT}/Platform/Driver/Device/U560/usb/wrapper
     ${REPO_ROOT}/Platform/Driver/Device/U560/inc
     ${REPO_ROOT}/Platform/Driver/Device/U560/pwr/inc

@@ -8,9 +8,9 @@ History:
 /***************************** Include Files *********************************/
 #include <string.h>
 #include <usb_wrapper.h>
-#include "dw_usbd_hal.h"
 #include "basic_state.h"
 #include "usb_def.h"
+#include "dw_usb2_reg.h"
 #include "mem_share.h"
 
 #ifdef ZYNQ_ARM
@@ -20,6 +20,97 @@ History:
 /*lint -save -e**/
 /************************** Variable Definitions *****************************/
 extern struct dwc2_udc g_dwc2_udc;
+
+/* ------------------------------------------------------------------------- *
+ * Device wrapper helpers, previously in dw_usbd_hal.c/h.  They are private
+ * to this adapter: the register sequences stay here and the core no longer
+ * exposes a second abstraction layer for them.
+ * ------------------------------------------------------------------------- */
+static inline void *Usbd_get_drvdata(struct dwc2_udc *InstancePtr)
+{
+    return InstancePtr->data_ptr;
+}
+
+static inline void Usbd_set_drvdata(struct dwc2_udc *InstancePtr, void *data)
+{
+    InstancePtr->data_ptr = data;
+}
+
+static inline void Usbd_set_ch9handler(struct dwc2_udc *InstancePtr,
+        void (*func)(struct Usb_DevData *, SetupPacket *))
+{
+    InstancePtr->Chapter9 = func;
+}
+
+static inline void Usbd_set_rsthandler(struct dwc2_udc *InstancePtr,
+        void (*func)(struct Usb_DevData *))
+{
+    InstancePtr->ResetIntrHandler = func;
+}
+
+static inline void Usbd_set_disconnect(struct dwc2_udc *InstancePtr,
+        void (*func)(struct Usb_DevData *))
+{
+    InstancePtr->DisconnectIntrHandler = func;
+}
+
+Usbd_Config *Usbd_LookupConfig(u16 DeviceId)
+{
+    (void)DeviceId;
+    return (Usbd_Config *)getUsbd_config();
+}
+
+void Usbd_SetEpHandler(struct dwc2_udc *InstancePtr, u8 Epnum,
+        u8 Dir, void (*Handler)(void *, u32, u32))
+{
+    struct dwc2_ep_state *Ept;
+
+    if (Epnum >= USB_EP_MAX_NUM) return;
+    Ept = (Dir == DW_USB_EP_DIR_IN) ? &InstancePtr->in_ep[Epnum]
+                                    : &InstancePtr->out_ep[Epnum];
+    Ept->Handler = (void (*)(void *, u32, u32))Handler;
+}
+
+s32 Usbd_IsSuperSpeed(struct dwc2_udc *InstancePtr)
+{
+    if (InstancePtr->AppData->Speed != USB_SPEED_SUPER) {
+        return (s32)XST_FAILURE;
+    }
+    return (s32)XST_SUCCESS;
+}
+
+void Usbd_SetTestMode(void *InstancePtr, u32 testMode)
+{
+    u32 RegVal;
+    (void)InstancePtr;
+
+    RegVal = USB_OTG_DEV->DCTL;
+    RegVal &= ~(RegVal);
+    RegVal |= testMode;
+    USB_OTG_DEV->DCTL = RegVal;
+}
+
+void Usbd_SetSpeed(void *InstancePtr, u32 Speed)
+{
+    u32 RegVal;
+    (void)InstancePtr;
+
+    RegVal = USB_OTG_DEV->DCFG;
+    RegVal &= ~(USB_DCFG_SPEED_MASK);
+    RegVal |= Speed;
+    USB_OTG_DEV->DCFG = RegVal;
+}
+
+void Usbd_EnableEvtIntr(void *InstancePtr, u32 Mask)
+{
+    (void)InstancePtr;
+    (void)Mask;
+}
+
+void Usbd_Start(void)
+{
+    USB_OTG_DEV->DCTL &= ~USB_OTG_DCTL_SDIS;
+}
 
 
 /************************** Function Prototypes ******************************/

@@ -31,13 +31,6 @@ History:
 
 
 /*
- * Per-EP descriptor/register snapshot recorder (usb_debug_inf.c/h).
- * Uncomment to enable: dumps to a fixed non-cacheable block that the
- * tools/debugger dump_ca7 flow captures. Default off (zero runtime cost).
- */
-//#define USBD_DRIVER_DEBUG
-
-/*
  * Keep the per-descriptor residual of the last multi-descriptor SG IN
  * completion so a short transfer can be diagnosed from task context.  The
  * ISR only stores numbers; nothing is printed from interrupt.
@@ -66,8 +59,12 @@ typedef char usb_sg_desc_pool_has_slack[
 #define FS_PORT 0
 #define HS_PORT 1
 
+#ifndef USB_BASE
 #define USB_BASE    		(U560_USB_BASE)
+#endif
+#ifndef USB_DEV_INT_ID
 #define USB_DEV_INT_ID      (USB_IRQn)
+#endif
 #define USB_EP_MAX_NUM      (16)
 
 #ifndef CONFIG_USB_DWC2_PORT
