@@ -48,7 +48,7 @@ typedef T_ATC_EMPTY_PARAMETER                       ST_ATC_CPIN_R_PARAMETER;
 /*D_AT_EVENT_CPIN_R_CNF*/
 typedef enum
 {
-    ATC_CPIN_CODE_INVALID                          = 0,
+    ATC_CPIN_CODE_NOT_PRESENT                       = 0,
     ATC_CPIN_CODE_READY,
     ATC_CPIN_CODE_SIM_PIN,
     ATC_CPIN_CODE_SIM_PUK,

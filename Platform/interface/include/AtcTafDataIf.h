@@ -4,7 +4,6 @@ File name   : AtcTafDataIf.h
 Description : data related request and response parameter definition.
 History:
 ***************************************************************************/
-
 #ifndef _ATCTAF_DATAIF_H_
 #define _ATCTAF_DATAIF_H_
 
@@ -95,7 +94,7 @@ typedef struct
 typedef struct
 {
     UCHAR                                           ucCnt;
-#define D_ATC_CGDCONT_MAX_PDP_CONTEXT_NUM           16
+#define D_ATC_CGDCONT_MAX_PDP_CONTEXT_NUM           15
     ST_ATC_PDP_CONTEXT_STRU                         astPdpContext[D_ATC_CGDCONT_MAX_PDP_CONTEXT_NUM];
 }ST_ATC_CGDCONT_R_CNF_PARAMETER;
 
@@ -184,7 +183,24 @@ typedef struct
 }ST_ATC_C5GQOS_PARAMETER;
 
 /*D_AT_EVENT_C5GQOS_CNF*/
+typedef ST_ATC_RSP_PARAMETER                        ST_ATC_C5GQOS_CNF_PARAMETER;
 
+/*D_AT_EVENT_C5GQOS_R_CNF*/
+typedef struct
+{
+    UCHAR                                           ucCid;
+    UCHAR                                           uc5QI;
+    UINT64                                          ullDlGFBRValue;
+    UINT64                                          ullUlGFBRValue;
+    UINT64                                          ullDlMFBRValue;
+    UINT64                                          ullUlMFBRValue;
+}ST_ACT_ONE_5GQOS_PARA_STRU;
+
+typedef struct
+{
+    UCHAR                                           ucCnt;
+    ST_ACT_ONE_5GQOS_PARA_STRU                      aQosFlowRead[D_MAX_PDP_FLOW_NUM];
+}ST_ATC_C5GQOS_R_CNF_PARAMETER;
 
 
 /*D_AT_EVENT_CGCONTRDP      AT+CGCONTRDP*/
@@ -197,6 +213,8 @@ typedef struct
     UCHAR                                           ucCid;
     UCHAR                                           ucCidFlag;
 }ST_ATC_ONLY_CID_PARAMETER;
+
+
 
 /*D_AT_EVENT_CGCONTRDP_CNF*/
 #define D_ATC_PDP_ADDR_MAX_LEN                      12
@@ -281,7 +299,7 @@ typedef struct
 } ST_ATC_CGCONTRDP_CNF_PARAMETER;
 
 
-/* +CGTFT command parameter structure */
+/*D_AT_EVENT_CGTFT      +CGTFT*/
 typedef struct
 {
     UCHAR                                           ucCidFlag;
@@ -309,14 +327,19 @@ typedef struct
     UCHAR                                           ucQri;
     UCHAR                                           ucTrafSegregation;
 }ST_ATC_CGTFT_PARAMETER;
+typedef ST_ATC_RSP_PARAMETER                        ST_ATC_CGTFT_CNF_PARAMETER;
 
 
-/* +CGCMOD command parameter structure */
+
+/*D_AT_EVENT_CGCMOD             AT+CGCMOD*/
 typedef struct
 {
     UCHAR                                           ucCidCnt;
     UCHAR                                           aucCid[D_ATC_MAX_CID];
 }ST_ATC_CGCMOD_PARAMETER;
+
+/*D_AT_EVENT_CGCMOD_CNF*/
+typedef ST_ATC_RSP_PARAMETER                        ST_ATC_CGCMOD_CNF_PARAMETER;
 
 
 /*D_AT_EVENT_CGPADDR        AT+CGPADDR[=<cid>[,<cid>[,...]]]*/
@@ -342,20 +365,24 @@ typedef struct
     ST_ATC_SINGLE_PDP_ADDRESS_INFO_STRU             aPdpAddr[D_MAX_PDP_FLOW_NUM];
 }ST_ATC_CGPADDR_CNF_PARAMETER;
 
-
-
-/* +CGEREP command parameter structure */
+/*D_AT_EVENT_CGEREP     AT+CGEREP*/
 typedef struct
 {
     UCHAR                                           ucMode;
 }ST_ATC_CGEREP_PARAMETER;
 
+/*D_AT_EVENT_CGEREP_CNF*/
+typedef ST_ATC_RSP_PARAMETER                        ST_ATC_CGEREP_CNF_PARAMETER;
 
-/* +CGATT command parameter structure */
-typedef ST_ATC_CMD_PARAMETER T_ATC_CGATT_PARAMETER;
+
+/*D_AT_EVENT_CGATT      AT+CGATT*/
+typedef ST_ATC_CMD_PARAMETER                        ST_ATC_CGATT_PARAMETER;
+
+/*D_AT_EVENT_CGATT_CNF*/
+typedef ST_ATC_RSP_PARAMETER                        ST_ATC_CGATT_CNF_PARAMETER;
 
 
-/* +CGAUTH command parameter structure */
+/*D_AT_EVENT_CGAUTH     AT+CGAUTH*/
 typedef struct
 {
     UCHAR                                           ucCid;
@@ -364,6 +391,8 @@ typedef struct
     UCHAR                                           aucPassword[100];
 }ST_ATC_CGAUTH_PARAMETER;
 
+/*D_AT_EVENT_CGAUTH_CNF*/
+typedef ST_ATC_RSP_PARAMETER                        ST_ATC_CGAUTH_CNF_PARAMETER;
 
 /*D_AT_EVENT_CGDATA_CNF         AT+CGDATA=*/
 typedef struct

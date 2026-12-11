@@ -4,7 +4,6 @@ File name   : AtcTafGenIf.h
 Description : general related request and response parameter definition.
 History:
 ***************************************************************************/
-
 #ifndef _ATCTAF_GENIF_H_
 #define _ATCTAF_GENIF_H_
 
@@ -65,7 +64,7 @@ typedef struct
     UCHAR                                           ucValue;
     USHORT                                          usCause;
     UCHAR                                           ucLen;
-    UCHAR                                           ucResult[D_ATC_CNF_STR_MAX];
+    UCHAR                                           aucResult[D_ATC_CNF_STR_MAX];
 }ST_ATC_CSUPI_CNF_PARAMETER;
 
 /* D_AT_EVENT_CSUPI_T     AT+CSUPI=?  */
@@ -121,6 +120,8 @@ typedef struct
 typedef T_ATC_EMPTY_PARAMETER ST_ATC_CLAC_PARAMETER;
 
 /* D_AT_EVENT_CLAC_CNF  */
+#if 0
+Note: donot support this cmd sofar, because the size of cnf msg is large
 #define D_ATC_CNF_CLAC_ATNUM_MAX                           300
 typedef struct
 {
@@ -129,6 +130,7 @@ typedef struct
     USHORT                                          usCmdNum;
     UCHAR                                           ucCmd[D_ATC_CNF_CLAC_ATNUM_MAX][D_ATC_CNF_STR_MAX];
 }ST_ATC_CLAC_CNF_PARAMETER;
+#endif
 
 /* D_AT_EVENT_CLAC_T     AT+CMEE=?  */
 //TBD

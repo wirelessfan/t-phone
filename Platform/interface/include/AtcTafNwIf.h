@@ -31,6 +31,26 @@ typedef ST_ATC_RSP_PARAMETER ST_ATC_C5GREG_CNF_PARAMETER;
 typedef T_ATC_EMPTY_PARAMETER ST_ATC_C5GREG_R_PARAMETER;
 
 /* D_AT_EVENT_C5GREG_R_CNF */
+typedef enum
+{
+    D_AT_SST_PRESENT                                = 1,                    /* slice/service type (SST) is present      */
+    D_AT_SD_PRESENT                                 = 2,                    /* slice differentiator (SD) are present    */
+    D_AT_MAP_SST_PRESENT                            = 4,                    /* mapped configured SST are present        */
+    D_AT_MAP_SD_PRESENT                             = 8                     /* mapped configured SD are present         */
+}TAF_AT_SNSSA_INFO_FLAG_VALUE;
+typedef UCHAR TAF_AT_SNSSA_INFO_FLAG_ENUM;
+
+#define D_AT_SNSSAI_SD_LENGTH                       3
+
+typedef struct
+{
+    TAF_AT_SNSSA_INFO_FLAG_ENUM                     ucSnssaiFlg;
+    UCHAR                                           ucSst;
+    UCHAR                                           aucSd[D_AT_SNSSAI_SD_LENGTH];
+    UCHAR                                           ucMapSst;
+    UCHAR                                           aucMapSd[D_AT_SNSSAI_SD_LENGTH];
+} ST_ATC_SNSSA_INFO_STRU;
+
 typedef struct
 {
 #define D_AT_5GREG_STATUS_NOT_REGISTERED            0
@@ -46,7 +66,9 @@ typedef struct
     UINT32                                          ulTac;                          /* tracking area code                   */
     UCHAR                                           aucCi[5];                       /* five byte NR cell ID                 */
 
-    UCHAR                                           aSNssai[9];                     /* ucSnssai[0]:indicates the number of octets of the <S-NSSAI> */
+    UCHAR                                           ucCnt;                          /* the number of allowed S-NSSAIs received from the network */
+#define D_AT_MAX_ALLOW_SNSSAI_NUM                   8                               /* 24501:9.11.3.37 The number of S-NSSAI values in a requested NSSAI or allowed NSSAI cannot exceed eight */
+    ST_ATC_SNSSA_INFO_STRU                          aSnssai[D_AT_MAX_ALLOW_SNSSAI_NUM];
 
 #define D_AT_5GREG_MM_CAUSE                         0
 #define D_AT_5GREG_SPEC_CAUSE                       1
@@ -233,6 +255,7 @@ typedef struct
     UCHAR                                           ucValue; /* 0: OK  1: ERROR */
     USHORT                                          usCause;
 
+    UCHAR                                           ucCcagsFormat;
     TAF_AT_COPS_MODE_ENUM                           ucMode;
     UINT32                                          ulPlmnInfo;
     UINT32                                          ulCagId;
@@ -277,7 +300,8 @@ typedef struct
 typedef struct
 {
     UCHAR                                           ucLadnDnnNum;
-    ST_ATC_DNN_INFO_STRU                            astLadnDnnList[NAS_SM_MAX_APN_LENGTH];
+#define D_AT_LADN_DNN_LIST_MAS_NUM                  8
+    ST_ATC_DNN_INFO_STRU                            astLadnDnnList[D_AT_LADN_DNN_LIST_MAS_NUM];
 }ST_ATC_CRLADN_PARAMETER;
 
 /* D_AT_EVENT_CRLADN_CNF */
@@ -321,12 +345,22 @@ typedef ST_ATC_RSP_PARAMETER ST_ATC_CMICO_CNF_PARAMETER;
 typedef T_ATC_EMPTY_PARAMETER ST_ATC_CMICO_R_PARAMETER;
 
 /* D_AT_EVENT_CMICO_R_CNF*/
+typedef UCHAR TAF_AT_MICO_MODE_ENUM;
+typedef enum
+{
+    TAF_AT_NOT_USE_MICO_MODE,
+    TAF_AT_USE_MICO_MODE
+}TAF_AT_MICO_MODE_VALUE;
+
 typedef struct
 {
     UCHAR                                           ucValue; /* 0: OK  1: ERROR */
     USHORT                                          usCause;
 
     UCHAR                                           ucN;
+
+    TAF_AT_MICO_MODE_ENUM                           ucReqMicoMode;
+    TAF_AT_MICO_MODE_ENUM                           ucCurMicoMode;
 
 #define D_AT_MM_TA_NOT_ALL_PLMN                     0
 #define D_AT_MM_TA_ALL_PLMN                         1
@@ -411,10 +445,10 @@ typedef struct
 }ST_ATC_REJINFO_PARAMETER;
 
 /* D_AT_EVENT_REJINFO_CNF */
-typedef ST_ATC_RSP_PARAMETER ST_ATC_PLMN_CNF_PARAMETER;
+typedef ST_ATC_RSP_PARAMETER ST_ATC_REJINFO_CNF_PARAMETER;
 
 /* D_AT_EVENT_REJINFO_R    AT^REJINFO */
-typedef T_ATC_EMPTY_PARAMETER ST_ATC_PLMN_R_PARAMETER;
+typedef T_ATC_EMPTY_PARAMETER ST_ATC_REJINFO_R_PARAMETER;
 
 /* D_AT_EVENT_REJINFO_R_CNF */
 typedef struct
@@ -433,13 +467,13 @@ typedef struct
 
     UCHAR                                           ucRejInfoRptFlg;
 
-    ST_ATC_REJINFO_COMMON_PARAMETER                 ucCommPara;
+    ST_ATC_REJINFO_COMMON_PARAMETER                 stCommPara;
 }ST_ATC_REJINFO_R_CNF_PARAMETER;
 
 /* D_AT_EVENT_REJINFO_IND */
 typedef struct
 {
-    ST_ATC_REJINFO_COMMON_PARAMETER                 ucCommPara;
+    ST_ATC_REJINFO_COMMON_PARAMETER                 stCommPara;
 }ST_ATC_REJINFO_IND_PARAMETER;
 
 
@@ -744,7 +778,7 @@ typedef struct
 
 typedef struct
 {
-    UCHAR                                           ucMode;
+    UCHAR                                           ucMode; /* 1: serving cell, 2: neig cell info */
 
     union{
         ST_ATC_CELLINFO_CNF_NR_SCELL_STRU           stScellInfoNr;

@@ -4,7 +4,6 @@ File name   : AtcTafDevIf.h
 Description : device related request and response parameter definition.
 History:
 ***************************************************************************/
-
 #ifndef _ATCTAF_DEVIF_H_
 #define _ATCTAF_DEVIF_H_
 
@@ -160,7 +159,6 @@ typedef struct
 {
     UCHAR                                           ucResult; /* 0: OK  1: ERROR */
     USHORT                                          usCause; 
-    UCHAR                                           ucCmd;/* 0: read command, 1: write command */
     UCHAR                                           ucType; /* 7:IMEI; 8:IMEISN */
     UCHAR                                           ucLen;
     UCHAR                                           aucValue[D_ATC_CNF_STR_MAX];

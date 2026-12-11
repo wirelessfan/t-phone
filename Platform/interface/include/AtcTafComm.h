@@ -561,6 +561,10 @@ typedef unsigned short        USHORT;
 typedef unsigned short        UINT16;
 typedef unsigned long long    UINT64;
 
+#define CMI_RESULT_OK           0
+#define CMI_RESULT_ERR          1
+
+
 typedef struct
 {
     UCHAR                                           ucValue;
