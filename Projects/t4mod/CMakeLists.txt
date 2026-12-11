@@ -5,7 +5,7 @@ project(u560_p1 C ASM)
 set(CMAKE_C_STANDARD 99)
 
 set(PRODUCT "evbv1p3_mod" CACHE STRING "t4mod product directory name")
-set(T4MOD_MODEL "t4modv2" CACHE STRING "Module hardware model")
+set(T4MOD_MODEL "t4modv4" CACHE STRING "Module hardware model")
 if(NOT T4MOD_MODEL MATCHES "^t4modv[24]$")
     message(FATAL_ERROR "Unsupported t4mod model: ${T4MOD_MODEL}")
 endif()

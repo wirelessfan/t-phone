@@ -180,7 +180,9 @@ AP 与 CM3 通过 SYS 虚拟串口传递电源、休眠、唤醒和复位消息�
 
 ## 5. Interface接口
 
-产品接入有两个入口。`u560_mod.h` 提供串口、AT、日志、文件、外设和 OTA 的统一封装（第 5.1 节），需要管理网卡、使用套接字、遍历目录或发送 HTTP 请求时，直接包含对应的中间件头文件（第 5.2～5.4 节）。参考目标 `u560_vendor_app` 默认还取得网络服务组件的头文件目录，启用 HTTP 时也取得 HTTP 客户端头文件目录。直接使用 lwIP、NAT、LittleFS 或其他组件时，产品目标须引入相应头文件目录、传递依赖和匹配的编译定义。AP 最终目标的私有包含路径不会自动传递给产品目标。目标依赖见产品工程的 `CMakeLists.txt` 和 `components.cmake`。
+`u560_mod.h` 提供串口、AT、日志、文件、外设和 OTA 的公共接口（第 5.1 节）。网卡、套接字、目录操作和 HTTP 请求使用对应的组件接口（第 5.2～5.4 节）。AP 与 Modem 之间的结构化消息接口称为 CMI（Control Modem Interface），见第 5.5 节。底层收发功能仍在开发中。
+
+参考目标 `u560_vendor_app` 默认取得模组公共头文件、网络服务和 `bw_cmi` 组件的头文件目录，启用 HTTP 时也取得 HTTP 客户端头文件目录。直接使用 lwIP、NAT、LittleFS 或其他组件时，产品目标须引入相应头文件目录、传递依赖和匹配的编译定义。AP 最终目标的私有包含路径不会自动传递给产品目标。目标依赖见产品工程的 `CMakeLists.txt` 和 `components.cmake`。
 
 ### 5.1 模组公共接口
 
@@ -264,6 +266,26 @@ AT Broker 声明于 `u560_at_broker.h`。控制面启动后，单条产品命令
 | `u560_cp_monitor.h`、`sys_monitor.h` | `u560_cp_monitor_get_diag()`、`sys_monitor_get_status()`、`sys_monitor_enable()`、`sys_monitor_disable()`、`sys_monitor_is_enabled()`、`sys_monitor_set_recovery_policy()`、`sys_monitor_get_recovery_policy()` | 查询 CP 事件及多核心跳，设置监测状态和恢复策略。监测器初始化与启用分别控制。 |
 | `ap_sleep_ctrl.h`、`u560_netbuf_budget.h` | `ap_sleep_is_ready()`、`ap_sleep_ctrl_get_flags()`、`ap_sleep_ctrl_set_flags()`、`u560_netbuf_budget_get()`、`u560_netbuf_budget_table()` | 平台集成侧可查询或选择休眠策略，并按类别查询网络缓冲区预算。 |
 
+### 5.5 CMI 消息接口（底层开发中）
+
+CMI 使用消息 ID 和参数结构描述 AP 向 Modem 提交的请求。`bw_cmi` 提供发送入口，各业务头文件定义消息内容。见 [bwCmiExt.h](../Platform/Components/bw_cmi/inc/bwCmiExt.h) 和[消息定义目录](../Platform/interface/include/)。
+
+| 接口头文件 | 已定义的消息和参数 |
+| --- | --- |
+| `AtcTafComm.h` | `D_AT_EVENT_*` 消息 ID、基础类型和通用确认结构。确认消息以 `_CNF` 结尾，主动上报以 `_IND` 结尾。 |
+| `AtcTafGenIf.h` | 通用控制，包括 `CMEE` 错误报告模式和 `CFUN` 功能等级的请求与确认。 |
+| `AtcTafDevIf.h` | 设备信息，包括厂商、型号、软件版本和 IMEI 的查询参数及响应字段。 |
+| `AtcTafSimIf.h` | SIM 身份、PIN 状态及解锁参数。`CPIN` 查询响应区分未插卡、就绪和需要 PIN 等状态。 |
+| `AtcTafNwIf.h` | 网络注册、运营商选择和信号质量。`C5GREG` 查询确认可携带最多 8 项网络允许的 S-NSSAI，`CMICO` 查询确认区分请求的 MICO 模式和当前模式。 |
+| `AtcTafDataIf.h` | PDP 上下文、激活、地址和 5G QoS。`CGDCONT` 查询确认最多列出 15 个上下文，`C5GQOS` 查询确认为每项记录 CID、5QI 及上下行保证和最大流比特率。 |
+| `AtcTafSmsIf.h` | 短信存储、格式、读取和 PDU 发送等请求参数。多项确认参数在头文件中标为 `TBD`。 |
+
+**发送请求。** `bwCmiReq(UINT32 usr_id, UINT32 msg_id, UCHAR *msg_ptr, UINT32 msg_len)` 接收调用方标识、消息 ID、参数指针和字节数。先包含 `AtcTafComm.h` 和相应业务头文件，再包含 `bwCmiExt.h`。例如，`D_AT_EVENT_CFUN` 请求使用 `ST_ATC_CFUN_PARAMETER`，长度为 `sizeof(ST_ATC_CFUN_PARAMETER)`。
+
+**返回值。** `bwCmiReq()` 将参数复制到发送帧，返回本地入队结果 `BW_CMI_SEND_RST_ENUM`。`BW_CMI_SEND_SUCCESS`（0）表示入队成功，`BW_CMI_SEND_FAILED`（1）表示入队失败。CP 的业务结果由对应确认消息表达，通用确认结构 `ST_ATC_RSP_PARAMETER` 包含结果 `ucValue`（`CMI_RESULT_OK` 或 `CMI_RESULT_ERR`）和原因码 `usCause`。
+
+**实现进度。** 当前发送任务临时使用 AT 虚拟串口。接收任务仅读取字节，确认和主动上报的解析、分发仍在开发中。参考产品的 `demo_sendCmee()` 和 `demo_sendCfun()` 分别演示 `CMEE` 和 `CFUN` 请求，对应的确认回调仅为占位。默认拨号任务仍通过 `u560_at_command()` 完成注册查询和 PDP 激活。见 [CMI 收发实现](../Platform/Components/bw_cmi/src/bwCmi.c)和[参考产品拨号代码](../Projects/t4mod/evbv1p3_mod/user_entry.c)。
+
 ## 6. SDK 结构与使用说明
 
 ### 6.1 SDK 目录结构
@@ -289,8 +311,8 @@ AT Broker 声明于 `u560_at_broker.h`。控制面启动后，单条产品命令
 
 | 模组型号 | CMD 构建命令 | 默认镜像目录 |
 | --- | --- | --- |
-| t4modv2（默认） | `build.bat -p evbv1p3_mod` | `build/evbv1p3_mod/image/` |
-| t4modv4 | `build.bat -p evbv1p3_mod -m t4modv4` | `build/evbv1p3_mod-t4modv4/image/` |
+| t4modv4（默认） | `build.bat` | `build/evbv1p3_mod-t4modv4/image/` |
+| t4modv2 | `build.bat -p evbv1p3_mod -m t4modv2` | `build/evbv1p3_mod/image/` |
 
 ### 6.3 功能配置
 

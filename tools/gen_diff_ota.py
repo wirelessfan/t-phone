@@ -769,7 +769,7 @@ def parse_args() -> argparse.Namespace:
     default_new = (
         Path(__file__).resolve().parents[1]
         / "build"
-        / "evbv1p3_mod"
+        / "evbv1p3_mod-t4modv4"
         / "image"
     )
     parser = argparse.ArgumentParser(
@@ -778,7 +778,7 @@ def parse_args() -> argparse.Namespace:
     parser.add_argument(
         "--new",
         default=str(default_new),
-        help=r"新版本镜像目录，默认：build\evbv1p3_mod\image",
+        help="新版本镜像目录，默认：%(default)s",
     )
     parser.add_argument(
         "--old",

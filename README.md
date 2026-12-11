@@ -17,12 +17,12 @@ SDK 路径含有空格或非 ASCII 字符时，构建脚本会在临时目录创
 
 ## 构建与烧录
 
-根据目标模组选择一条构建命令。`-p` 指定产品工程，`-m` 指定模组型号，默认为 `t4modv2`。
+直接运行 `build.bat` 默认构建 `evbv1p3_mod` 工程的 `t4modv4` 镜像。`-p` 指定产品工程，`-m` 指定模组型号。
 
 | 模组型号 | 构建命令 | 镜像目录 |
 | --- | --- | --- |
-| t4modv2 | `build.bat -p evbv1p3_mod` | `build/evbv1p3_mod/image/` |
-| t4modv4 | `build.bat -p evbv1p3_mod -m t4modv4` | `build/evbv1p3_mod-t4modv4/image/` |
+| t4modv4 | `build.bat` | `build/evbv1p3_mod-t4modv4/image/` |
+| t4modv2 | `build.bat -p evbv1p3_mod -m t4modv2` | `build/evbv1p3_mod/image/` |
 
 构建脚本按 `-m` 指定的型号直接读取 `cpbin/u560v2_<型号>_ap_image.zip`。烧录时，在下载工具中选择目标型号镜像目录下的 `download_apusb.xml`。同一目录中的 `ap_kernel.bin` 为 AP 下载镜像，`updater.bin` 为 OTA 升级程序。
 
@@ -119,7 +119,7 @@ AP 和 Recovery 使用原生 FreeRTOS，Cortex-A7 内核、GIC 和缓存访问�
 
 ```bat
 build.bat -p evbv1p3_mod -m t4modv4 -DU560_ENABLE_CLI=OFF
-build.bat -p evbv1p3_mod -DU560_ENABLE_SDIO=ON -DU560_ENABLE_ETHERNET=ON -DU560_ENABLE_LCD=ON
+build.bat -p evbv1p3_mod -m t4modv2 -DU560_ENABLE_SDIO=ON -DU560_ENABLE_ETHERNET=ON -DU560_ENABLE_LCD=ON
 ```
 
 产品的 `board_config.h` 定义 UART 波特率、日志、启动提示和 APN，`features.cmake` 提供板级电池管理配置。使用预编译库时，库的编译配置须与所选功能一致。
