@@ -100,7 +100,7 @@ def main():
     if args.product is None:
         args.product = "evbv1p3_mod"
     if args.model is None:
-        args.model = "t4modv2"
+        args.model = "t4modv4"
     if not re.fullmatch(r"[A-Za-z0-9_]+", args.product):
         parser.error("invalid product name")
     project = ROOT / "Projects/t4mod"

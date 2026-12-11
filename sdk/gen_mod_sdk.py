@@ -16,8 +16,13 @@ ROOT = Path(__file__).resolve().parents[1]
 SDK = ROOT / "sdk"
 GCC = Path("tools/gnu_gcc/arm_gcc/mingw")
 MODELS = ("t4modv2", "t4modv4")
-RELEASE_PATHS = ("CMake", "Platform", "Projects", "cpbin", "docs", "recovery",
+RELEASE_PATHS = ("CMake", "Platform", "Projects", "cpbin", "recovery",
                  "tools", "README.md", "build.bat", "apversion.txt")
+RELEASE_DOCS = (
+    "docs/BW_U560_Freertos_MOD_OTA技术方案.md",
+    "docs/BW_U560_Freertos_MOD_开发板使用手册.md",
+    "docs/BW_U560_Freertos_MOD_软件规格说明书.md",
+)
 
 
 def private_dirs():
@@ -62,7 +67,8 @@ def toolchain_file(path):
 
 
 def copy_release(stage, folders):
-    files = subprocess.check_output(["git", "ls-files", "-z", "--", *RELEASE_PATHS], cwd=ROOT)
+    files = subprocess.check_output(
+        ["git", "ls-files", "-z", "--error-unmatch", "--", *RELEASE_PATHS, *RELEASE_DOCS], cwd=ROOT)
     documents = []
     for entry in files.split(b"\0"):
         if not entry:
@@ -71,11 +77,8 @@ def copy_release(stage, folders):
         if path.suffix.lower() == ".c" and any(path.is_relative_to(p) for p in folders):
             continue
         if path.is_relative_to("docs"):
-            if "pics" in path.parts[:-1]:
-                continue
-            if path.suffix.lower() == ".md":
-                documents.append(path)
-                continue
+            documents.append(path)
+            continue
         if path.is_relative_to(GCC) and not toolchain_file(path.relative_to(GCC)):
             continue
         dest = stage / path

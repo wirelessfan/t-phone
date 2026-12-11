@@ -30,6 +30,7 @@ History:
 #include "crash_diag.h"
 #include "tick_diag.h"
 #if defined(ENABLE_U560_CONTROL_PLANE) && (ENABLE_U560_CONTROL_PLANE == 1)
+#include "u560_mod.h"
 #include "ap_sleep_ctrl.h"
 #include "ap_sleep_cli.h"
 #endif
@@ -169,7 +170,7 @@ static const CLI_Command_Definition_t xClockDiagCommand =
 static const CLI_Command_Definition_t xVersionCommand =
 {
     "version",
-    "version:\r\n Show AP firmware version banner\r\n",
+    "version:\r\n Show AP and CP firmware versions\r\n",
     prvVersionCommand,
     0
 };
@@ -576,25 +577,38 @@ static BaseType_t prvUptimeCommand(char *pcWriteBuffer, size_t xWriteBufferLen, 
     return pdFALSE;
 }
 
-static BaseType_t prvVersionCommand(char *pcWriteBuffer, size_t xWriteBufferLen, const char *pcCommandString)
+static BaseType_t prvVersionCommand( char * pcWriteBuffer, size_t xWriteBufferLen, const char * pcCommandString )
 {
-    const char *cp_ver = "unknown";
-    size_t used = 0u;
-    int n;
+    const char * pcCpVersion = "unknown";
 
-    (void)pcCommandString;
+    ( void ) pcCommandString;
+#if ENABLE_U560_CONTROL_PLANE
+    static const char pcPrefix[] = "+CPVERSION:";
+    char pcReply[ 256 ];
 
-    n = snprintf(pcWriteBuffer, xWriteBufferLen, "%s\r\n", ap_version_banner());
-    if (n > 0) {
-        used = (size_t)n;
-        if (used >= xWriteBufferLen) used = xWriteBufferLen - 1u;
+    if( u560_at_command( "AT+CPVERSION?", 3000U, pcReply, sizeof( pcReply ) ) == 0 )
+    {
+        char * pcContext = NULL;
+        const char * pcValue = NULL;
+
+        for( char * pcLine = strtok_r( pcReply, "\r\n", &pcContext );
+             pcLine != NULL; pcLine = strtok_r( NULL, "\r\n", &pcContext ) )
+        {
+            if( strncmp( pcLine, pcPrefix, sizeof( pcPrefix ) - 1U ) == 0 )
+            {
+                pcValue = pcLine + sizeof( pcPrefix ) - 1U;
+                pcValue += strspn( pcValue, " \t" );
+            }
+            else if( strcmp( pcLine, "OK" ) == 0 && pcValue != NULL && *pcValue != '\0' )
+            {
+                pcCpVersion = pcValue;
+                break;
+            }
+        }
     }
-    if (used < xWriteBufferLen) {
-        (void)snprintf(pcWriteBuffer + used,
-                       xWriteBufferLen - used,
-                       "CP: version=%s\r\n",
-                       (cp_ver != NULL && cp_ver[0] != '\0') ? cp_ver : "unknown");
-    }
+#endif
+    ( void ) snprintf( pcWriteBuffer, xWriteBufferLen, "%s\r\nCP: version=%s\r\n",
+                       ap_version_banner(), pcCpVersion );
     return pdFALSE;
 }
 
