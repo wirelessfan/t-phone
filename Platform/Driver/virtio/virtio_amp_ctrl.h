@@ -56,6 +56,8 @@ typedef enum {
     AMP_CTRL_CMD_TEST,
     /* A7<->R8 APDiag bridge only; never use this async lane for wake. */
     AMP_CTRL_CMD_APDIAG,
+    /* 6..9 reserved for RTK_DATA/RTK_CTRL/LAE_DATA/LAE_CTRL on CP master. */
+    AMP_CTRL_CMD_VOICE = 10,
     AMP_CTRL_CMD_MAX,
 } amp_ctrl_cmd;
 
@@ -276,6 +278,7 @@ struct amp_ctrl_dev {
 typedef void (*amp_event_callback_t)(struct amp_ctrl_msg *msg, void *data,
                                       uint32_t data_len, void *ctx);
 typedef void (*amp_apdiag_callback_t)(const struct amp_ctrl_msg *msg, void *ctx);
+typedef void (*amp_voice_callback_t)(const struct amp_ctrl_msg *msg, void *ctx);
 
 typedef struct {
     int (*read)(NORFLASH_DEF_PTR dev, uint32_t address, uint32_t size, void *data);
@@ -291,6 +294,7 @@ int  amp_ctrl_deinit(void);
 int amp_ctrl_get_mainbuf_region(amp_mainbuf_region_t *region);
 void amp_ctrl_register_event_callback(amp_event_callback_t cb, void *ctx);
 void amp_ctrl_register_apdiag_callback(amp_apdiag_callback_t cb, void *ctx);
+void amp_ctrl_register_voice_callback(amp_voice_callback_t cb, void *ctx);
 void amp_ctrl_register_flash_ops(const flash_ops_t *ops);
 
 void amp_ctrl_set_log_buffers(uint8_t *ps_base, uint8_t *phy_base);

@@ -1,4 +1,5 @@
 #include "virtio_netif.h"
+#include "u560_cp_rx.h"
 
 #include <string.h>
 
@@ -19,7 +20,7 @@
 #define VIRTIO_IFNAME0                  'v'
 #define VIRTIO_IFNAME1                  'i'
 #define NETIF_INPUT_TASK_STACK_SIZE     2048U
-/* Forward at priority 10; the bounded RX producer runs three levels above. */
+/* Forward at priority 10; shared cp_rx performs the bounded RX producer at 13. */
 #define NETIF_INPUT_TASK_PRIORITY       (configMAX_PRIORITIES - 6)
 
 #ifndef U560_USB_RNDIS_RX_ZEROCOPY_TRACE_ENABLE
@@ -61,6 +62,7 @@ static void virtio_netif_note_not_visible_netbuf(const uni_netbuf *netbuf);
 static err_t virtio_netif_linkoutput(struct netif *netif, struct pbuf *p);
 static void virtio_netif_pbuf_free(struct pbuf *p);
 static void virtio_netif_forward_task(void *arg);
+static unsigned virtio_netif_poll_rx(void *arg);
 static uni_netbuf *virtio_netif_try_reuse_netbuf(const struct pbuf *p, uint16_t hdr_len);
 static void virtio_netif_trace_reuse_netbuf(const uni_netbuf *netbuf,
                                             uint16_t hdr_len,
@@ -488,12 +490,10 @@ err_t virtio_netif_init(struct netif *netif)
     ctx->virtio_dev = virtio_dev;
     ctx->running = 1;
     u560_forward_init(&ctx->forward);
-    ctx->stopped = xSemaphoreCreateCounting(2, 0);
-    ctx->rx_sem = xSemaphoreCreateBinary();
-    if (ctx->rx_sem == NULL || ctx->stopped == NULL)
+    ctx->stopped = xSemaphoreCreateCounting(1, 0);
+    if (ctx->stopped == NULL)
     {
         io_printf("virtio: task synchronization allocation failed\r\n");
-        if (ctx->rx_sem != NULL) vSemaphoreDelete(ctx->rx_sem);
         if (ctx->stopped != NULL) vSemaphoreDelete(ctx->stopped);
         virtio_net_cleanup(virtio_dev);
         vPortFree(virtio_dev);
@@ -516,14 +516,19 @@ err_t virtio_netif_init(struct netif *netif)
 
     if (xTaskCreate(virtio_netif_forward_task, "net_forward",
                     NETIF_INPUT_TASK_STACK_SIZE, ctx, NETIF_INPUT_TASK_PRIORITY,
-                    &ctx->forward_task_handle) != pdPASS ||
-        xTaskCreate(virtio_netif_input_task, "cp_rx", 1024U, ctx,
-                    NETIF_INPUT_TASK_PRIORITY + 3U, &ctx->input_task_handle) != pdPASS)
+                    &ctx->forward_task_handle) != pdPASS)
     {
-        io_printf("virtio: RX/forward task creation failed\r\n");
+        io_printf("virtio: forward task creation failed\r\n");
         virtio_netif_cleanup(ctx);
         return ERR_MEM;
     }
+    if (u560_cp_rx_register(U560_CP_RX_NETWORK, virtio_netif_poll_rx, ctx) != 0)
+    {
+        io_printf("virtio: CP RX registration failed\r\n");
+        virtio_netif_cleanup(ctx);
+        return ERR_MEM;
+    }
+    ctx->rx_registered = 1u;
 
     return ERR_OK;
 }
@@ -952,79 +957,77 @@ static int virtio_netif_classify_rx(void *arg, const uint8_t *frame, uint32_t le
     return u560_forward_is_ack(frame, len) ? VIRTIO_RX_ADMIT_ACK : 1;
 }
 
-void virtio_netif_input_task(void *arg)
+static unsigned virtio_netif_poll_rx(void *arg)
 {
     virtio_netif_ctx *ctx = arg;
     int ret = VIRTIO_RX_EMPTY;
-    while (ctx->running)
+    unsigned batch;
+    unsigned queued = 0U;
+    unsigned queue_waited = 0U;
+    unsigned work = 0U;
+    if (!ctx->running) return 0U;
+    for (batch = 0; ctx->running && batch < U560_NET_FORWARD_BATCH_MAX; batch++)
     {
-        unsigned batch;
-        unsigned queued = 0U;
-        unsigned queue_waited = 0U;
-        if (ret == VIRTIO_RX_EMPTY)
-            (void)xSemaphoreTake(ctx->rx_sem, pdMS_TO_TICKS(100));
-        for (batch = 0; ctx->running && batch < U560_NET_FORWARD_BATCH_MAX; batch++)
-        {
-            uni_netbuf *nb;
-            uint8_t *frame;
-            uint32_t len;
-            unsigned ack, retry;
-            int pushed;
+        uni_netbuf *nb;
+        uint8_t *frame;
+        uint32_t len;
+        unsigned ack, retry;
+        int pushed;
 
-            ret = virtio_net_rx_take_admit(ctx->virtio_dev, &nb, &frame, &len,
-                                          virtio_netif_classify_rx, ctx);
-            if (ret == VIRTIO_RX_EMPTY || ret == VIRTIO_RX_ERROR ||
-                ret == VIRTIO_RX_RETRY) break;
-            if (ret == VIRTIO_RX_DROPPED)
-            {
-                continue;
-            }
-            ack = u560_forward_is_ack(frame, len);
-            for (retry = 0U; ; retry++)
-            {
-                taskENTER_CRITICAL();
-                pushed = ctx->running && u560_forward_allow(&ctx->forward, ack, sys_now()) &&
-                         u560_forward_push(&ctx->forward, nb, ack, sys_now());
-                taskEXIT_CRITICAL();
-                if (pushed || !ctx->running || retry == U560_NET_FORWARD_RETRY_MAX)
-                {
-                    break;
-                }
-                if (retry == 0U)
-                {
-                    /* Publish progress before yielding with a packet in hand. */
-                    xTaskNotifyGive(ctx->forward_task_handle);
-                    virtio_net_rx_kick_flush(ctx->virtio_dev);
-                }
-                queue_waited = 1U;
-                vTaskDelay(1);
-            }
-            if (!pushed)
-            {
-                taskENTER_CRITICAL();
-                ctx->forward.rejected[ack]++;
-                VIRTIO_NETIF_LOSS_INC(wifi_dl_flow_drop[ack]);
-                taskEXIT_CRITICAL();
-                uni_netbuf_note_direction_drop(UNI_NETBUF_DIR_DOWN);
-                uni_netbuf_release(nb);
-            }
-            else
-            {
-                queued++;
-            }
-            ret = VIRTIO_RX_PACKET;
-        }
-        if (queued != 0U) xTaskNotifyGive(ctx->forward_task_handle);
-        virtio_net_rx_kick_flush(ctx->virtio_dev);
-        if (ctx->running && (ret == VIRTIO_RX_ERROR || ret == VIRTIO_RX_RETRY ||
-            (batch == U560_NET_FORWARD_BATCH_MAX && queued == 0U && !queue_waited)))
+        ret = virtio_net_rx_take_admit(ctx->virtio_dev, &nb, &frame, &len,
+                                      virtio_netif_classify_rx, ctx);
+        if (ret == VIRTIO_RX_EMPTY || ret == VIRTIO_RX_ERROR ||
+            ret == VIRTIO_RX_RETRY) break;
+        if (ret == VIRTIO_RX_DROPPED)
         {
-            /* Let buffer owners run on refill pressure or a batch of drops. */
+            continue;
+        }
+        ack = u560_forward_is_ack(frame, len);
+        for (retry = 0U; ; retry++)
+        {
+            taskENTER_CRITICAL();
+            pushed = ctx->running && u560_forward_allow(&ctx->forward, ack, sys_now()) &&
+                     u560_forward_push(&ctx->forward, nb, ack, sys_now());
+            taskEXIT_CRITICAL();
+            if (pushed || !ctx->running || retry == U560_NET_FORWARD_RETRY_MAX)
+            {
+                break;
+            }
+            if (retry == 0U)
+            {
+                /* Publish progress before yielding with a packet in hand. */
+                xTaskNotifyGive(ctx->forward_task_handle);
+                virtio_net_rx_kick_flush(ctx->virtio_dev);
+            }
+            queue_waited = 1U;
+            /* 拥塞重试不能把控制/语音关在网络搬运之后。 */
+            work |= u560_cp_rx_service_control();
             vTaskDelay(1);
         }
+        if (!pushed)
+        {
+            taskENTER_CRITICAL();
+            ctx->forward.rejected[ack]++;
+            VIRTIO_NETIF_LOSS_INC(wifi_dl_flow_drop[ack]);
+            taskEXIT_CRITICAL();
+            uni_netbuf_note_direction_drop(UNI_NETBUF_DIR_DOWN);
+            uni_netbuf_release(nb);
+        }
+        else
+        {
+            queued++;
+        }
+        ret = VIRTIO_RX_PACKET;
     }
-    xSemaphoreGive(ctx->stopped);
-    vTaskSuspend(NULL);
+    if (queued != 0U) xTaskNotifyGive(ctx->forward_task_handle);
+    virtio_net_rx_kick_flush(ctx->virtio_dev);
+    if (ctx->running && (ret == VIRTIO_RX_ERROR || ret == VIRTIO_RX_RETRY ||
+        (batch == U560_NET_FORWARD_BATCH_MAX && queued == 0U && !queue_waited)))
+    {
+        /* 由共用 worker 在释放分发锁后让缓冲所有者运行。 */
+        return work | U560_CP_RX_MORE | U560_CP_RX_YIELD;
+    }
+    return work | ((ctx->running && batch == U560_NET_FORWARD_BATCH_MAX) ? U560_CP_RX_MORE : 0U);
 }
 
 static void virtio_netif_forward_task(void *arg)
@@ -1267,9 +1270,9 @@ void virtio_netif_notify_rx(virtio_netif_ctx *ctx)
 {
     BaseType_t xHigherPriorityTaskWoken = pdFALSE;
 
-    if ((ctx != NULL) && ctx->running && (ctx->rx_sem != NULL))
+    if ((ctx != NULL) && ctx->running)
     {
-        xSemaphoreGiveFromISR(ctx->rx_sem, &xHigherPriorityTaskWoken);
+        xHigherPriorityTaskWoken = u560_cp_rx_wake_from_isr();
         portYIELD_FROM_ISR(xHigherPriorityTaskWoken);
     }
 }
@@ -1280,10 +1283,11 @@ void virtio_netif_cleanup(virtio_netif_ctx *ctx)
     unsigned count = 0;
     if (ctx == NULL) return;
     ctx->running = 0;
-    if (ctx->rx_sem != NULL) xSemaphoreGive(ctx->rx_sem);
-    if (ctx->input_task_handle != NULL)
+    if (ctx->rx_registered != 0u)
     {
-        count++;
+        /* 等待共用 worker 退出该 ctx 的回调后，才能回收网卡资源。 */
+        u560_cp_rx_unregister(U560_CP_RX_NETWORK, ctx);
+        ctx->rx_registered = 0u;
     }
     if (ctx->forward_task_handle != NULL)
     {
@@ -1295,7 +1299,6 @@ void virtio_netif_cleanup(virtio_netif_ctx *ctx)
         if (xSemaphoreTake(ctx->stopped, pdMS_TO_TICKS(1000)) == pdTRUE) count--;
         else io_printf("virtio: waiting for RX/forward shutdown\r\n");
     }
-    if (ctx->input_task_handle != NULL) vTaskDelete(ctx->input_task_handle);
     if (ctx->forward_task_handle != NULL) vTaskDelete(ctx->forward_task_handle);
     while ((nb = u560_forward_pop(&ctx->forward, sys_now())) != NULL)
     {
@@ -1306,7 +1309,6 @@ void virtio_netif_cleanup(virtio_netif_ctx *ctx)
     if (g_virtio_netif_primary_ctx == ctx) g_virtio_netif_primary_ctx = NULL;
     if (ctx->netif != NULL && ctx->netif->state == ctx) ctx->netif->state = NULL;
     taskEXIT_CRITICAL();
-    if (ctx->rx_sem != NULL) vSemaphoreDelete(ctx->rx_sem);
     if (ctx->stopped != NULL) vSemaphoreDelete(ctx->stopped);
     if (ctx->virtio_dev != NULL)
     {

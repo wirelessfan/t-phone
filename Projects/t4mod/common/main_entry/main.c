@@ -73,6 +73,7 @@ History:
 #endif
 #endif
 
+#include "bw_mdm_chan_internal.h"
 #include "bwCmi.h"
 
 #include <stdio.h>
@@ -384,10 +385,12 @@ static void prvBootContinueTask(void *pvParameters)
     }
 #endif
 
-	if(bwCmiInit() != 0)
+#if ENABLE_U560_CONTROL_PLANE
+    if(bw_mdm_chan_init() != 0)
 	{
-		io_printf("bw cmi init failed\r\n");
+		io_printf("bw mdm chan init failed\r\n");
 	}
+#endif /* ENABLE_U560_CONTROL_PLANE */
 
 
 #if defined(ENABLE_U560_USB) && (ENABLE_U560_USB == 1)
@@ -477,6 +480,9 @@ int main(void)
         lowbatt_boot_gate_block();
     }
 #endif
+
+    /* AP boots first: invalidate all previous CP capability/ready fields. */
+    bw_mdm_chan_prepare_cp_boot();
 
     u560_start_cr8(0);
     u560_start_cr8(1);

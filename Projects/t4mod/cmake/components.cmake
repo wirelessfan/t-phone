@@ -14,6 +14,7 @@ set(U560_SPI_DIR ${REPO_ROOT}/Platform/Driver/Device/U560/spi)
 set(U560_PWR_DIR ${REPO_ROOT}/Platform/Driver/Device/U560/pwr)
 set(U560_RTC_DIR ${REPO_ROOT}/Platform/Driver/Device/U560/rtc)
 include(${REPO_ROOT}/Platform/Components/bw_at_broker/component.cmake)
+include(${REPO_ROOT}/Platform/Components/bw_mdm_chan/component.cmake)
 include(${REPO_ROOT}/Platform/Components/bw_cmi/component.cmake)
 if(U560_ENABLE_UART_AT)
     include(${REPO_ROOT}/Platform/Components/bw_uart_at/component.cmake)
@@ -92,8 +93,10 @@ target_sources(${PROJECT_NAME}.elf PRIVATE
     ${BW_POWER_SOURCES}
     ${U560_IPC_DIR}/src/ap2syscore_comm.c
     ${U560_IPC_DIR}/src/u560_vserial.c
+    ${U560_IPC_DIR}/src/u560_cp_rx.c
     ${BW_CP_SERVICES_SOURCES}
     ${U560_AT_BROKER_SOURCES}
+    ${BW_MDM_CHAN_SOURCES}
     ${BW_CMI_SOURCES}
     ${BW_UART_AT_SOURCES}
     ${VIRTIO_DRIVER_DIR}/virtio_amp.c
@@ -156,6 +159,7 @@ target_include_directories(${PROJECT_NAME}.elf PRIVATE
     ${U560_GPIO_DIR}/inc
     ${U560_IPC_INCLUDE_DIR}
     ${U560_AT_BROKER_INCLUDE_DIRS}
+    ${BW_MDM_CHAN_INCLUDE_DIRS}
     ${BW_CMI_INCLUDE_DIRS}
     ${BW_UART_AT_INCLUDE_DIRS}
     ${BW_MEMORY_INCLUDE_DIRS}

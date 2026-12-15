@@ -361,6 +361,11 @@ extern "C" {
  * stay aligned with the CM3/mini project layout. AUX/NV uses the neighboring
  * control block at 0x60205120.
  */
+
+/* 平台内存表独立保留地址，组件在编译期检查两份定义一致。 */
+#define U560_MDM_CHAN_DESC_BASE 0x602052C0u
+#define U560_MDM_CHAN_DESC_SIZE 64u
+
 #define U560_VSERIAL_AUX_CTRL_BASE   0x60205120u
 #define U560_VSERIAL_AUX_SHM_BASE    0x60205400u
 #define U560_VSERIAL_AUX_SHM_SIZE    0x800u
@@ -482,6 +487,12 @@ extern "C" {
 #if (U560_USB_RNDIS_AGGR_BASE < U560_RTT_NC_END) || \
     (U560_USB_RNDIS_AGGR_END > U560_CP_IDLE_STACK_BASE)
 #error "U560 USB RNDIS aggregation staging overlaps TOPRAM ownership"
+#endif
+
+#if ((U560_MDM_CHAN_DESC_BASE & 63u) != 0u) || \
+    (U560_MDM_CHAN_DESC_BASE < 0x602052A0u) || \
+    ((U560_MDM_CHAN_DESC_BASE + U560_MDM_CHAN_DESC_SIZE) > U560_VSERIAL_AUX_SHM_BASE)
+#error "U560 MDM_CHAN TOPRAM desc must stay 64B aligned between vsleep_state and AUX shm"
 #endif
 
 #ifndef __ASSEMBLER__

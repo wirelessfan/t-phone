@@ -29,6 +29,7 @@ History:
 #define U560_CP_MONITOR_REASON_SILENT_RESET 0x00000001u
 #define U560_CP_MONITOR_MAX_PAYLOAD  2048U
 #define U560_CP_MONITOR_STREAM_CAP   4096U
+#define U560_CP_MONITOR_EXT_RING_SIZE 512U
 
 #ifndef U560_CP_MONITOR_POLL_FALLBACK_ENABLE
 #define U560_CP_MONITOR_POLL_FALLBACK_ENABLE 0
@@ -60,6 +61,10 @@ static SemaphoreHandle_t s_cp_monitor_sem = (SemaphoreHandle_t)0;
 static TaskHandle_t s_cp_monitor_task = (TaskHandle_t)0;
 static uint32_t s_cp_monitor_start_cursor = 0U;
 static volatile uint32_t s_cp_monitor_started = 0U;
+static volatile uint32_t s_cp_monitor_external_feed = 0U;
+static uint8_t s_ext_ring[U560_CP_MONITOR_EXT_RING_SIZE];
+static uint32_t s_ext_wr = 0U;
+static uint32_t s_ext_rd = 0U;
 static volatile uint32_t s_cp_monitor_notify_count = 0U;
 static volatile uint32_t s_cp_monitor_wake_count = 0U;
 static volatile uint32_t s_cp_monitor_bytes_seen = 0U;
@@ -249,6 +254,34 @@ static void prvProcessStream(uint8_t *stream, size_t *stream_len)
     }
 }
 
+static int prvExtRingRead(uint8_t *dst, size_t max_len)
+{
+    uint32_t avail;
+    uint32_t rd;
+    uint32_t wr;
+    size_t   chunk;
+    size_t   i;
+
+    if ((dst == NULL) || (max_len == 0U))
+    {
+        return 0;
+    }
+
+    taskENTER_CRITICAL();
+    wr = s_ext_wr;
+    rd = s_ext_rd;
+    avail = (wr - rd) & (U560_CP_MONITOR_EXT_RING_SIZE - 1U);
+    chunk = (avail < (uint32_t)max_len) ? (size_t)avail : max_len;
+    for (i = 0U; i < chunk; i++)
+    {
+        dst[i] = s_ext_ring[rd];
+        rd = (rd + 1U) & (U560_CP_MONITOR_EXT_RING_SIZE - 1U);
+    }
+    s_ext_rd = rd;
+    taskEXIT_CRITICAL();
+    return (int)chunk;
+}
+
 static BaseType_t prvAuxRxNotify(int line_id, void *arg)
 {
     BaseType_t higher_priority_task_woken = pdFALSE;
@@ -267,6 +300,7 @@ static BaseType_t prvAuxRxNotify(int line_id, void *arg)
 static void prvCpMonitorTask(void *arg)
 {
     uint32_t cursor = s_cp_monitor_start_cursor;
+    uint32_t last_ext_mode = s_cp_monitor_external_feed;
     uint8_t read_buf[128];
     uint8_t stream[U560_CP_MONITOR_STREAM_CAP];
     size_t stream_len = 0U;
@@ -281,15 +315,30 @@ static void prvCpMonitorTask(void *arg)
     for (;;)
     {
         int nread;
+        uint32_t ext_mode;
 
         if (xSemaphoreTake(s_cp_monitor_sem, wait_ticks) == pdTRUE)
         {
             s_cp_monitor_wake_count++;
         }
 
+        ext_mode = s_cp_monitor_external_feed;
+        if (ext_mode != last_ext_mode)
+        {
+            stream_len = 0U;
+            last_ext_mode = ext_mode;
+        }
+
         for (;;)
         {
-            nread = u560_vserial_tap_read(U560_VSERIAL_LINE_AUX, &cursor, read_buf, sizeof(read_buf));
+            if (s_cp_monitor_external_feed != 0U)
+            {
+                nread = prvExtRingRead(read_buf, sizeof(read_buf));
+            }
+            else
+            {
+                nread = u560_vserial_tap_read(U560_VSERIAL_LINE_AUX, &cursor, read_buf, sizeof(read_buf));
+            }
             if (nread <= 0)
             {
                 break;
@@ -309,6 +358,60 @@ static void prvCpMonitorTask(void *arg)
     }
 }
 
+int u560_cp_monitor_set_external_feed(int enable)
+{
+    int rc = 0;
+
+    s_cp_monitor_external_feed = (enable != 0) ? 1U : 0U;
+    if (enable != 0)
+    {
+        (void)u560_vserial_register_rx_notify(U560_VSERIAL_LINE_AUX, NULL, NULL);
+    }
+    else if (s_cp_monitor_started != 0U)
+    {
+        (void)u560_vserial_tap_seek_tail(U560_VSERIAL_LINE_AUX, &s_cp_monitor_start_cursor);
+        rc = u560_vserial_register_rx_notify(U560_VSERIAL_LINE_AUX, prvAuxRxNotify, NULL);
+    }
+    return rc;
+}
+
+int u560_cp_monitor_feed_bytes(const uint8_t *data, size_t len)
+{
+    uint32_t wr;
+    uint32_t rd;
+    uint32_t free_space;
+    size_t   i;
+
+    if ((data == NULL) || (len == 0U) || (len >= U560_CP_MONITOR_EXT_RING_SIZE))
+    {
+        return -1;
+    }
+
+    taskENTER_CRITICAL();
+    wr = s_ext_wr;
+    rd = s_ext_rd;
+    free_space = (U560_CP_MONITOR_EXT_RING_SIZE - 1U) - ((wr - rd) & (U560_CP_MONITOR_EXT_RING_SIZE - 1U));
+    if (len > (size_t)free_space)
+    {
+        taskEXIT_CRITICAL();
+        return -2;
+    }
+    for (i = 0U; i < len; i++)
+    {
+        s_ext_ring[wr] = data[i];
+        wr = (wr + 1U) & (U560_CP_MONITOR_EXT_RING_SIZE - 1U);
+    }
+    s_ext_wr = wr;
+    s_cp_monitor_notify_count++;
+    taskEXIT_CRITICAL();
+
+    if (s_cp_monitor_sem != (SemaphoreHandle_t)0)
+    {
+        (void)xSemaphoreGive(s_cp_monitor_sem);
+    }
+    return 0;
+}
+
 int u560_cp_monitor_start(void)
 {
     if (s_cp_monitor_started != 0U)
@@ -322,14 +425,17 @@ int u560_cp_monitor_start(void)
         return -1;
     }
 
-    if (u560_vserial_tap_seek_tail(U560_VSERIAL_LINE_AUX, &s_cp_monitor_start_cursor) != 0)
+    if (s_cp_monitor_external_feed == 0U)
     {
-        return -2;
-    }
+        if (u560_vserial_tap_seek_tail(U560_VSERIAL_LINE_AUX, &s_cp_monitor_start_cursor) != 0)
+        {
+            return -2;
+        }
 
-    if (u560_vserial_register_rx_notify(U560_VSERIAL_LINE_AUX, prvAuxRxNotify, NULL) != 0)
-    {
-        return -3;
+        if (u560_vserial_register_rx_notify(U560_VSERIAL_LINE_AUX, prvAuxRxNotify, NULL) != 0)
+        {
+            return -3;
+        }
     }
 
     if (xTaskCreate(prvCpMonitorTask,
@@ -343,6 +449,10 @@ int u560_cp_monitor_start(void)
     }
 
     s_cp_monitor_started = 1U;
+    if ((s_cp_monitor_external_feed != 0U) && (s_ext_wr != s_ext_rd))
+    {
+        (void)xSemaphoreGive(s_cp_monitor_sem);
+    }
     return 0;
 }
 

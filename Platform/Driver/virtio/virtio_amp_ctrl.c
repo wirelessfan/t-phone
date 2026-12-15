@@ -74,6 +74,8 @@ static amp_event_callback_t g_event_callback;
 static void *g_event_callback_ctx;
 static amp_apdiag_callback_t g_apdiag_callback;
 static void *g_apdiag_callback_ctx;
+static amp_voice_callback_t g_voice_callback;
+static void *g_voice_callback_ctx;
 
 void amp_ctrl_register_event_callback(amp_event_callback_t cb, void *ctx)
 {
@@ -85,6 +87,12 @@ void amp_ctrl_register_apdiag_callback(amp_apdiag_callback_t cb, void *ctx)
 {
     g_apdiag_callback = cb;
     g_apdiag_callback_ctx = ctx;
+}
+
+void amp_ctrl_register_voice_callback(amp_voice_callback_t cb, void *ctx)
+{
+    g_voice_callback = cb;
+    g_voice_callback_ctx = ctx;
 }
 
 static void amp_notify_user_event(struct amp_ctrl_dev *amp, uint32_t cmd, uint32_t core_id)
@@ -239,11 +247,13 @@ int amp_ctrl_send_a7_async_msg(const struct amp_ctrl_msg *msg)
         return -pdFREERTOS_ERRNO_ENODEV;
     }
 
-    /* The async ring survives CP sleep for APDiag only. Do not reintroduce
+    /* The async ring survives CP sleep for APDiag/Voice only. Do not reintroduce
      * the old wake command on this path. */
-    if ((msg->cmd != AMP_CTRL_CMD_APDIAG) ||
-        (msg->core_id != AMP_APDIAG_BODY_REF) ||
-        (msg->evt_type != AMP_APDIAG_EVT_REQ)) {
+    if ((msg->cmd == AMP_CTRL_CMD_VOICE) && (msg->evt_type == EVT_MSG)) {
+        /* Voice ring doorbell allowed on A7->R8 async lane. */
+    } else if ((msg->cmd != AMP_CTRL_CMD_APDIAG) ||
+               (msg->core_id != AMP_APDIAG_BODY_REF) ||
+               (msg->evt_type != AMP_APDIAG_EVT_REQ)) {
         return -pdFREERTOS_ERRNO_EINVAL;
     }
 
@@ -533,7 +543,8 @@ static BaseType_t amp_ctrl_cpcomm_isr(uint32_t pending_mask, void *arg)
             {
                 bool pushed;
                 bool is_high_prio = (evt.cmd == AMP_CTRL_CMD_FLASH_OP) ||
-                                    (evt.cmd == AMP_CTRL_CMD_APDIAG);
+                                    (evt.cmd == AMP_CTRL_CMD_APDIAG) ||
+                                    (evt.cmd == AMP_CTRL_CMD_VOICE);
                 pushed = amp_event_fifo_push(amp, &evt, is_high_prio);
                 if (!pushed && is_high_prio) {
                     io_printf("[AMP] CRITICAL: High-priority async event (cmd=%u) dropped during drain!\n", evt.cmd);
@@ -610,6 +621,11 @@ static void u560_amp_ctrl_task(void *arg)
             case AMP_CTRL_CMD_APDIAG:
                 if (g_apdiag_callback != NULL) {
                     g_apdiag_callback(&evt, g_apdiag_callback_ctx);
+                }
+                break;
+            case AMP_CTRL_CMD_VOICE:
+                if (g_voice_callback != NULL) {
+                    g_voice_callback(&evt, g_voice_callback_ctx);
                 }
                 break;
             default:

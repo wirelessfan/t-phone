@@ -638,8 +638,10 @@ void u560_vserial_kick_tx(int line_id)
     }
 
     ctrl = prvGetCtrl(port);
+    taskENTER_CRITICAL();
     ctrl->bkirq_cnt++;
     port->local_tx_irqs++;
+    taskEXIT_CRITICAL();
     prvKickTx(port);
 }
 
@@ -700,7 +702,7 @@ int u560_vserial_read(int line_id, void *buf, size_t len, uint32_t timeout_ms)
         {
             if (prvTimedOut(start_tick, timeout_ms) != 0)
             {
-                port->read_timeouts++;
+                if (timeout_ms != 0u) port->read_timeouts++;
                 return 0;
             }
 
@@ -713,13 +715,13 @@ int u560_vserial_read(int line_id, void *buf, size_t len, uint32_t timeout_ms)
 
             if (wait_ticks == 0u)
             {
-                port->read_timeouts++;
+                if (timeout_ms != 0u) port->read_timeouts++;
                 return 0;
             }
 
             if (xSemaphoreTake(port->rx_sem, wait_ticks) != pdTRUE)
             {
-                port->read_timeouts++;
+                if (timeout_ms != 0u) port->read_timeouts++;
                 return 0;
             }
         }

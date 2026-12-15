@@ -28,8 +28,7 @@ typedef struct {
 typedef struct {
     struct netif *netif;
     virtio_net_device *virtio_dev;
-    TaskHandle_t input_task_handle;
-    SemaphoreHandle_t rx_sem;
+    uint8_t rx_registered;
     SemaphoreHandle_t stopped;
     TaskHandle_t forward_task_handle;
     u560_forward_queue forward;
@@ -95,7 +94,6 @@ typedef void (*virtio_netif_tx_hook_t)(struct netif *netif,
 err_t virtio_netif_init(struct netif *netif);
 /* Rates are bytes/s; zero blocks, RATE_UNLIMITED disables limiting. */
 int virtio_netif_set_rate(struct netif *netif, uint32_t rx_rate, uint32_t tx_rate);
-void virtio_netif_input_task(void *arg);
 void virtio_netif_notify_rx(virtio_netif_ctx *ctx);
 void virtio_netif_cleanup(virtio_netif_ctx *ctx);
 /* Returns the source MAC of the first unicast frame received on netif.

@@ -8,6 +8,7 @@ History:
 #ifndef U560_CP_MONITOR_H
 #define U560_CP_MONITOR_H
 
+#include <stddef.h>
 #include <stdint.h>
 
 #ifdef __cplusplus
@@ -38,6 +39,8 @@ typedef struct
 } u560_cp_monitor_diag_t;
 
 int u560_cp_monitor_start(void);
+int u560_cp_monitor_set_external_feed(int enable);
+int u560_cp_monitor_feed_bytes(const uint8_t *data, size_t len);
 void u560_cp_monitor_get_diag(u560_cp_monitor_diag_t *diag);
 
 #ifdef __cplusplus
