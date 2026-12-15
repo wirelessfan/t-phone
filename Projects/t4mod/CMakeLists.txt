@@ -23,6 +23,10 @@ option(U560_ENABLE_UART_AT "Handle USB AT and DIAG AT commands" ON)
 option(U560_NETWORK_5GNET "Start the cellular virtio-net interface" ON)
 option(U560_ENABLE_NETWORK_LED_SAMPLE "Show SIM, registration and TX/RX activity on the EVB LEDs" ON)
 option(U560_ENABLE_AMP "Enable the AMP control channel" ON)
+option(U560_MDM_CHAN_TAF_REFERENCE "Enable optional CMI/TAF reference binding" OFF)
+if(U560_MDM_CHAN_TAF_REFERENCE AND NOT U560_ENABLE_CONTROL_PLANE)
+    message(FATAL_ERROR "The optional TAF reference requires CONTROL_PLANE")
+endif()
 option(U560_ENABLE_SLEEP "Enable AP low-power idle" ON)
 option(U560_ENABLE_OTA "Build the AP OTA component" OFF)
 option(U560_ENABLE_HTTP "Build the AP HTTP client" OFF)
@@ -64,6 +68,7 @@ add_compile_definitions(
     U560_ENABLE_NETWORK_LED_SAMPLE=$<BOOL:${U560_ENABLE_NETWORK_LED_SAMPLE}>
     ENABLE_U560_USB=$<BOOL:${U560_ENABLE_USB}>
     ENABLE_U560_CONTROL_PLANE=$<BOOL:${U560_ENABLE_CONTROL_PLANE}>
+    ENABLE_U560_MDM_CHAN_TAF_REFERENCE=$<BOOL:${U560_MDM_CHAN_TAF_REFERENCE}>
     ENABLE_U560_UART_AT=$<BOOL:${U560_ENABLE_UART_AT}>
     ENABLE_U560_NETWORK_5GNET=$<BOOL:${U560_NETWORK_5GNET}>
     ENABLE_U560_AMP=$<BOOL:${U560_ENABLE_AMP}>

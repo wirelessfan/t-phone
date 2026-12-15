@@ -14,6 +14,9 @@ typedef enum
 	BW_CMI_SEND_FAILED			= 1
 }BW_CMI_SEND_RST_ENUM;
 
+typedef void (*bw_cmi_rx_cb_t)(UINT32 usr_id, UINT32 msg_id, const UCHAR *msg_ptr, UINT32 msg_len);
+
 extern BW_CMI_SEND_RST_ENUM bwCmiReq(UINT32 usr_id, UINT32 msg_id, UCHAR *msg_ptr, UINT32 msg_len);
+extern void bwCmiRegisterRxCb(bw_cmi_rx_cb_t cb);
 
 #endif

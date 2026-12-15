@@ -5,143 +5,88 @@ Description : bw command interface and msg process functions.
 History:
 ***************************************************************************/
 
-#include "user_entry.h"
 #include "t4mod_product.h"
 #include "board_config.h"
-#include "u560_mod.h"
-#include "FreeRTOS.h"
-#include "task.h"
-#include "queue.h"
-#include "timers.h"
-#include "u560_5gnet.h"
-#include "u560_vserial.h"
 #include "bwCmi.h"
 #include "bwCmiExt.h"
+#include "bw_mdm_chan.h"
 #include "basic_io.h"
 
-#include <stdio.h>
-#include <stdlib.h>
+#include <stddef.h>
 #include <string.h>
-#include <strings.h>
 
 #if ENABLE_U560_CONTROL_PLANE
 
-BW_CMI_CTX_STRU	g_bwCmi = {0};
+_Static_assert(offsetof(BW_CMD_STRU, aucMsg) == BW_CMD_HEADER_SIZE,
+               "BW_CMD_STRU payload offset must match BW_CMD_HEADER_SIZE");
 
+static bw_cmi_rx_cb_t s_cmi_rx_cb;
 
-static void prvCmiSendTask( void * pvArg )
+static void prvCmiChanRxCb(const void *data, uint16_t len, uint32_t flags, void *user)
 {
-    ( void ) pvArg;
-	BW_CMI_SEND_MSG_STRU	stSendMsg = {0};
+    const BW_CMD_STRU *pstCmd = (const BW_CMD_STRU *)data;
 
-    for( ;; )
+    (void)flags;
+    (void)user;
+    if (pstCmd == NULL || len < BW_CMD_HEADER_SIZE)
     {
-    	if(0 != beCmiSendDequeue(&stSendMsg) || NULL == stSendMsg.pMsg || 0 == stSendMsg.ulLen)
-		{
-			continue;
-		}
-
-		if(BW_CMI_SEND_MSG_TAG == stSendMsg.ulTag)
-		{
-			
-			u560_vserial_write(U560_VSERIAL_LINE_AT, stSendMsg.pMsg, stSendMsg.ulLen, 0);		//use vserial temp
-
-			CMI_FREE(stSendMsg.pMsg);
-		}
+        return;
+    }
+    if (pstCmd->ulMsgLen != (uint32_t)(len - BW_CMD_HEADER_SIZE))
+    {
+        return;
+    }
+    if (s_cmi_rx_cb != NULL)
+    {
+        s_cmi_rx_cb(pstCmd->ulUsrId,
+                    pstCmd->ulMsgId,
+                    pstCmd->aucMsg,
+                    pstCmd->ulMsgLen);
     }
 }
 
-static void prvCmiRecvTask( void * pvArg )
+void bwCmiRegisterRxCb(bw_cmi_rx_cb_t cb)
 {
-    uint8_t rxbuf[512];
-    uint32_t wait_ms = 100U;
-
-    ( void ) pvArg;
-
-    for( ;; )
-    {
-        u560_vserial_read(U560_VSERIAL_LINE_AT, rxbuf, sizeof(rxbuf), wait_ms);
-    }
+    s_cmi_rx_cb = cb;
 }
 
 int bwCmiInit(void)
 {
-	memset(&g_bwCmi, 0, sizeof(BW_CMI_CTX_STRU));
-
-	g_bwCmi.sendQ = xQueueCreate(BW_CMI_SEND_Q_NUM, sizeof(BW_CMI_SEND_MSG_STRU));
-	g_bwCmi.recvQ = xQueueCreate(BW_CMI_RECV_Q_NUM, sizeof(BW_CMI_RECV_MSG_STRU));
-
-	if( xTaskCreate( prvCmiSendTask, "cmi-send", 4096U / sizeof( StackType_t ), NULL, 3U, NULL ) != pdPASS )
-    {
-        u560_log_printf( U560_LOG_MODEM, U560_LOG_ERROR, "Cannot start cmi send task" );
-
-		return 1;
-    }
-
-	if( xTaskCreate( prvCmiRecvTask, "cmi-recv", 4096U / sizeof( StackType_t ), NULL, 3U, NULL ) != pdPASS )
-    {
-        u560_log_printf( U560_LOG_MODEM, U560_LOG_ERROR, "Cannot start cmi recv task" );
-
-		return 1;
-    }
-
-	return 0;
-}
-
-BW_CMI_SEND_RST_ENUM beCmiSendEnqueue(void *pstCmdFrame, UINT32 ulCmdFrameLen)
-{
-	BW_CMI_SEND_MSG_STRU 	stMsg 			= {0};
-
-	stMsg.ulTag	= BW_CMI_SEND_MSG_TAG;
-	stMsg.ulLen	= ulCmdFrameLen;
-	stMsg.pMsg 	= pstCmdFrame;
-
-	if(xQueueSend(g_bwCmi.sendQ, &stMsg, portMAX_DELAY) != pdPASS)
-    {
-        return BW_CMI_SEND_FAILED;
-    }
-	else
-	{
-		return BW_CMI_SEND_SUCCESS;
-	}
-}
-
-int beCmiSendDequeue(BW_CMI_SEND_MSG_STRU *pstMsg)
-{
-	if(xQueueReceive(g_bwCmi.sendQ, pstMsg, 0U) != pdPASS)
-	{
-		return 1;
-	}
-	else
-	{
-		return 0;
-	}
+    return (bw_mdm_chan_register_rx(prvCmiChanRxCb, NULL) == MODEM_CTL_CHAN_OK) ? 0 : 1;
 }
 
 BW_CMI_SEND_RST_ENUM bwCmiReq(UINT32 usr_id, UINT32 msg_id, UCHAR *msg_ptr, UINT32 msg_len)
 {
-	UINT32					ulCmdLen 		= 0;
-	UINT32					ulCmdFrameLen	= 0;
-	BW_CMI_FRAME_STRU		*pstCmdFrame	= NULL;
-	
-	ulCmdLen = msg_len + BW_CMD_HEADER_SIZE;
+    mdmctrl_pool_desc_t desc;
+    void               *buf = NULL;
+    BW_CMD_STRU        *pstCmd;
 
-	ulCmdFrameLen = ulCmdLen + BW_CMD_FRAME_HEADER_SIZE;
+    if (msg_id > 0xffffu || msg_len > (MODEM_CTL_POOL_MAX_LEN - BW_CMD_HEADER_SIZE) ||
+        (msg_len > 0u && msg_ptr == NULL))
+    {
+        return BW_CMI_SEND_FAILED;
+    }
 
-	CMI_MALLOC(pstCmdFrame, ulCmdFrameLen);
+    if (bw_mdm_chan_alloc((uint16_t)(BW_CMD_HEADER_SIZE + msg_len), &desc, &buf) != MODEM_CTL_CHAN_OK)
+    {
+        return BW_CMI_SEND_FAILED;
+    }
 
-	pstCmdFrame->ulTag	= BW_CMI_MAGIC_NUM;
-	pstCmdFrame->ulLen	= ulCmdLen;
+    pstCmd = (BW_CMD_STRU *)buf;
+    pstCmd->ulUsrId  = usr_id;
+    pstCmd->ulMsgId  = msg_id;
+    pstCmd->ulMsgLen = msg_len;
+    if (msg_len > 0u)
+    {
+        memcpy(pstCmd->aucMsg, msg_ptr, msg_len);
+    }
 
-	pstCmdFrame->stCmd.ulUsrId	= usr_id;
-	pstCmdFrame->stCmd.ulMsgId	= msg_id;
-	pstCmdFrame->stCmd.ulMsgLen	= msg_len;
+    if (bw_mdm_chan_send_desc(&desc) != MODEM_CTL_CHAN_OK)
+    {
+        return BW_CMI_SEND_FAILED;
+    }
 
-	io_printf("[bwCmi] [bwCmiReq] usr_id: %d, msg_id: %d, msg_len: %d", usr_id, msg_id, msg_len);
-
-	memcpy(pstCmdFrame->stCmd.aucMsg, msg_ptr, msg_len);
-
-	return beCmiSendEnqueue(pstCmdFrame, ulCmdFrameLen);
+    return BW_CMI_SEND_SUCCESS;
 }
 
 #endif

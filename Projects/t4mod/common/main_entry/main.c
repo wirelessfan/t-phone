@@ -390,6 +390,10 @@ static void prvBootContinueTask(void *pvParameters)
 	{
 		io_printf("bw mdm chan init failed\r\n");
 	}
+#if ENABLE_U560_MDM_CHAN_TAF_REFERENCE
+    /* Optional reference binding, separate from transport bring-up. */
+    if (bwCmiInit() != 0) io_printf("bw cmi reference init failed\r\n");
+#endif
 #endif /* ENABLE_U560_CONTROL_PLANE */
 
 
