@@ -356,6 +356,11 @@ void gpio_ctrl_irq_handler(void)
 				if ((intr_status >> i) & 0x1)
 				{
 					pin = bank * 32 + i;
+					if( pin >= GPIO_PIN_MAX )
+					{
+						break;
+					}
+
 					irq_data = &s_gpio_irq_data[pin];
 					if (irq_data->registered)
 					{
