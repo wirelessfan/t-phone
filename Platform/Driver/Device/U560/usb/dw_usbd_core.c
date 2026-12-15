@@ -28,9 +28,6 @@ static volatile int dc_stop_failed;
 volatile uint32_t g_usb_stop_timeout[4]; /* endpoint, EPCTL, EPINT, GINTSTS */
 int usb_dc_faulted(void) { return dc_stop_failed; }
 void usb_dc_set_profile(const struct usb_dc_profile *profile) { dc_profile=profile; }
-#if defined(ENABLE_U560_SD) && ENABLE_U560_SD == 1
-static uint32_t extra_ep_saved[16][6], extra_fifo_saved[16], epinfo_saved;
-#endif
 
 /*
  *  dwc  usb2.0  otg - device driver
