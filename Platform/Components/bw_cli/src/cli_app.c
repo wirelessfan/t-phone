@@ -1984,6 +1984,7 @@ void cli_app_start(void)
 #endif
     (void)FreeRTOS_CLIRegisterCommand(&xPanicTestCommand);
     cli_fs_register();
+    mdm_chanctl_cli_register();
     u560_netmgr_register_cli();
 #if defined(ENABLE_U560_CONTROL_PLANE) && (ENABLE_U560_CONTROL_PLANE == 1) && defined(ENABLE_U560_SLEEP) && (ENABLE_U560_SLEEP == 1)
     ap_sleep_cli_register();

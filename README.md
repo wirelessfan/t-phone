@@ -77,6 +77,8 @@ AP 和 Recovery 使用原生 FreeRTOS，Cortex-A7 内核、GIC 和缓存访问�
 
 使用 bwDiag 时，打开 AP Diag 并启用 **CLI over AP Diag**，即可在 CLI 窗口执行相同命令。若产品协议需要独占 UART3，请在 `board_config.h` 中将 `U560_BOARD_UART3_LOG_ENABLE` 设为 `0` 并重新构建。此配置关闭 UART3 启动提示、日志和 CLI 接收任务，仍可使用 AP Diag 和 `u560_uart_write`。
 
+`mdm_chanctl status` 可查看控制通道握手与收发统计，`pool` 查看共享池占用，`send` / `sendhex` / `rx` 用于显式调试（ch3 发送自动捕包），详见 [mdm_chanctl 调试命令](docs/mdm_chanctl_cli.md)。
+
 ### USB 接口
 
 两个型号默认均使用 RNDIS 网桥配置。设备枚举后提供以下五个接口，端点方向以主机为准。

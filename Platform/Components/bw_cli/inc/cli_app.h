@@ -20,6 +20,7 @@ typedef void (*cli_app_write_fn_t)(void *ctx, const char *data, unsigned long le
 
 void cli_app_start(void);
 void cli_fs_register(void);
+void mdm_chanctl_cli_register(void);
 void u560_netmgr_register_cli(void);
 void cli_app_emit_banner(cli_app_write_fn_t write_fn, void *ctx);
 void cli_app_emit_prompt(cli_app_write_fn_t write_fn, void *ctx);
