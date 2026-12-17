@@ -16,6 +16,9 @@ History:
 #include "AtcTafComm.h"
 #include "AtcTafGenIf.h"
 #include "bwCmiExt.h"
+#if defined(ENABLE_U560_TPHONE) && (ENABLE_U560_TPHONE == 1)
+#include "tphone_app.h"
+#endif
 
 #include <stdio.h>
 #include <string.h>
@@ -535,13 +538,16 @@ static void prvCpStatusTask( void * pvArg )
 void t4mod_product_user_entry(void)
 {
 #if ENABLE_U560_CONTROL_PLANE
-    if( u560_get_factory_mode() != 0 )
+    if( u560_get_factory_mode() > 0 )
     {
         return;
     }
 
 #if U560_ENABLE_NETWORK_LED_SAMPLE
     prvStartLeds();
+#endif
+#if defined(ENABLE_U560_TPHONE) && (ENABLE_U560_TPHONE == 1)
+    tphone_app_start();
 #endif
     if( xTaskCreate( prvCpStatusTask, "cp-status", 4096U / sizeof( StackType_t ), NULL, 3U, NULL ) != pdPASS )
     {

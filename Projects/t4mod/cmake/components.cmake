@@ -36,6 +36,7 @@ include(${REPO_ROOT}/Platform/Components/bw_diag/component.cmake)
 include(${REPO_ROOT}/Platform/Components/bw_cli/component.cmake)
 include(${REPO_ROOT}/Platform/Components/bw_cp_services/component.cmake)
 include(${REPO_ROOT}/Platform/Components/bw_power/component.cmake)
+include(${REPO_ROOT}/Platform/Components/bw_tphone/component.cmake)
 
 set(FREERTOS_CONFIG_DIR
     ${CMAKE_CURRENT_SOURCE_DIR}/common/main_entry
@@ -113,6 +114,17 @@ target_sources(${PROJECT_NAME}.elf PRIVATE
     ${T4MOD_PRODUCT_SOURCES}
 )
 
+if(U560_ENABLE_TPHONE)
+    target_sources(${PROJECT_NAME}.elf PRIVATE ${BW_TPHONE_SOURCES})
+    target_compile_definitions(${PROJECT_NAME}.elf PRIVATE
+        ENABLE_U560_TPHONE=1
+        LV_CONF_INCLUDE_SIMPLE=1
+    )
+    target_link_libraries(${PROJECT_NAME}.elf PRIVATE bw_lvgl bw_spim)
+else()
+    target_compile_definitions(${PROJECT_NAME}.elf PRIVATE ENABLE_U560_TPHONE=0)
+endif()
+
 if(U560_ENABLE_OTA_HTTP)
     target_sources(${PROJECT_NAME}.elf PRIVATE ${BW_OTA_HTTP_SOURCES})
 endif()
@@ -189,6 +201,7 @@ target_include_directories(${PROJECT_NAME}.elf PRIVATE
     ${LFS_PORT_DIR}
     ${REPO_ROOT}/recovery/include
     ${U560_RTC_DIR}/inc
+    ${BW_TPHONE_INCLUDE_DIRS}
     ${T4MOD_PRODUCT_INCLUDE_DIRS}
 )
 
